@@ -10,7 +10,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 GLB = ROOT / "viewer" / "public" / "models" / "ls6.glb"
 INCH = 0.0254
-TYPES = {5126: "<f4", 5123: "<u2", 5125: "<u4"}
+TYPES = {5126: "<f4", 5120: "<i1", 5122: "<i2", 5123: "<u2", 5125: "<u4"}
+FULL = {5120: 127, 5122: 32767}  # what a normalized whole number is a share of
 COUNT = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}
 
 
@@ -59,30 +60,36 @@ class Model:
     def read(self, index):
         a = self.doc["accessors"][index]
         v = self.doc["bufferViews"][a["bufferView"]]
-        n = COUNT[a["type"]]
-        assert "byteStride" not in v
-        start = v["byteOffset"] + a.get("byteOffset", 0)
-        assert start + a["count"] * n * np.dtype(TYPES[a["componentType"]]).itemsize <= v["byteOffset"] + v["byteLength"]
-        return np.frombuffer(self.blob, TYPES[a["componentType"]], a["count"] * n, start).reshape(-1, n)
+        n, dtype = COUNT[a["type"]], np.dtype(TYPES[a["componentType"]])
+        start, stride = v["byteOffset"] + a.get("byteOffset", 0), v.get("byteStride", n * dtype.itemsize)
+        assert start % 4 == stride % 4 == 0 or "byteStride" not in v
+        assert start + (a["count"] - 1) * stride + n * dtype.itemsize <= v["byteOffset"] + v["byteLength"]
+        rows = np.ndarray((a["count"], n), dtype, self.blob, start, (stride, dtype.itemsize))
+        return np.maximum(rows / FULL[a["componentType"]], -1) if a.get("normalized") else rows
 
     def node(self, part, cylinder="1"):
         return self.nodes[(part, None) if (part, None) in self.nodes else (part, cylinder)]
 
     def pieces(self, part, cylinder="1"):
-        """(mesh number, quaternion, position in inches) of everything drawn for a part."""
-        node = self.doc["nodes"][self.node(part, cylinder)]
-        if "mesh" in node:
-            return [(node["mesh"], (0, 0, 0, 1), np.zeros(3))]
-        found = [self.doc["nodes"][i] for i in node["children"]]
-        return [(n["mesh"], n.get("rotation", (0, 0, 0, 1)), np.array(n.get("translation", (0, 0, 0))) / INCH) for n in found]
+        """(node, quaternion, position in inches) of everything drawn for a part."""
+        i = self.node(part, cylinder)
+        if "mesh" in self.doc["nodes"][i]:
+            return [(i, (0, 0, 0, 1), np.zeros(3))]
+        found = [(k, self.doc["nodes"][k]) for k in self.doc["nodes"][i]["children"]]
+        return [(k, n.get("rotation", (0, 0, 0, 1)), np.array(n.get("translation", (0, 0, 0))) / INCH) for k, n in found]
 
-    def mesh_points(self, mesh):
-        prim = self.doc["meshes"][mesh]["primitives"][0]
-        return self.read(prim["attributes"]["POSITION"]).astype(float) / INCH
+    def mesh_of(self, node):
+        return self.doc["nodes"][node]["mesh"]
+
+    def mesh_points(self, node, target=None):
+        """Vertices drawn by a node, in inches, or how far a morph target moves them."""
+        prim = self.doc["meshes"][self.mesh_of(node)]["primitives"][0]
+        index = (prim["attributes"] if target is None else prim["targets"][target])["POSITION"]
+        return self.read(index).astype(float) * self.doc["nodes"][node].get("scale", (1, 1, 1)) / INCH
 
     def points(self, part, cylinder="1"):
         """Mesh points in inches, in the part's own frame."""
-        return np.vstack([rotate(q, self.mesh_points(mesh)) + t for mesh, q, t in self.pieces(part, cylinder)])
+        return np.vstack([rotate(q, self.mesh_points(node)) + t for node, q, t in self.pieces(part, cylinder)])
 
     def motion(self, part, cylinder="1"):
         """Position in inches and quaternion in the engine frame, at every whole degree."""

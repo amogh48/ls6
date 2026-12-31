@@ -3,8 +3,11 @@
 import re
 
 import numpy as np
+import pytest
+from scipy.spatial import cKDTree
 
-from ls6 import export
+from ls6 import export, parts
+from ls6.glb import METERS, mesh_shape
 from ls6.spec import CONFIDENCE
 
 
@@ -52,7 +55,7 @@ def test_copies_share_their_shape_and_motion(model):
     """What keeps eight cylinders inside the download budget."""
     for p in model.info["parts"]:
         if not p["shared"]:
-            assert len({model.pieces(p["id"], c)[0][0] for c in "12345678"}) == 1, p["id"]
+            assert len({model.mesh_of(model.pieces(p["id"], c)[0][0]) for c in "12345678"}) == 1, p["id"]
     views = [v for v in model.doc["bufferViews"]]
     blobs = [model.blob[v["byteOffset"] : v["byteOffset"] + v["byteLength"]] for v in views]
     large = [x for x in blobs if len(x) > 1000]
@@ -70,3 +73,14 @@ def test_no_dimension_is_left_out_of_the_viewer(model, mech):
     rod = next(p for p in model.info["parts"] if p["id"] == "rod")
     assert "rod.beam_flange" in rod["shape"]
     assert set(model.info["confidence"]) == set(CONFIDENCE)
+
+
+@pytest.mark.parametrize("part, shape", [("cam", "cam_core"), ("piston", "piston"), ("pushrod_intake", "pushrod")])
+def test_packing_keeps_the_shape(model, mech, part, shape):
+    """Stored vertices are whole steps. The farthest-reaching shapes have the largest ones."""
+    made = mesh_shape(parts.make(mech, shape), *export.MESH.get(shape, export.NORMAL)).points / METERS
+    stored = model.mesh_points(model.pieces(part)[0][0])
+    step = np.abs(made).max() / 32767
+    assert step / 2 < 0.0003
+    for one, two in ((made, stored), (stored, made)):
+        assert cKDTree(one).query(two)[0].max() < step  # half a step along each axis

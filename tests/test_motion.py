@@ -166,8 +166,7 @@ def test_springs_follow_their_valves(model, v):
     for c in CYLINDERS:
         node = model.node(f"spring_{v}", c)
         weight = model.tracks[node, "weights"].ravel()
-        prim = model.doc["meshes"][model.doc["nodes"][node]["mesh"]]["primitives"][0]
-        move = model.read(prim["targets"][0]["POSITION"]).astype(float) / 0.0254
+        move = model.mesh_points(node, target=0)
         rest = model.points(f"spring_{v}", c)
         assert np.ptp(rest[:, 1]) == pytest.approx(1.800, abs=0.01)
         full = 1.800 - np.ptp((rest + move)[:, 1])
