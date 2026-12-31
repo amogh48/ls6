@@ -96,6 +96,17 @@ async function start() {
     $('explode-value').textContent = `${percent}%`;
   };
 
+  /** How the outer parts are drawn. Returns a function that marks the current choice. */
+  function buildOuterButtons() {
+    if (!model.parts.some((p) => p.outer)) return () => {};
+    const { label, choices } = model.info.outer;
+    $('outer').hidden = false;
+    $('outer').setAttribute('aria-label', label);
+    const buttons = Object.entries(choices).map(([how, name]) => ({ how, button: el('button', { type: 'button', onclick: () => side.setOuter(how) }, name) }));
+    $('outer').append(...buttons.map((b) => b.button));
+    return () => buttons.forEach(({ how, button }) => button.setAttribute('aria-pressed', model.outer === how));
+  }
+
   /** All, then one button per set. Returns a function that marks the current one. */
   function buildSetButtons() {
     if (model.sets.length < 2) return () => {};
@@ -124,9 +135,11 @@ async function start() {
   $('fit').hidden = false;
   const charts = buildCharts($('charts'), model, scrub);
   const setButtons = buildSetButtons();
+  const outerButtons = buildOuterButtons();
   let described = model.focus;
   const side = new Side(model, () => {
     setButtons();
+    outerButtons();
     if (described !== model.focus) {
       described = model.focus;
       for (const update of updates) update();
@@ -135,10 +148,12 @@ async function start() {
     stage.draw();
   });
   setButtons();
-  // Keeps the parts clear of the title, and of the set buttons where they float over the view.
+  outerButtons();
+  // Keeps the parts clear of the title, and of the buttons where they float over the view.
   stage.covered = () => {
-    const [view, title, bar] = ['view', 'title', 'sets'].map((id) => $(id).getBoundingClientRect());
-    return { top: title.bottom - view.top, bottom: bar.height && bar.left < view.right ? Math.max(0, view.bottom - bar.top) : 0 };
+    const [view, title, bar, outer] = ['view', 'title', 'sets', 'outer'].map((id) => $(id).getBoundingClientRect());
+    const top = outer.width > view.width / 3 ? outer.bottom : title.bottom; // on a wide screen it only takes a corner
+    return { top: top - view.top, bottom: bar.height && bar.left < view.right ? Math.max(0, view.bottom - bar.top) : 0 };
   };
   setPosition(0); // fills the panel first, so the view is framed at its final size
   stage.show(model);

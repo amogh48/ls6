@@ -64,6 +64,17 @@ export const setSlider = (page, id, value) =>
 /** Drawing is slow in software and tested on its own, so tests of everything else can skip it. */
 export const skipDrawing = (page) => page.evaluate(() => (window.explorer.renderer.render = () => {}));
 export const pickSet = (page, name) => page.locator('#set-buttons').getByRole('button', { name, exact: true }).click();
+/** Draw what surrounds the rest as 'solid', 'clear' or 'off'. */
+export const setOuter = (page, how) => page.locator('#outer').getByRole('button', { name: info.outer.choices[how], exact: true }).click();
+export const outerNow = (page) => page.locator('#outer button[aria-pressed="true"]').textContent();
+/** Every part a tap could reach from here, on a grid over the view. */
+export const reachable = (page) => page.evaluate(() => {
+  const box = document.getElementById('view').getBoundingClientRect();
+  const hits = new Set();
+  for (let x = box.left + 2; x < box.right; x += 7) for (let y = box.top + 2; y < box.bottom; y += 7) hits.add(window.explorer.partAt(x, y)?.id);
+  hits.delete(undefined);
+  return [...hits];
+});
 /** Where every copy is, by name: 'part' or 'part.set'. */
 export const positions = (page) =>
   page.evaluate(() => {
@@ -88,20 +99,22 @@ export const offscreen = (page, { clear = false } = {}) =>
     camera.updateMatrixWorld();
     model.root.updateMatrixWorld(true);
     const box = (id) => document.getElementById(id).getBoundingClientRect();
-    const [view, title, bar] = [box('view'), box('title'), box('sets')];
+    const [view, title, bar, outer] = [box('view'), box('title'), box('sets'), box('outer')];
     const height = (y) => 1 - (2 * (y - view.top)) / view.height;
     const top = clear ? height(title.bottom) : 1;
+    const wide = (x) => (2 * (x - view.left)) / view.width - 1;
+    const under = (p) => clear && p.x > wide(outer.left) && p.x < wide(outer.right) && p.y < height(outer.top) && p.y > height(outer.bottom);
     const low = clear && bar.height && bar.left < view.right ? Math.max(-1, height(bar.top)) : -1;
     const point = camera.position.clone();
     const out = (mesh) => {
       const at = mesh.geometry.attributes.position;
       for (let i = 0; i < at.count; i += 7) {
         point.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).project(camera);
-        if (Math.abs(point.x) > 1 || point.y > top || point.y < low) return true;
+        if (Math.abs(point.x) > 1 || point.y > top || point.y < low || under(point)) return true;
       }
       return false;
     };
-    return model.parts.filter((p) => !p.reference).flatMap((p) => p.copies.filter((c) => c.offsetNode.visible && c.meshes.some(out)).map((c) => (c.set ? `${p.id}.${c.set}` : p.id)));
+    return model.parts.flatMap((p) => p.copies.filter((c) => c.offsetNode.visible && c.meshes.some(out)).map((c) => (c.set ? `${p.id}.${c.set}` : p.id)));
   }, clear);
 
 /** A window point showing 'part' or 'part.set', away from its edges. Null finds empty background. */

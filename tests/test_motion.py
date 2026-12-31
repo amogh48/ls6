@@ -199,7 +199,16 @@ def test_the_block_and_heads_line_up_with_the_piston(model, mech, c):
     assert away.min() == pytest.approx(s["gasket.bore"] / 2, abs=1e-3)
     along, away = seen(f"head_{side}")
     assert along.min() == pytest.approx(9.240 + s["gasket.thickness"], abs=1e-3)
-    assert along[away < 1].min() > 9.240 + s["gasket.thickness"] + 0.2  # the chamber's roof
+    head, up = model.placed(f"head_{side}", 0, model.points(f"head_{side}")), stem_axis(c)
+    for v in VALVES:
+        path = model.pose(f"valve_{v}", CYCLE, c)[0]
+        from_valve = head - path[np.argmax(path @ up)]  # where it sits when closed
+        height = from_valve @ up
+        out = np.linalg.norm(from_valve - height[:, None] * up, axis=1)
+        edge = s[f"valve.{v}_diameter"] / 2
+        rim = edge - s["head.seat_inset"]
+        ring = (np.abs(out - rim) < 1e-3) & (np.abs(height - (s["valve.margin"] + edge - rim)) < 1e-3)
+        assert ring.sum() > 10, v  # the outer edge of this valve's own seat
     for part in ("piston", "rings"):
         solid = model.placed(part, slice(0, 721, 30), model.points(part, c), c) - center
         across = solid - (solid @ axis)[..., None] * axis

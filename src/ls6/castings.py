@@ -54,7 +54,7 @@ def pivot_frame(m: Mechanism, valve: str, z: float) -> b.Plane:
 # -------------------------------------------------------------------- ports
 
 
-def _port(start, end, wall=0) -> b.Part:
+def port(start, end, wall=0) -> b.Part:
     """A runner between two openings, each (x, height, slope, width, tall, z, arch, corner).
 
     The centerline leaves each opening square to it. `arch` and `corner` round the top and bottom.
@@ -85,7 +85,7 @@ def _runner(m: Mechanism, valve: str, z: float, wall=0) -> b.Part:
            at("bowl_tall"), z + m.valve_z[valve] - m.bore_z, at("bowl_corner"), at("bowl_corner"))
     face = -s["head.intake_face"] if valve == "intake" else s["head.exhaust_face"]
     mouth = (face, at("port_height"), 0, at("port_width"), at("port_tall"), z + at("port_z"), at("port_arch"), at("port_corner"))
-    return _port(mouth, end, wall) if valve == "intake" else _port(end, mouth, wall)
+    return port(mouth, end, wall) if valve == "intake" else port(end, mouth, wall)
 
 
 def _seat(m: Mechanism, valve: str) -> b.Part:
@@ -114,7 +114,10 @@ def _air(m: Mechanism, valve: str, z: float) -> b.Part:
 
 
 def _chamber(m: Mechanism, z: float) -> b.Part:
-    """A pocket around both valves and the plug, its roof square to the valve stems. Open at the bottom."""
+    """A pocket around both valves and the plug, its roof square to the valve stems. Open at the bottom.
+
+    The valves don't sit at quite the same height, so the roof has a small step between them.
+    """
     s = m.spec
     gap, high = s["head.chamber_valve_gap"], 3
     round_ = []
@@ -127,8 +130,19 @@ def _chamber(m: Mechanism, z: float) -> b.Part:
     round_.append(b.Pos(s["head.chamber_outboard"] - corner, s["head.plug_z"]) * b.Edge.make_circle(corner))
     outline = b.make_hull(round_) & b.Circle(s["gasket.bore"] / 2 - s["head.chamber_edge"])
     walls = b.extrude(b.Plane.XZ * outline, -high) + b.extrude(b.Plane.XZ * outline, 1)
-    under = valve_frame(m, "intake", 0) * box(-LONG, LONG, -LONG, s["head.chamber_recess"], 2 * LONG)
+    # Halfway between the two seats, where neither one's relief reaches.
+    edge = {v: m.valve_z[v] - m.bore_z - way * s[f"valve.{v}_diameter"] / 2 for v, way in _toward(m).items()}
+    step = sum(edge.values()) / 2
+    under = b.Part() + [
+        valve_frame(m, v, 0) * box(-LONG, LONG, -LONG, s["head.chamber_recess"], LONG, step - m.valve_z[v] + m.bore_z + way * LONG / 2)
+        for v, way in _toward(m).items()
+    ]
     return b.Pos(0, 0, z) * (walls & under)
+
+
+def _toward(m: Mechanism) -> dict[str, int]:
+    """Which way along the crank each valve lies from the other."""
+    return {v: 1 if m.valve_z[v] == max(m.valve_z.values()) else -1 for v in VALVES}
 
 
 # --------------------------------------------------------------------- head

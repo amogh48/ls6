@@ -7,7 +7,7 @@ import build123d as b
 import numpy as np
 import pytest
 
-from ls6 import block, castings, parts, solids
+from ls6 import block, castings, covers, parts, solids
 from ls6.export import shapes_of
 from ls6.layout import Engine
 
@@ -60,7 +60,7 @@ def test_the_block_has_eight_open_bores(shapes, mech):
             assert shapes["block"].is_inside(at(s["block.bore"] / 2 + 0.001))
 
 
-@pytest.mark.parametrize("module", [parts, castings, block, solids], ids=lambda m: m.__name__)
+@pytest.mark.parametrize("module", [parts, castings, block, covers, solids], ids=lambda m: m.__name__)
 def test_shapes_hold_no_numbers_of_their_own(module):
     """A proportion typed into the shape code would be an estimate that nobody can see."""
     tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))

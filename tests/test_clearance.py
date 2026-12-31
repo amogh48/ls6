@@ -24,8 +24,8 @@ def changed(**values):
 
 SHARES = 6
 SOME = np.arange(0, 720, 30)
-PIECES = 6 + 17 + 1 + 5 + 20 + 10 + 10 + 5 + 2 * 17 + 8 * 18  # crank, cam, block and its fittings, heads, cylinders
-PAIRS = PIECES * (PIECES - 1) // 2 - 6 * 5 // 2 - 17 * 16 // 2  # the crank and cam are each one part
+PIECES = 6 + 17 + 1 + 5 + 20 + 10 + 10 + 5 + 2 * 17 + 7 + 8 * 18  # crank, cam, block and its fittings, heads, intake and covers, cylinders
+PAIRS = PIECES * (PIECES - 1) // 2 - 6 * 5 // 2 - 17 * 16 // 2 - 2  # the crank, the cam and each cover are single parts
 
 
 @pytest.fixture(scope="session")
@@ -50,19 +50,19 @@ def test_every_pair_is_covered_once(checker, mech):
     names = [x.name for x in checker.bodies]
     assert {x.part for x in checker.bodies} == set(mech.spec.raw["parts"])
     assert len(set(names)) == len(names) == PIECES
-    whole = {x.name: x.part for x in checker.bodies if x.part in ("crank", "cam")}
+    whole = {x.name: x.part for x in checker.bodies if x.part in ("crank", "cam", "cover_driver", "cover_passenger")}
     every = {frozenset((p, q)) for i, p in enumerate(names) for q in names[i + 1 :]}
     every -= {p for p in every if p <= set(whole) and len({whole[n] for n in p}) == 1}  # pieces of one solid part
     covered = [p for p, _, _ in pairs_of(checker)]
-    assert len(covered) == len(set(covered)) == len(every) == PAIRS == 31475
+    assert len(covered) == len(set(covered)) == len(every) == PAIRS == 33258
     assert set(covered) == every
 
 
 def test_every_joint_is_treated_as_one(checker):
     """A contact or running fit in any cylinder must not slip through as an ordinary gap, or the reverse."""
     kinds = [kind for _, kind, _ in pairs_of(checker)]
-    # Head bolts, gaskets on both faces, main caps, their bolts from below and from the sides.
-    assert kinds.count("contact") == 8 * 14 + 30 + 4 + 5 + 20 + 10
+    # Head bolts, gaskets on both faces, main caps, their bolts from below and from the sides, intake, rails, covers.
+    assert kinds.count("contact") == 8 * 14 + 30 + 4 + 5 + 20 + 10 + 2 + 2 + 2
     assert kinds.count("seat") == 16
     # Each main bearing's halves in the block and cap and against each other, and the cam bearings.
     assert kinds.count("fixed") == 8 * 4 + 10 + 10 + 5 + 5

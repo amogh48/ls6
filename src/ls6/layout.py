@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from . import block, castings
+from . import block, castings, covers
 from .kinematics import VALVES, Mechanism, Pose, turn_z
 from .spec import SpecError
 
@@ -40,6 +40,7 @@ class Piece:
     cylinders: frozenset[int] = frozenset()  # the ones it serves
     where: str = ""  # tells apart copies that serve no cylinder, starting with which main bearing it is at
     kind: str = ""  # what it does, where several shapes do the same job
+    trim: bool = False  # drawn in the part's second color
 
 
 @dataclass(frozen=True)
@@ -158,6 +159,22 @@ class Engine:
 
     def _block(self) -> list[Piece]:
         return [Piece("block", turn_z(0)[0], np.zeros(3))]
+
+    def _by_side(self, far: bool, shape: str, **more) -> Piece:
+        """A shape drawn for the driver side, in the engine frame, or the same one turned half round."""
+        turn, spot = turn_z(0)[0], np.zeros(3)
+        if far:
+            turn, spot = turned_round(turn), np.array([0, 0, -(self.rows - 1) * self.step])
+        return Piece(shape, turn, spot, frozenset(c.number for c in self.cylinders if c.far == far), **more)
+
+    def _intake(self) -> list[Piece]:
+        return [Piece("intake", turn_z(0)[0], np.zeros(3))]
+
+    def _fuel_rail(self, far: bool) -> list[Piece]:
+        return [self._by_side(far, "fuel_rail")]
+
+    def _cover(self, far: bool) -> list[Piece]:
+        return [self._by_side(far, f"cover_{'passenger' if far else 'driver'}", kind="cover"), self._by_side(far, "cover_lettering", trim=True)]
 
     def _main_caps(self) -> list[Piece]:
         return [Piece("main_cap", turn_z(0)[0], np.array([0, 0, z]), where=str(k)) for k, z in enumerate(block.mains(self.m), 1)]

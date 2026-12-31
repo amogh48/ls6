@@ -32,6 +32,7 @@ MM = 25.4  # per inch
 CAD_UNIT = 0.001  # build123d writes one CAD unit as this many meters
 FLOAT, BYTE, SHORT, USHORT, UINT = 5126, 5120, 5122, 5123, 5125
 DTYPE = {FLOAT: "<f4", BYTE: "<i1", SHORT: "<i2", USHORT: "<u2", UINT: "<u4"}
+FINISHES = {"machined": (0.55, 0.42), "cast": (0.35, 0.65), "plastic": (0.0, 0.55), "gloss": (0.0, 0.22)}  # metallic, roughness
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 
 
@@ -197,6 +198,10 @@ class Writer:
         return self._once[key]
 
     def _view(self, array: np.ndarray, target=None, stride=None) -> int:
+        """Where some numbers are stored. The same numbers for the same use are stored once."""
+        return self._shared(("view", array.tobytes(), target, stride), lambda: self._store(array, target, stride))
+
+    def _store(self, array: np.ndarray, target, stride) -> int:
         self.blob += b"\0" * (-len(self.blob) % 4)
         view = {"buffer": 0, "byteOffset": len(self.blob), "byteLength": array.nbytes}
         if target:
@@ -247,14 +252,14 @@ class Writer:
             prim["targets"] = [{"POSITION": self.steps(packed.morph, SHORT, bounds=True)}]
         self.shapes[name], self.scales[name] = prim, packed.scale
 
-    def add_material(self, name: str, color: str) -> None:
+    def add_material(self, name: str, color: str, finish: str) -> None:
         rgb = [_linear(int(color[i : i + 2], 16) / 255) for i in (1, 3, 5)]
         material = {
             "name": name,
             "pbrMetallicRoughness": {
                 "baseColorFactor": [*rgb, 1.0],
-                "metallicFactor": 0.55,
-                "roughnessFactor": 0.42,
+                "metallicFactor": FINISHES[finish][0],
+                "roughnessFactor": FINISHES[finish][1],
             },
         }
         self.materials[name] = self._add("materials", material)
@@ -301,14 +306,14 @@ class Writer:
         anim["channels"].append({"sampler": self._shared(("sampler", output), sampler), "target": {"node": node, "path": path}})
 
     def add_part(self, part: str, pieces, pose: Pose, start: int = 0, group: dict | None = None, copy: str | None = None) -> None:
-        """`pieces` are (shape, rotation, position) in the part's own frame, which `pose` moves."""
+        """`pieces` are (shape, rotation, position, trim) in the part's own frame, which `pose` moves."""
         extras = {"part": part} | ({"set": copy} if copy else {})
         position, rotation = pose.position * METERS, _continuous(pose.rotation)
         first = {"rotation": rotation[start], "position": pose.position[start]}
         if len(pieces) == 1 and not np.any(pieces[0][2]) and np.allclose(pieces[0][1], (0, 0, 0, 1)):
             node = self._node(**first, shape=pieces[0][0], material=part, extras=extras)
         else:
-            children = [self._node(q, p, shape, part) for shape, q, p in pieces]
+            children = [self._node(q, p, shape, f"{part} trim" if trim else part) for shape, q, p, trim in pieces]
             node = self._node(**first, children=children, extras=extras)
         offset = self._node(children=[node], extras={"offset": part} | ({"set": copy} if copy else {}))
         (group["children"] if group else self.doc["scenes"][0]["nodes"]).append(offset)

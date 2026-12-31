@@ -52,7 +52,7 @@ SAMPLES = (0, 90, 180, 245, 363, 480)  # a cylinder's top, middle and bottom of 
 WORKERS = 6
 RUN = 20  # degrees in a row given to one worker
 
-SOLID = ("crank", "cam")  # drawn in pieces that repeat, but each one is a single part
+SOLID = ("crank", "cam", "cover_driver", "cover_passenger")  # drawn in pieces that repeat, but each one is a single part
 # Relationships between pieces that serve the same cylinder, or where one serves none in particular.
 # Named by role. Every other pair is a gap.
 FIXED = {
@@ -81,6 +81,7 @@ CONTACTS = {
 } | {
     ("head", "head_bolt"): 1, ("gasket", "head"): 1, ("block", "gasket"): 1, ("block", "main_cap"): -1,
     ("main_cap", "cap_bolt"): 1, ("block", "side_bolt"): 1,
+    ("head", "intake"): 1, ("intake", "fuel_rail"): 1, ("fuel_rail", "cover"): 1,
 }
 WAYS = CONTACTS | dict.fromkeys(SEATS, -1)
 KNOWN = {p: "fixed" for p in FIXED} | {p: "fit" for p in FITS} | {p: "contact" for p in CONTACTS} | {p: "seat" for p in SEATS}

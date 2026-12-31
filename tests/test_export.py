@@ -21,8 +21,8 @@ def test_every_part_has_motion_label_and_dimensions(model):
     drawn = {(p["id"], c) for p in model.info["parts"] for c in ([None] if p["shared"] else cylinders)}
     assert drawn == set(model.nodes)
     assert {p["id"] for p in model.info["parts"] if p["shared"]} == {
-        "crank", "cam", "cam_bearings", "block", "main_caps", "cap_bolts", "upper_bearings", "lower_bearings",
-        *(f"{p}_{side}" for p in ("side_bolts", "head", "gasket", "head_bolts") for side in ("driver", "passenger")),
+        "crank", "cam", "cam_bearings", "block", "main_caps", "cap_bolts", "upper_bearings", "lower_bearings", "intake",
+        *(f"{p}_{side}" for p in ("side_bolts", "head", "gasket", "head_bolts", "fuel_rail", "cover") for side in ("driver", "passenger")),
     }
     for p in model.info["parts"]:
         assert p["label"] and p["group"] and re.fullmatch(r"#[0-9a-f]{6}", p["color"])

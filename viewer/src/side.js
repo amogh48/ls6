@@ -53,7 +53,7 @@ export class Side {
     const swatch = el('i', { class: 'swatch' });
     const score = el('small', {}, `${p.sourced} of ${p.total} sourced`);
     const count = el('span', { class: 'count' }, ` ×${p.copies.length}`);
-    const name = el('button', { class: 'name', type: 'button', onclick: () => this.select(this.#target(p)) }, swatch, el('span', {}, p.label, count, score));
+    const name = el('button', { class: 'name', type: 'button', onclick: () => this.select(this.#target(p), true) }, swatch, el('span', {}, p.label, count, score));
     const only = el('button', {
       class: 'only', type: 'button', 'aria-label': `Show only ${p.label}`,
       onclick: () => this.#act(() => this.model.isolate(this.model.only?.id === p.id ? null : { id: p.id, set: null })),
@@ -75,7 +75,7 @@ export class Side {
       const visible = model.isVisible(p);
       show.checked = visible;
       row.classList.toggle('off', !visible);
-      swatch.style.background = model.byConfidence && !p.reference ? `#${p.scoreColor.getHexString()}` : p.color;
+      swatch.style.background = model.byConfidence ? `#${p.scoreColor.getHexString()}` : p.color;
       score.hidden = !model.byConfidence;
       count.hidden = !this.repeated(p) || Boolean(model.shownSet);
       only.setAttribute('aria-pressed', model.only?.id === p.id);
@@ -94,10 +94,14 @@ export class Side {
     this.#act(() => this.model.showSet(set));
   }
 
-  /** Shows the details of { id, set }, or the list for null. */
-  select(target) {
+  setOuter(how) {
+    this.#act(() => this.model.setOuter(how));
+  }
+
+  /** Shows the details of { id, set }, or the list for null. `inside` if it was chosen from the list. */
+  select(target, inside) {
     const from = this.model.selected;
-    this.model.select(target);
+    this.model.select(target, inside);
     this.#refreshDetailButtons = null;
     const part = target && this.model.part(target.id);
     $('side-list').hidden = Boolean(part);
@@ -132,7 +136,7 @@ export class Side {
     const counts = el('p', { class: 'counts' }, this.levels.filter(([id]) => p.count[id]).map(([id, level]) =>
       el('span', { title: level.meaning }, this.#dot(id), `${p.count[id]} ${level.label.toLowerCase()}`)));
     return [
-      el('div', { class: 'side-head' },
+      el('div', { class: 'side-top' },
         el('button', { class: 'back', type: 'button', onclick: () => this.select(null) }, '‹ Parts'),
         el('button', { class: 'close', type: 'button', 'aria-label': 'Close details', onclick: () => { this.select(null); this.setOpen(false); } }, '✕')),
       el('h2', {}, p.label), whose,

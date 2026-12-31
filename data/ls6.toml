@@ -34,6 +34,13 @@ phases = [                       # exhaust and intake match their lift curves
   { from = 540, to = 720, label = "Compression", color = "#626c7a" },
 ]
 
+# What surrounds the moving parts, and the viewer's three ways of drawing it. Parts marked
+# outer = "clear" go see-through; the ones marked "solid" stay as they are. Off hides both.
+
+[outer]
+label = "Block, heads and covers"
+choices = { solid = "Solid", clear = "See-through", off = "Off" }
+
 # --------------------------------------------------------------- confidence
 # How the viewer names and colors each level. `sourced` counts toward a part's share.
 
@@ -193,7 +200,7 @@ deck_inboard = { label = "Deck face, inboard edge", value = 4.9, from = "bore ce
 intake_face = { label = "Intake face inboard", value = 4.35, from = "bore center", to = "intake manifold face", confidence = "estimated", source = ["model"] }
 exhaust_face = { label = "Exhaust face outboard", value = 2.95, from = "bore center", to = "exhaust manifold face", confidence = "estimated", source = ["model"] }
 exhaust_face_top = { label = "Exhaust face height", value = 2.4, from = "block deck surface", to = "top of the exhaust face", confidence = "estimated", source = ["model"] }
-ledge = { label = "Inboard ledge", value = 0.75, from = "block deck surface", to = "seat of the small bolts", confidence = "estimated", source = ["model"] }
+ledge = { label = "Inboard ledge", value = 0.70, from = "block deck surface", to = "seat of the small bolts", confidence = "estimated", source = ["model"] }
 shelf = { label = "Shelf outside the valve cover", value = 2.75, from = "block deck surface", to = "shelf, where it meets the cover rail", confidence = "estimated", source = ["model"] }
 cover_outboard = { label = "Valve cover surface, outboard edge", value = 0.95, from = "bore center", to = "outer edge of the valve cover surface", confidence = "estimated", source = ["model"] }
 cover_corner = { label = "Valve cover surface corners", value = 0.6, kind = "radius", confidence = "estimated", source = ["model"] }
@@ -202,7 +209,7 @@ floor = { label = "Floor under the valve cover", value = 2.9, from = "block deck
 
 chamber_outboard = { label = "Chamber, plug side", value = 1.9, from = "bore center", to = "chamber wall on the plug side", confidence = "estimated", source = ["model"], note = "Set so the chamber holds its published volume." }
 chamber_plug_corner = { label = "Chamber corner, plug side", value = 1.2, kind = "radius", confidence = "estimated", source = ["model"] }
-chamber_valve_gap = { label = "Chamber wall to valve head", value = 0.124, kind = "clearance", confidence = "estimated", source = ["model"] }
+chamber_valve_gap = { label = "Chamber wall to valve head", value = 0.168, kind = "clearance", confidence = "estimated", source = ["model"] }
 chamber_edge = { label = "Chamber inside the gasket bore", value = 0.005, kind = "clearance", confidence = "estimated", source = ["model"] }
 chamber_recess = { label = "Valve face below the chamber roof", value = 0.042, kind = "thickness", confidence = "estimated", source = ["model"] }
 seat_inset = { label = "Valve seat in from the valve's edge", value = 0.015, kind = "thickness", confidence = "estimated", source = ["model"] }
@@ -494,6 +501,87 @@ lock_film = { label = "Lock to stem gap", value = 0.0002, kind = "clearance", co
 # shared: one part serves every cylinder. Its explode is up / toward the driver side / toward the front.
 # dims: the main dimensions, shown first. The build adds every other one the shape uses.
 
+[dims.intake]
+wall = { label = "Intake manifold wall", value = 0.14, kind = "thickness", confidence = "estimated", source = ["model"] }
+flange = { label = "Intake manifold flange", value = 0.4, kind = "thickness", confidence = "estimated", source = ["model"] }
+front = { label = "Intake plenum front", value = 1.7, from = "first rod journal", to = "front of the plenum, forward", confidence = "estimated", source = ["model"] }
+rear = { label = "Intake plenum rear", value = -14.9, from = "first rod journal", to = "rear of the plenum, forward", confidence = "estimated", source = ["model"] }
+half_width = { label = "Intake plenum half width", value = 3.1, from = "crank axis", to = "side of the plenum", confidence = "estimated", source = ["model"] }
+taper = { label = "Intake plenum side slope", value = 0.9, from = "side of the plenum", to = "its bottom edge, inward", confidence = "estimated", source = ["model"] }
+bottom = { label = "Intake plenum bottom", value = 10.1, from = "crank axis", to = "underside of the plenum", confidence = "estimated", source = ["model"] }
+top = { label = "Intake plenum top", value = 14.6, from = "crank axis", to = "top of the plenum, between the runners", confidence = "estimated", source = ["model"] }
+shoulder = { label = "Intake plenum shoulder", value = 0.8, kind = "thickness", confidence = "estimated", source = ["model"] }
+runner_x = { label = "Intake runner end from center", value = 0.6, from = "crank axis", to = "runner's opening in the plenum", confidence = "estimated", source = ["model"] }
+runner_y = { label = "Intake runner height", value = 15.15, from = "crank axis", to = "middle of the runner at its highest", confidence = "estimated", source = ["model"] }
+runner_width = { label = "Intake runner width at the plenum", value = 1.6, kind = "thickness", confidence = "estimated", source = ["model"] }
+runner_tall = { label = "Intake runner height at the plenum", value = 1.5, kind = "thickness", confidence = "estimated", source = ["model"] }
+runner_corner = { label = "Intake runner corners at the plenum", value = 0.4, kind = "radius", confidence = "estimated", source = ["model"] }
+flange_below = { label = "Intake flange below the port center", value = 0.95, from = "port center", to = "lower edge of the flange, along the head", confidence = "estimated", source = ["model"] }
+flange_above = { label = "Intake flange above the port center", value = 1.8, from = "port center", to = "upper edge of the flange, along the head", confidence = "estimated", source = ["model"] }
+boss = { label = "Injector boss", value = 0.95, kind = "diameter", confidence = "estimated", source = ["model"] }
+boss_long = { label = "Injector boss length", value = 1.0, kind = "thickness", confidence = "estimated", source = ["model"] }
+throttle = { label = "Throttle opening", value = 2.95, kind = "diameter", confidence = "estimated", source = ["model"], note = "75 mm, the size usually quoted for this throttle body. No source recorded." }
+throttle_y = { label = "Throttle height", value = 13.1, from = "crank axis", to = "middle of the throttle opening", confidence = "estimated", source = ["model"] }
+ridge = { label = "Intake ridge width", value = 2.4, kind = "thickness", confidence = "estimated", source = ["model"] }
+ledge_gap = { label = "Intake runner above the head's ledge", value = 0.03, kind = "clearance", confidence = "estimated", source = ["model"] }
+neck = { label = "Throttle neck", value = 3.7, kind = "diameter", confidence = "estimated", source = ["model"] }
+neck_front = { label = "Throttle mount face", value = 3.3, from = "first rod journal", to = "front of the neck, forward", confidence = "estimated", source = ["model"] }
+mount = { label = "Throttle mount", value = 4.1, kind = "thickness", confidence = "estimated", source = ["model"] }
+mount_corner = { label = "Throttle mount corners", value = 0.7, kind = "radius", confidence = "estimated", source = ["model"] }
+
+[dims.fuel_rail]
+x = { label = "Fuel rail from center", value = 6.0, from = "crank axis", to = "middle of the rail, sideways", confidence = "estimated", source = ["model"] }
+y = { label = "Fuel rail height", value = 14.75, from = "crank axis", to = "middle of the rail", confidence = "estimated", source = ["model"] }
+wide = { label = "Fuel rail width", value = 0.8, kind = "thickness", confidence = "estimated", source = ["model"] }
+tall = { label = "Fuel rail depth", value = 0.7, kind = "thickness", confidence = "estimated", source = ["model"] }
+corner = { label = "Fuel rail corners", value = 0.22, kind = "radius", confidence = "estimated", source = ["model"] }
+past = { label = "Fuel rail past the end injectors", value = 0.9, from = "injector axis", to = "end of the rail", confidence = "estimated", source = ["model"] }
+injector_angle = { label = "Injector lean", value = 35, unit = "deg", confidence = "estimated", source = ["model"] }
+injector = { label = "Injector", value = 0.42, kind = "diameter", confidence = "estimated", source = ["model"] }
+injector_long = { label = "Injector length", value = 1.5, from = "middle of the rail", to = "manifold", confidence = "estimated", source = ["model"] }
+injector_body = { label = "Injector body", value = 0.6, kind = "diameter", confidence = "estimated", source = ["model"] }
+injector_body_long = { label = "Injector body length", value = 0.5, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.cover]
+length = { label = "Engine cover length", value = 19.4, from = "front edge", to = "rear edge", confidence = "estimated", source = ["model"] }
+front = { label = "Engine cover front", value = 3.75, from = "first rod journal", to = "front edge, forward", confidence = "estimated", source = ["model"] }
+thickness = { label = "Engine cover wall", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
+rim = { label = "Engine cover edge depth", value = 0.5, kind = "thickness", confidence = "estimated", source = ["model"] }
+corner = { label = "Engine cover corners", value = 1.1, kind = "radius", confidence = "estimated", source = ["model"] }
+inner_x = { label = "Engine cover inboard edge", value = 2.3, from = "crank axis", to = "inboard edge, sideways", confidence = "estimated", source = ["model"] }
+inner_y = { label = "Engine cover inboard edge height", value = 17.0, from = "crank axis", to = "inboard edge", confidence = "estimated", source = ["model"] }
+inner_fall = { label = "Engine cover slope, inboard edge", value = 0, unit = "deg", confidence = "estimated", source = ["model"] }
+shoulder_x = { label = "Engine cover shoulder", value = 7.6, from = "crank axis", to = "shoulder, sideways", confidence = "estimated", source = ["model"] }
+shoulder_y = { label = "Engine cover shoulder height", value = 16.25, from = "crank axis", to = "shoulder", confidence = "estimated", source = ["model"] }
+outer_x = { label = "Engine cover outboard edge", value = 11.0, from = "crank axis", to = "outboard edge, sideways", confidence = "estimated", source = ["model"] }
+outer_y = { label = "Engine cover outboard edge height", value = 12.6, from = "crank axis", to = "outboard edge", confidence = "estimated", source = ["model"] }
+outer_fall = { label = "Engine cover slope, outboard edge", value = 62, unit = "deg", confidence = "estimated", source = ["model"] }
+slant = { label = "Letter slant", value = 14, unit = "deg", confidence = "estimated", source = ["model"] }
+letter_height = { label = "Name height", value = 1.2, from = "bottom of the letters", to = "top of the letters", confidence = "estimated", source = ["model"] }
+letters_x = { label = "Name position", value = 4.6, from = "crank axis", to = "bottom of the letters, sideways", confidence = "estimated", source = ["model"] }
+letters_in = { label = "Name from the front edge", value = 0.9, from = "end the name starts from", to = "its first letter", confidence = "estimated", source = ["model"] }
+recess = { label = "Name recess", value = 0.05, kind = "thickness", confidence = "estimated", source = ["model"] }
+inlay = { label = "Name inlay", value = 0.02, kind = "thickness", confidence = "estimated", source = ["model"] }
+relief = { label = "Rib and engine size relief", value = 0.07, kind = "thickness", confidence = "estimated", source = ["model"] }
+ribs = { label = "Ribs in each set", value = 4, unit = "count", confidence = "estimated", source = ["model"] }
+rib_x = { label = "First rib", value = 6.4, from = "crank axis", to = "first rib, sideways", confidence = "estimated", source = ["model"] }
+rib_step = { label = "Rib spacing", value = 0.62, kind = "thickness", confidence = "estimated", source = ["model"] }
+rib_wide = { label = "Rib width", value = 0.24, kind = "thickness", confidence = "estimated", source = ["model"] }
+rib_long = { label = "Rib length", value = 5.6, kind = "thickness", confidence = "estimated", source = ["model"] }
+rib_gap = { label = "Space between the rib sets", value = 4.2, kind = "thickness", confidence = "estimated", source = ["model"] }
+size_height = { label = "Engine size height", value = 1.25, from = "bottom of the figures", to = "top of the figures", confidence = "estimated", source = ["model"] }
+size_x = { label = "Engine size position", value = 7.35, from = "crank axis", to = "middle of the figures, sideways", confidence = "estimated", source = ["model"] }
+hole_x = { label = "Cover hole from center", value = 3.75, from = "crank axis", to = "middle of the hole, sideways", confidence = "estimated", source = ["model"] }
+hole_in = { label = "Cover hole from the end of the cover", value = 1.25, from = "end of the cover", to = "middle of the hole", confidence = "estimated", source = ["model"] }
+filler_hole = { label = "Oil filler hole", value = 1.7, kind = "diameter", confidence = "estimated", source = ["model"] }
+keyhole = { label = "Fuel line keyhole", value = 0.9, kind = "diameter", confidence = "estimated", source = ["model"] }
+slot = { label = "Fuel line slot", value = 0.45, kind = "thickness", confidence = "estimated", source = ["model"] }
+notch_in = { label = "Notch from the front edge", value = 2.6, from = "front edge", to = "middle of the notch", confidence = "estimated", source = ["model"] }
+notch_long = { label = "Notch length", value = 2.4, kind = "thickness", confidence = "estimated", source = ["model"] }
+notch_deep = { label = "Notch depth", value = 0.7, kind = "thickness", confidence = "estimated", source = ["model"] }
+notch_corner = { label = "Notch corners", value = 0.3, kind = "radius", confidence = "estimated", source = ["model"] }
+post = { label = "Cover posts", value = 0.36, kind = "diameter", confidence = "estimated", source = ["model"] }
+
 [parts.crank]
 label = "Crankshaft"
 group = "Rotating assembly"
@@ -641,7 +729,9 @@ dims = ["rocker.trunnion", "rocker.trunnion_clearance", "rocker.bolt", "rocker.p
 label = "Engine block"
 group = "Block and heads"
 shared = true
+outer = "clear"
 color = "#8f979f"
+finish = "cast"
 explode = [0.0, 0.0, 0.0]
 dims = ["block.bore", "block.bore_spacing", "block.deck_height", "block.bank_angle", "block.bank_offset", "block.cylinders", "block.main_housing", "block.cam_housing_1", "block.cam_housing_2", "block.cam_housing_3", "cam.cam_to_crank", "block.length", "block.width", "block.bore_length"]
 
@@ -649,6 +739,7 @@ dims = ["block.bore", "block.bore_spacing", "block.deck_height", "block.bank_ang
 label = "Main bearing caps"
 group = "Block and heads"
 shared = true
+outer = "solid"
 color = "#6d7580"
 explode = [-11.1, 0.0, 0.0]
 dims = ["block.main_housing", "main_cap.size", "main_cap.inner_length", "main_cap.outer_length", "main_cap.side_size", "main_cap.inner", "main_cap.outer"]
@@ -657,6 +748,7 @@ dims = ["block.main_housing", "main_cap.size", "main_cap.inner_length", "main_ca
 label = "Main cap bolts"
 group = "Block and heads"
 shared = true
+outer = "solid"
 color = "#4e5661"
 explode = [-14.0, 0.0, 0.0]
 dims = ["main_cap.size", "main_cap.inner_length", "main_cap.outer_length", "main_cap.inner", "main_cap.outer"]
@@ -665,6 +757,7 @@ dims = ["main_cap.size", "main_cap.inner_length", "main_cap.outer_length", "main
 label = "Driver side main cap side bolts"
 group = "Block and heads"
 shared = true
+outer = "solid"
 side = "driver"
 color = "#4e5661"
 explode = [2.83, -2.83, 0.0]
@@ -674,6 +767,7 @@ dims = ["main_cap.side_size", "main_cap.side_length", "main_cap.side_height"]
 label = "Passenger side main cap side bolts"
 group = "Block and heads"
 shared = true
+outer = "solid"
 side = "passenger"
 color = "#4e5661"
 explode = [2.83, -2.83, 0.0]
@@ -683,6 +777,7 @@ dims = ["main_cap.side_size", "main_cap.side_length", "main_cap.side_height"]
 label = "Upper main bearings"
 group = "Block and heads"
 shared = true
+outer = "solid"
 color = "#c7b37a"
 explode = [-3.6, 0.0, 0.0]
 dims = ["block.main_housing", "crank.main_journal", "main_bearing.width", "main_bearing.clearance"]
@@ -691,6 +786,7 @@ dims = ["block.main_housing", "crank.main_journal", "main_bearing.width", "main_
 label = "Lower main bearings"
 group = "Block and heads"
 shared = true
+outer = "solid"
 color = "#c7b37a"
 explode = [-9.5, 0.0, 0.0]
 dims = ["block.main_housing", "crank.main_journal", "main_bearing.width", "main_bearing.clearance"]
@@ -699,6 +795,7 @@ dims = ["block.main_housing", "crank.main_journal", "main_bearing.width", "main_
 label = "Cam bearings"
 group = "Block and heads"
 shared = true
+outer = "solid"
 color = "#c7a24a"
 explode = [0.0, 0.0, 21.5]
 dims = ["block.cam_housing_1", "block.cam_housing_2", "block.cam_housing_3", "cam.journal", "cam_bearing.width", "cam_bearing.clearance"]
@@ -707,8 +804,10 @@ dims = ["block.cam_housing_1", "block.cam_housing_2", "block.cam_housing_3", "ca
 label = "Driver side head"
 group = "Block and heads"
 shared = true
+outer = "clear"
 side = "driver"
 color = "#a9b0b8"
+finish = "cast"
 explode = [10.2, 0.0, 0.0]
 dims = ["head.compression_ratio", "head.chamber_volume", "head.intake_runner", "head.exhaust_runner", "head.height", "valve.angle", "valve.spacing", "head.intake_seat_width", "head.exhaust_seat_width", "head.seat_top_angle", "head.seat_throat_angle", "head.intake_port_tall", "head.intake_port_width", "head.guide_above_seat"]
 
@@ -716,6 +815,7 @@ dims = ["head.compression_ratio", "head.chamber_volume", "head.intake_runner", "
 label = "Driver side head gasket"
 group = "Block and heads"
 shared = true
+outer = "solid"
 side = "driver"
 color = "#5d646e"
 explode = [3.4, 0.0, 0.0]
@@ -725,6 +825,7 @@ dims = ["gasket.thickness", "gasket.bore", "block.bore"]
 label = "Driver side head bolts"
 group = "Block and heads"
 shared = true
+outer = "solid"
 side = "driver"
 color = "#717a86"
 explode = [13.3, 0.0, 0.0]
@@ -734,8 +835,10 @@ dims = ["head_bolt.size", "head_bolt.long", "head_bolt.short", "head_bolt.edge_s
 label = "Passenger side head"
 group = "Block and heads"
 shared = true
+outer = "clear"
 side = "passenger"
 color = "#a9b0b8"
+finish = "cast"
 explode = [10.2, 0.0, 0.0]
 dims = ["head.compression_ratio", "head.chamber_volume", "head.intake_runner", "head.exhaust_runner", "head.height", "valve.angle", "valve.spacing", "head.intake_seat_width", "head.exhaust_seat_width", "head.seat_top_angle", "head.seat_throat_angle", "head.intake_port_tall", "head.intake_port_width", "head.guide_above_seat"]
 
@@ -743,6 +846,7 @@ dims = ["head.compression_ratio", "head.chamber_volume", "head.intake_runner", "
 label = "Passenger side head gasket"
 group = "Block and heads"
 shared = true
+outer = "solid"
 side = "passenger"
 color = "#5d646e"
 explode = [3.4, 0.0, 0.0]
@@ -752,10 +856,67 @@ dims = ["gasket.thickness", "gasket.bore", "block.bore"]
 label = "Passenger side head bolts"
 group = "Block and heads"
 shared = true
+outer = "solid"
 side = "passenger"
 color = "#717a86"
 explode = [13.3, 0.0, 0.0]
 dims = ["head_bolt.size", "head_bolt.long", "head_bolt.short", "head_bolt.edge_size", "head_bolt.edge_length", "head.bolt_row", "head.edge_bolt_row", "head.bolt_seat"]
+
+[parts.intake]
+label = "Intake manifold"
+group = "Intake and covers"
+shared = true
+outer = "clear"
+color = "#2b2e33"
+finish = "plastic"
+explode = [7.0, 0.0, 0.0]
+dims = ["head.intake_port_tall", "head.intake_port_width", "head.intake_port_height", "intake.runner_y", "intake.throttle"]
+
+[parts.fuel_rail_driver]
+label = "Driver side fuel rail"
+group = "Intake and covers"
+shared = true
+outer = "solid"
+side = "driver"
+color = "#a9b0b8"
+finish = "machined"
+explode = [7.42, 7.42, 0.0]
+dims = ["fuel_rail.x", "fuel_rail.y", "fuel_rail.wide", "fuel_rail.injector_long"]
+
+[parts.fuel_rail_passenger]
+label = "Passenger side fuel rail"
+group = "Intake and covers"
+shared = true
+outer = "solid"
+side = "passenger"
+color = "#a9b0b8"
+finish = "machined"
+explode = [7.42, 7.42, 0.0]
+dims = ["fuel_rail.x", "fuel_rail.y", "fuel_rail.wide", "fuel_rail.injector_long"]
+
+[parts.cover_driver]
+label = "Driver side engine cover"
+group = "Intake and covers"
+shared = true
+outer = "solid"
+side = "driver"
+color = "#a3121c"
+finish = "gloss"
+trim = "#0a0b0d"
+explode = [9.9, 9.9, 0.0]
+dims = ["cover.length", "cover.inner_x", "cover.inner_y", "cover.outer_x", "cover.outer_y", "cover.letter_height"]
+
+[parts.cover_passenger]
+label = "Passenger side engine cover"
+group = "Intake and covers"
+shared = true
+outer = "solid"
+side = "passenger"
+color = "#a3121c"
+finish = "gloss"
+trim = "#0a0b0d"
+explode = [9.9, 9.9, 0.0]
+dims = ["cover.length", "cover.inner_x", "cover.inner_y", "cover.outer_x", "cover.outer_y", "cover.letter_height"]
 
 # ----------------------------------------------------------------- readouts
 # `id` matches a channel computed by src/ls6/kinematics.py.

@@ -6,7 +6,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-const VIEW = new Vector3(0.75, 0.25, 1).normalize();
+const VIEW = new Vector3(0.9, 0.7, 0.95).normalize();
 const FILL = 0.88; // share of the view the parts take up, leaving room for motion
 const TAP_SLOP = 8; // CSS pixels a finger may wander and still count as a tap
 

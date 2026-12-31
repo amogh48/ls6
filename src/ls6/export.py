@@ -25,7 +25,7 @@ CYCLE_SECONDS = 4.0  # animation length for one full cycle; the viewer maps the 
 # Mesh limits by shape: distance in mm, angle in radians. The lobes set their own detail.
 NORMAL = (0.05, 0.30)
 CAST = (0.50, 0.80)
-MESH = {"spring": (0.10, 0.60), "head": CAST, "gasket": CAST, "block": CAST}
+MESH = {"spring": (0.10, 0.60), "head": CAST, "gasket": CAST, "block": CAST, "intake": CAST, "cover_driver": (0.20, 0.40), "cover_passenger": (0.20, 0.40), "cover_lettering": (0.20, 0.40)}
 SIZE_LIMIT = 2_200_000  # bytes; with about 700 KB of viewer this keeps the site under 3 MB
 
 
@@ -76,7 +76,7 @@ def describe(engine: Engine, crank: np.ndarray, read: dict[str, set[str]]) -> di
         shift = m.explode_shift(key) * METERS
         listed.append({
             "id": key, "label": p["label"], "group": p["group"], "color": p["color"], "shared": p.get("shared", False),
-            "shade": p.get("shade", 1), "explode": np.round(shift, 6).tolist(), "dims": p["dims"],
+            "shade": p.get("shade", 1), "outer": p.get("outer", ""), "explode": np.round(shift, 6).tolist(), "dims": p["dims"],
             "shape": shape[key],
         })
     return {
@@ -84,6 +84,7 @@ def describe(engine: Engine, crank: np.ndarray, read: dict[str, set[str]]) -> di
         "sets": {"label": raw["assembly"]["set"], "items": [{"id": str(c.number), "shift": c.fires} for c in engine.cylinders]},
         "cycle": raw["cycle"] | {"seconds": CYCLE_SECONDS},
         "options": spec.options,
+        "outer": raw["outer"],
         "parts": listed,
         "dims": dict(sorted(dims.items())),
         "confidence": raw["confidence"],
@@ -106,11 +107,13 @@ def build_glb(m: Mechanism) -> bytes:
             morph = parts.Spring(m).morph(mesh.points / METERS, m.full_lift) * METERS
         writer.add_shape(shape, mesh, morph)
     for part, p in info.items():
-        writer.add_material(part, p["color"])
+        writer.add_material(part, p["color"], p.get("finish", "machined"))
+        if "trim" in p:
+            writer.add_material(f"{part} trim", p["trim"], p.get("finish", "machined"))
 
     shared = engine.shared_poses(crank)
     for part in [part for part, p in info.items() if p.get("shared")]:
-        writer.add_part(part, [(p.shape, p.rotation, p.position) for p in engine.pieces(part)], shared[part])
+        writer.add_part(part, [(p.shape, p.rotation, p.position, p.trim) for p in engine.pieces(part)], shared[part])
     # Two cycles of cylinder 1's motion, forward and with the crank reversed. Every cylinder plays
     # one cycle of it, starting where the firing order puts it.
     period = engine.period
@@ -120,7 +123,7 @@ def build_glb(m: Mechanism) -> bytes:
         group = writer.add_group(f"{m.spec.raw['assembly']['set']} {c.number}", *engine.frame(c))
         for part in [part for part, p in info.items() if not p.get("shared")]:
             pose: Pose = (back if engine.reversed(part, c) else ahead)[part]
-            pieces = [(shape_of(part), (0, 0, 0, 1), np.zeros(3))]
+            pieces = [(shape_of(part), (0, 0, 0, 1), np.zeros(3), False)]
             writer.add_part(part, pieces, pose, (period - c.fires) % period, group, str(c.number))
     return writer.tobytes()
 
