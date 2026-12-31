@@ -5,6 +5,7 @@ export class Learn {
   #lessons = null;
   #shown = null; // the step the card was built for
   #latest = null; // the lesson it was part of
+  #visiting = false; // whether it was opened from a part's card
 
   constructor({ model, lesson, side, page, table, restore }) {
     Object.assign(this, { model, lesson, side, page, table, restore });
@@ -37,10 +38,24 @@ export class Learn {
     this.update();
   }
 
+  /** From a part's card into one step of a lesson. Ending it leads back to the card. */
+  async visit({ id, step }) {
+    this.#lessons ??= (await this.model.loadLessons()).lessons;
+    const wanted = this.#lessons.find((l) => l.id === id);
+    this.#visiting = true;
+    this.side.show('learn');
+    this.lesson.begin(wanted, wanted.steps.findIndex((s) => s.id === step));
+  }
+
   /** Match the page to the lesson. Rebuilds only when the step is a new one. */
   update() {
     const { lesson, page } = this;
     if (!this.#lessons) return;
+    if (!lesson.now && this.#visiting) {
+      this.#visiting = false;
+      this.side.show('list');
+      this.side.focusCard();
+    }
     if (!lesson.running) {
       const inside = page.contains(document.activeElement);
       this.#shown = null;

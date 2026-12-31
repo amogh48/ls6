@@ -502,6 +502,82 @@ def test_a_wrong_camshaft_lesson_is_refused(problem, change):
         checked(change, "camshaft")
 
 
+# ------------------------------------------------------- how each part works
+
+NOTES = tomllib.loads(LESSONS["NOTES"].read_text(encoding="utf-8"))
+
+
+def note(part):
+    """What the card of a part says, by heading."""
+    found = next(n for n in PACKED["notes"] if part in n["parts"])
+    return {key: dict(found["lines"]).get(heading) for key, heading in NOTES["headings"].items()}
+
+
+def packed_notes(given):
+    return LESSONS["Checker"](INFO).notes(given, PACKED["lessons"])
+
+
+def test_the_index_says_which_parts_have_a_note():
+    index = LESSONS["INDEX"].read_text(encoding="utf-8")
+    assert LESSONS["listed"](index, LESSONS["OUT"].read_text(encoding="utf-8")) == index, "run `uv run scripts/lessons.py`"
+    assert len(PACKED["notes"]) == 12
+
+
+def test_every_note_answers_the_same_questions():
+    for n in PACKED["notes"]:
+        assert [heading for heading, _ in n["lines"]] == list(NOTES["headings"].values()), n["parts"]
+        assert n["sources"], n["parts"]
+
+
+def test_the_crank_note_counts_its_journals(model):
+    """Two rods to a journal, one from each bank, on four journals."""
+    assert "Two rods share each of its four rod journals" in note("crank")["here"] and "a rod from the other bank" in note("rod")["drives"]
+    big_end = {s["id"]: model.motion("rod", s["id"])[0] for s in INFO["sets"]["items"]}
+    pairs = [(a, b) for a in big_end for b in big_end if a < b and np.abs(big_end[a] - big_end[b]).max(axis=0) @ [1000, 1000, 1] < 1.1]  # one place around the crank, side by side
+    assert len(pairs) == 4 and len({c for pair in pairs for c in pair}) == 8
+    lean = {c: np.sign(model.motion("piston", c)[0][:, 0].mean()) for c in big_end}  # which bank it is in
+    assert all(lean[a] != lean[b] for a, b in pairs)
+
+
+def test_the_notes_say_what_turns_what(model):
+    """The links between lobe, lifter, pushrod, rocker and valve are measured with the camshaft lesson."""
+    assert "Sixteen lifters" in note("cam")["drives"]
+    assert sum(1 for s in INFO["sets"]["items"] for v in ("intake", "exhaust") if model.node(f"lifter_{v}", s["id"]) is not None) == 16
+    assert "at half the crank's speed" in note("cam")["driven"] and "one turn for every two of the crank" in note("chain")["drives"]
+    def turned(part):  # degrees from where it starts, at every degree of the crank
+        q = model.motion(part, None)[1]
+        return np.degrees(np.unwrap(2 * np.arctan2(q[:, 2], q[:, 3])))[:720]
+
+    for part, share in [("crank_sprocket", 1), ("flywheel", 1), ("pump_inner", 1), ("cam_sprocket", 0.5), ("cam", 0.5)]:
+        assert np.abs(turned(part) - turned(part)[0]) == pytest.approx(np.arange(720) * share, abs=0.01), part
+    ratio = INFO["dims"]["rocker.ratio"]["value"]
+    assert note("rocker_intake")["here"].count(f"{ratio}") == 2
+
+
+@pytest.mark.parametrize("problem, change", [
+    ("a part the model doesn't have", lambda n: n["note"][0].update(parts=["turbo"])),
+    ("a part the model doesn't have", lambda n: n["note"][0].update(parts=[])),
+    ("two notes", lambda n: n["note"][1].update(parts=["crank"])),
+    ("unknown", lambda n: n["note"][0].update(history=["Old.", "summit"])),
+    ("where it comes from", lambda n: n["note"][0].update(does=["Turns."])),
+    ("no source", lambda n: n["note"][0].update(does=["Turns.", "a friend"])),
+    ("https", lambda n: n["sources"]["crankshaft"].update(url="http://example.com")),
+    ("type a number", lambda n: n["note"][0].update(here=["Its stroke is 3.622 in.", "summit"])),
+    ("an estimate", lambda n: n["note"][0].update(here=["It weighs {flywheel.weight}.", "summit"])),
+    ("words, over", lambda n: n["note"][0].update(does=["word " * 33, "model"])),
+    ("says nothing", lambda n: n["note"].insert(0, {"parts": ["pin"]})),
+    ("no such step", lambda n: n["note"][0]["lesson"].update(step="nowhere")),
+    ("no such step", lambda n: n["note"][0]["lesson"].update(id="nothing")),
+    ("never shows the part", lambda n: n["note"][0]["lesson"].update(id="camshaft", step="valve")),
+])
+def test_a_wrong_note_is_refused(problem, change):
+    packed_notes(NOTES)
+    wrong = copy.deepcopy(NOTES)
+    change(wrong)
+    with pytest.raises(ValueError, match=problem):
+        packed_notes(wrong)
+
+
 def test_the_file_has_a_size_limit(monkeypatch):
     size = LESSONS["OUT"].stat().st_size
     assert size <= LESSONS["SIZE_LIMIT"] == 120_000

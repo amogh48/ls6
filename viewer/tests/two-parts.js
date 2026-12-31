@@ -58,6 +58,8 @@ export const lesson = {
   ],
 };
 
+export const note = { parts: ['base'], lines: [['Purpose', 'Holds <b>still</b>.']], sources: [], lesson: { id: 'lanes', step: 'thin', say: 'See it thin' } };
+
 export function glb({ sets = false } = {}) {
   const chunks = [];
   const doc = {

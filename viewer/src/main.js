@@ -175,6 +175,8 @@ async function start() {
     const { backName } = side;
     side.backName = () => (lesson.running ? '‹ Back to lesson' : backName());
     side.addPage((page) => (page === 'learn' ? learn.open() : lesson.pause()));
+    side.follow = (link) => learn.visit(link);
+    side.busy = () => lesson.running;
     $('resume').addEventListener('click', () => {
       side.show('learn');
       learn.open();

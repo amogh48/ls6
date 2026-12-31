@@ -1,0 +1,137 @@
+# The "How it works" row on a part's card. scripts/lessons.py checks these and packs them with the lessons.
+#
+# Each line is its words, then where they come from: ids from [sources] or from data/ls6.toml,
+# or "model" for what the model itself shows. Numbers are filled in, never typed: {crank.stroke}. Estimates are refused.
+# A line can be left out. `lesson` opens a step that shows the part at work.
+
+[headings]
+does = "What it does"
+driven = "What drives it"
+drives = "What it drives"
+without = "Without it"
+here = "In this engine"
+
+[sources]
+press = { title = "GM press release for the 2002 Corvette, at Corvette Action Center", url = "https://corvetteactioncenter.com/specs/c5/2002/2002press.html" }
+nasa = { title = "NASA Glenn, 4-Stroke Internal Combustion Engine", url = "https://www.grc.nasa.gov/www/k-12/airplane/engopt.html" }
+crankshaft = { title = "Wikipedia, Crankshaft", url = "https://en.wikipedia.org/wiki/Crankshaft" }
+rod = { title = "Wikipedia, Connecting rod", url = "https://en.wikipedia.org/wiki/Connecting_rod" }
+piston = { title = "Wikipedia, Piston", url = "https://en.wikipedia.org/wiki/Piston" }
+camshaft = { title = "Wikipedia, Camshaft", url = "https://en.wikipedia.org/wiki/Camshaft" }
+timing = { title = "Wikipedia, Timing belt", url = "https://en.wikipedia.org/wiki/Timing_belt_(camshaft)" }
+tappet = { title = "Wikipedia, Tappet", url = "https://en.wikipedia.org/wiki/Tappet" }
+pushrods = { title = "Wikipedia, Overhead valve engine", url = "https://en.wikipedia.org/wiki/Overhead_valve_engine" }
+rocker = { title = "Wikipedia, Rocker arm", url = "https://en.wikipedia.org/wiki/Rocker_arm" }
+valve = { title = "Wikipedia, Poppet valve", url = "https://en.wikipedia.org/wiki/Poppet_valve" }
+float = { title = "Cycle World, Valve Float", url = "https://www.cycleworld.com/valve-float/" }
+flywheel = { title = "Wikipedia, Flywheel", url = "https://en.wikipedia.org/wiki/Flywheel" }
+ring_gear = { title = "Wikipedia, Starter ring gear", url = "https://en.wikipedia.org/wiki/Starter_ring_gear" }
+clutch = { title = "Wikipedia, Clutch", url = "https://en.wikipedia.org/wiki/Clutch" }
+oil_pump = { title = "Wikipedia, Oil pump", url = "https://en.wikipedia.org/wiki/Oil_pump_(internal_combustion_engine)" }
+gerotor = { title = "Wikipedia, Gerotor", url = "https://en.wikipedia.org/wiki/Gerotor" }
+
+[[note]]
+parts = ["crank"]
+does = ["Turns the pistons' up and down motion into rotation.", "crankshaft"]
+driven = ["The pistons, through their connecting rods.", "model"]
+drives = ["The flywheel at the back. At the front, the timing chain and the oil pump.", "model"]
+without = ["The pistons' push would never become rotation, so it couldn't turn anything.", "crankshaft"]
+here = ["It's cast iron. Two rods share each of its four rod journals, and each piston travels {crank.stroke}.", "summit", "model"]
+lesson = { id = "four-stroke", step = "up-and-down", say = "Show me how it moves a piston" }
+
+[[note]]
+parts = ["rod"]
+does = ["Joins a piston to the crank, and carries both push and pull between them.", "rod"]
+driven = ["Its piston on the power stroke. On the other three strokes, the crank moves it.", "nasa"]
+drives = ["The crank, at a journal it shares with a rod from the other bank.", "model"]
+without = ["The piston and crank would lose touch. A broken rod often goes through the side of the crankcase.", "rod"]
+here = ["The rods are made from powdered metal. Each is {rod.length} long, measured between the centers of its two holes.", "summit"]
+lesson = { id = "four-stroke", step = "up-and-down", say = "Show me how it swings" }
+
+[[note]]
+parts = ["piston"]
+does = ["Takes the push of the burning gas and passes it on. Its rings seal the gap around it and scrape oil off the wall.", "piston"]
+driven = ["Expanding gas on the power stroke. On the other three strokes, the crank moves it.", "nasa"]
+drives = ["Its connecting rod, through the wrist pin.", "model"]
+without = ["Nothing would seal the bottom of the cylinder, so the burning gas would have nothing to push.", "piston"]
+here = ["The pistons are cast from hypereutectic aluminum. Each runs in a {block.bore} bore.", "summit"]
+lesson = { id = "four-stroke", step = "intake", say = "Show me its four trips" }
+
+[[note]]
+parts = ["cam"]
+does = ["Opens every valve, each with a lobe of its own. The shape of the lobe sets when the valve opens and how far.", "camshaft"]
+driven = ["The crank, through the timing chain, at half the crank's speed.", "model"]
+drives = ["Sixteen lifters, one for each valve.", "model"]
+without = ["No valve would open, so nothing could get in or out of the cylinders.", "camshaft"]
+here = ["GM raised the lift for 2002. The valves now open {cam.intake_valve_lift} on the intake side and {cam.exhaust_valve_lift} on the exhaust side.", "press", "summit"]
+lesson = { id = "camshaft", step = "lobe", say = "Show me a lobe at work" }
+
+[[note]]
+parts = ["chain", "crank_sprocket", "cam_sprocket"]
+does = ["Keeps the camshaft in step with the crank, so each valve opens when its piston is in the right place.", "timing"]
+driven = ["The front of the crank.", "model"]
+drives = ["The camshaft, one turn for every two of the crank.", "model"]
+without = ["The valves would lose their place. In many modern engines, they and the pistons then collide.", "timing"]
+here = ["The camshaft sits just {cam.cam_to_crank} above the crank, close enough for one short chain.", "summit", "timing"]
+lesson = { id = "camshaft", step = "drive", say = "Show me with chalk marks" }
+
+[[note]]
+parts = ["lifter_intake", "lifter_exhaust"]
+does = ["Rides on the camshaft and turns the shape of a lobe into a straight push.", "tappet"]
+driven = ["Its lobe on the camshaft.", "model"]
+drives = ["The pushrod above it.", "model"]
+without = ["The lobe would turn with nothing to push, and the valve would stay shut.", "tappet"]
+here = ["Hydraulic roller lifters. Oil pressure takes up the slack, so nobody has to set the gap by hand, and the roller lowers friction.", "summit", "tappet"]
+lesson = { id = "camshaft", step = "lobe", say = "Show me what lifts it" }
+
+[[note]]
+parts = ["pushrod_intake", "pushrod_exhaust"]
+does = ["Carries a lifter's push up to the rocker. In most engines like this it's hollow, and brings the rocker its oil.", "pushrods"]
+driven = ["The lifter below it.", "model"]
+drives = ["The rocker above it.", "model"]
+without = ["The rocker would never be pushed, and the valve would stay shut.", "pushrods"]
+here = ["It's needed because the camshaft sits low, between the two banks. That layout makes a smaller engine than camshafts above the valves would.", "model", "pushrods"]
+lesson = { id = "camshaft", step = "forward", say = "Show me how this opens a valve" }
+
+[[note]]
+parts = ["rocker_intake", "rocker_exhaust"]
+does = ["Works like a seesaw. One end is pushed up, so the other end pushes the valve open.", "rocker"]
+driven = ["The pushrod.", "model"]
+drives = ["The valve, against its spring.", "model"]
+without = ["The push from below would never reach the valve.", "rocker"]
+here = ["Its ratio is {rocker.ratio}, so the valve moves {rocker.ratio} times as far as the pushrod does.", "summit", "rocker"]
+lesson = { id = "camshaft", step = "rocker", say = "Show me how far the valve goes" }
+
+[[note]]
+parts = ["valve_intake", "valve_exhaust"]
+does = ["Opens to let gas in or out of the cylinder, and seals it the rest of the time.", "valve"]
+driven = ["The rocker opens it, and its spring shuts it.", "model"]
+drives = ["Nothing. The camshaft's push ends here.", "model"]
+without = ["The cylinder couldn't hold its gas, so the piston couldn't squeeze it or be pushed by it.", "nasa"]
+here = ["Intake valves have hollow stems. Exhaust stems hold a liquid sodium alloy, which carries heat away.", "summit", "press"]
+lesson = { id = "camshaft", step = "valve", say = "Show me what moves it" }
+
+[[note]]
+parts = ["spring_intake", "spring_exhaust"]
+does = ["Shuts the valve once the lobe has passed.", "camshaft"]
+driven = ["The rocker, which squeezes it each time the valve opens.", "model"]
+drives = ["The valve, back onto its seat.", "model"]
+without = ["Nothing would shut the valve. Even a good spring can fall behind at very high speed, and then the piston can hit the valve.", "camshaft", "float"]
+here = ["These are beehive springs, narrower at the top. The real ones are yellow for 2002. The colors here only tell intake from exhaust.", "summit"]
+lesson = { id = "camshaft", step = "shut", say = "Show me what it does" }
+
+[[note]]
+parts = ["flywheel"]
+does = ["Stores energy as it spins, which evens out the crank's speed between power strokes.", "flywheel"]
+driven = ["The crank, which it's bolted to. To start the engine, a small gear on the starter turns the teeth around its edge.", "model", "ring_gear"]
+drives = ["The clutch, which grips its face and passes the rotation on to the gearbox. The clutch isn't modeled.", "clutch"]
+without = ["The crank would turn less evenly, and the starter and clutch would have nothing to act on.", "flywheel", "ring_gear", "clutch"]
+here = ["For 2002, GM raised the force that clamps the clutch to it by 7%.", "press"]
+
+[[note]]
+parts = ["oil_pump", "pump_inner", "pump_ring"]
+does = ["Sends oil to the bearings and other moving parts. One gear turns inside another, and the spaces between them carry the oil across.", "oil_pump", "gerotor"]
+driven = ["The crank, which runs straight through the inner gear.", "model"]
+drives = ["The oil, which the model doesn't show.", "oil_pump"]
+without = ["Oil pressure would fall, and the crank and rod bearings could seize.", "oil_pump"]
+here = ["The stock pump is listed at {oil_pump.volume} of oil for each turn of the crank.", "lingenfelter_pump"]

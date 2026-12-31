@@ -239,7 +239,7 @@ items = [
 [[step]]
 id = "forward"
 title = "Now run it forward"
-text = "You've followed the push all the way back. This is the way it really goes. Press Play, then light up one link at a time while the engine turns."
+text = "This is the way the push really goes, from the crank to the valve. Press Play, then light up one link at a time while the engine turns."
 at = 300
 sets = ["1"]
 parts = ["crank", "drive", "cam", "intake_chain"]

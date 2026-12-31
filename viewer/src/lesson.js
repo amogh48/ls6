@@ -106,13 +106,14 @@ export class Lesson {
 
   // ------------------------------------------------------- moving through it
 
-  begin(lesson) {
+  begin(lesson, index = 0) {
     const { model, stage, playback } = this;
     this.saved ??= { model: model.capture(), stage: stage.capture(), playback: playback.capture() };
     this.now = lesson;
     this.paused = false;
     this.bare = false; // true leaves the illustration out
-    this.go(0);
+    this.index = index;
+    this.go(index);
   }
 
   go(index) {

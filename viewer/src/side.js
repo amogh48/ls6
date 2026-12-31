@@ -17,6 +17,8 @@ export class Side {
     this.sheet = matchMedia('(max-width: 899px)');
     this.open = false;
     this.backName = () => (this.#page === 'list' ? '‹ Parts' : '‹ Learn');
+    this.follow = null; // opens a lesson at the step a note names
+    this.busy = () => false; // whether a lesson has the picture already
 
     this.rows = new Map();
     this.repeated = (p) => p.copies.length > 1;
@@ -154,6 +156,36 @@ export class Side {
     $('side-tabs').querySelector('[aria-pressed=true]').focus();
   }
 
+  /** The same, back on a part's card if one is open. */
+  focusCard() {
+    if (this.model.selected) $('side-detail').querySelector('.back').focus();
+    else this.focusTab();
+  }
+
+  /** What a part does, in a row that stays closed, and unfetched, until someone opens it. */
+  #note(p) {
+    const { model } = this;
+    if (!model.noted?.has(p.id)) return null;
+    const inside = el('div');
+    const say = (...content) => inside.replaceChildren(...content);
+    const load = async () => {
+      say(el('p', { class: 'muted' }, 'Loading…'));
+      try {
+        const { sourceHash, notes } = await model.loadLessons();
+        if (sourceHash !== model.info.sourceHash) return say(el('p', { class: 'muted' }, 'This page is out of date. Reload it to read this.'));
+        const { lines, sources, lesson } = notes.find((n) => n.parts.includes(p.id));
+        say(
+          el('dl', {}, lines.flatMap(([heading, text]) => [el('dt', {}, heading), el('dd', {}, text)])),
+          ...[lesson && !this.busy() && el('button', { class: 'follow', type: 'button', onclick: () => this.follow(lesson) }, lesson.say),
+            sources.length && el('p', { class: 'muted' }, sources.length > 1 ? 'Sources: ' : 'Source: ', this.#links(sources))].filter(Boolean));
+      } catch (error) {
+        console.error(error);
+        say(el('p', { class: 'muted' }, 'This could not be loaded. Check your connection.'), el('button', { type: 'button', onclick: load }, 'Try again'));
+      }
+    };
+    return el('details', { class: 'note', ontoggle: (e) => e.target.open && !inside.hasChildNodes() && load() }, el('summary', {}, 'How it works'), inside);
+  }
+
   #detail(p) {
     const { model } = this;
     const hide = el('button', { type: 'button', onclick: () => this.#act(() => model.setVisible([p.id], !model.isVisible(p))) });
@@ -178,6 +210,7 @@ export class Side {
         el('button', { class: 'close', type: 'button', 'aria-label': 'Close details', onclick: () => { this.select(null); this.setOpen(false); } }, '✕')),
       el('h2', {}, p.label), whose,
       el('div', { class: 'row' }, hide, only),
+      this.#note(p),
       p.total ? bar : null, p.total ? counts : el('p', { class: 'muted' }, 'No dimensions listed.'),
       el('ul', { class: 'dims' }, p.dims.map((key) => this.#dim(key))),
       p.shape?.length ? el('details', {},
@@ -191,8 +224,11 @@ export class Side {
   }
 
   #sources(ids) {
-    return ids.flatMap((id, i) => {
-      const { title, url } = this.model.info.sources[id];
+    return this.#links(ids.map((id) => this.model.info.sources[id]));
+  }
+
+  #links(sources) {
+    return sources.flatMap(({ title, url }, i) => {
       const safe = /^https:\/\//.test(url ?? '');
       return [i ? '; ' : null, safe ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, title) : title];
     });

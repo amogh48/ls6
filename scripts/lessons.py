@@ -1,10 +1,11 @@
-"""Checks the lessons in data/lessons against the exported model, then packs them for the viewer.
+"""Checks the lessons in data/lessons and the notes in data/notes.toml against the exported model,
+then packs them for the viewer.
 
 uv run scripts/lessons.py
 
 A lesson can only name parts, cylinders and readouts the model has. Numbers from the model are
 filled in here, never typed, and everything a step lists under `facts` has to be true.
-Run it after changing a lesson, and after `ls6-build`.
+Run it after changing a lesson or a note, and after `ls6-build`.
 """
 
 import json
@@ -16,9 +17,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LESSONS = ROOT / "data" / "lessons"
 MODELS = ROOT / "viewer" / "public" / "models"
+NOTES = ROOT / "data" / "notes.toml"
 OUT = MODELS / "ls6.lessons.json"
+INDEX = MODELS / "index.json"  # says which parts have a note, so the viewer needn't fetch them to know
 SIZE_LIMIT = 120_000  # bytes; the viewer fetches them only when someone opens the lessons
 WORDS = 60  # in one step's text, so a step fits beside the engine without scrolling
+LINE = 32  # words in one line of a note
 OPEN = 0.01  # inches of lift. Less than this looks shut.
 
 LESSON = {"id", "order", "title", "about", "phase", "views", "column", "groups", "step"}
@@ -152,7 +156,7 @@ class Checker:
 
     def size_text(self, key: str) -> str:
         d = self.dim(key)
-        return f"{d['value']:g}" + {"in": " in", "ratio": "", "deg": "°"}[d["unit"]]
+        return f"{d['value']:g}" + {"in": " in", "ratio": "", "deg": "°", "cu in": " cubic inches"}[d["unit"]]
 
     def names(self, listed: list, groups: dict) -> list:
         """Part ids, with each group's name swapped for what is in it. Two groups are always there."""
@@ -301,18 +305,72 @@ class Checker:
         self.need(len({s["id"] for s in steps}) == len(steps), "two steps share an id")
         return {k: given[k] for k in ("id", "title", "about", "phase", "views") if k in given} | column | {"steps": steps}
 
+    def note(self, given: dict, headings: dict, sources: dict, lessons: dict) -> dict:
+        """What a part does and how it fits in. Every line says where it comes from."""
+        self.where = f"note on {'/'.join(given.get('parts', []))}"
+        self.only(given, {"parts", "lesson", *headings})
+        self.need(bool(given.get("parts")) and set(given["parts"]) <= self.parts, "names a part the model doesn't have")
+        lines, cited = [], []
+        for key, heading in headings.items():
+            if key not in given:
+                continue
+            text, *where = given[key]
+            self.need(bool(where), f"`{key}` doesn't say where it comes from")
+            self.need(set(where) <= {"model", *sources}, f"no source {sorted(set(where) - {'model', *sources})}")
+            self.need(len(text.split()) <= LINE, f"`{key}` is {len(text.split())} words, over {LINE}")
+            lines.append([heading, self.words(text)])
+            cited += [w for w in where if w != "model"]
+        self.need(bool(lines), "says nothing")
+        for source in (sources[c] for c in cited):
+            self.need(source.get("url", "").startswith("https://"), f"a source needs an https address: {source}")
+        out = {"parts": given["parts"], "lines": lines, "sources": [{k: sources[c][k] for k in ("title", "url")} for c in dict.fromkeys(cited)]}
+        if "lesson" in given:
+            link = given["lesson"]
+            self.need(set(link) == {"id", "step", "say"} and link["step"] in lessons.get(link["id"], {}), f"no such step: {link}")
+            shown = lessons[link["id"]][link["step"]]
+            self.need(shown is None or bool(set(given["parts"]) & shown), "links to a step that never shows the part")
+            out["lesson"] = link
+        return out
 
-def pack(info: dict, folder: Path = LESSONS) -> str:
-    """Every lesson, in order, as the text of the file the viewer reads."""
+    def notes(self, given: dict, lessons: list) -> list:
+        steps = {x["id"]: {s["id"]: self.ever(s) for s in x["steps"]} for x in lessons}
+        out = [self.note(n, given["headings"], self.info["sources"] | given["sources"], steps) for n in given["note"]]
+        parts = [part for n in out for part in n["parts"]]
+        self.where = "notes"
+        self.need(len(set(parts)) == len(parts), "a part has two notes")
+        return out
+
+    @staticmethod
+    def ever(step: dict) -> set | None:
+        """The parts a packed step shows at any point, or None for all of them."""
+        scenes = [step, *step.get("layers", []), step.get("ask", {}).get("after", {"parts": []})]
+        return None if any("parts" not in s for s in scenes) else {part for s in scenes for part in s["parts"]}
+
+
+def pack(info: dict, folder: Path = LESSONS, notes: Path = NOTES) -> str:
+    """Every lesson, in order, and every note, as the text of the file the viewer reads."""
     given = sorted(((tomllib.loads(p.read_text(encoding="utf-8")), p.stem) for p in folder.glob("*.toml")), key=lambda g: g[0]["order"])
     checker = Checker(info)
     # The viewer compares the hash, so a page left open never mixes a lesson with another model.
-    text = json.dumps({"sourceHash": info["sourceHash"], "lessons": [checker.lesson(*g) for g in given]}, ensure_ascii=False, separators=(",", ":")) + "\n"
+    lessons = [checker.lesson(*g) for g in given]
+    out = {"sourceHash": info["sourceHash"], "lessons": lessons, "notes": checker.notes(tomllib.loads(notes.read_text(encoding="utf-8")), lessons)}
+    text = json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n"
     if len(text.encode()) > SIZE_LIMIT:
         raise ValueError(f"lessons are {len(text.encode()):,} bytes, over the {SIZE_LIMIT:,} limit")
     return text
 
 
+def listed(index: str, packed: str) -> str:
+    """The index of models, with the parts that have a note filled in."""
+    out = json.loads(index)
+    for model in out["models"]:
+        if model.get("lessons") == OUT.name:
+            model["notes"] = [part for note in json.loads(packed)["notes"] for part in note["parts"]]
+    return json.dumps(out, indent=2) + "\n"
+
+
 if __name__ == "__main__":
-    OUT.write_text(pack(explorer_info()), encoding="utf-8", newline="\n")
+    packed = pack(explorer_info())
+    OUT.write_text(packed, encoding="utf-8", newline="\n")
+    INDEX.write_text(listed(INDEX.read_text(encoding="utf-8"), packed), encoding="utf-8", newline="\n")
     print(f"viewer/public/models/{OUT.name}  {OUT.stat().st_size:,} bytes")

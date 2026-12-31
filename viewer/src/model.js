@@ -78,8 +78,15 @@ export async function loadModel(folder) {
   const entry = index.models.find((m) => m.id === wanted) ?? index.models[0];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const model = new Model(await loader.parseAsync(await from.file(entry.file), ''));
-  // Fetched only when someone asks for them. Most visits never do.
-  if (entry.lessons) model.loadLessons = async () => JSON.parse(new TextDecoder().decode(await from.file(entry.lessons)));
+  // Lessons and notes share a file, fetched once, and only when someone asks. Most visits never do.
+  let loading = null;
+  if (entry.lessons) {
+    model.loadLessons = () => (loading ??= from.file(entry.lessons).then((bytes) => JSON.parse(new TextDecoder().decode(bytes))).catch((error) => {
+      loading = null; // so it can be tried again
+      throw error;
+    }));
+    model.noted = new Set(entry.notes); // the parts that have a note
+  }
   return model;
 }
 

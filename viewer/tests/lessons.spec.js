@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { copies, drawAgain, glows, info, nameOf, offscreen, open, pickSet, pointOn, setOuter, setSlider, skipDrawing, visibleCopies, watch } from './helpers.js';
+import { copies, drawAgain, glows, info, nameOf, offscreen, open, pickSet, pointOn, selected, setOuter, setSlider, skipDrawing, visibleCopies, watch } from './helpers.js';
 import * as rig from './two-parts.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -21,6 +21,9 @@ const shown = (channel, set, at) => `${channel.values[channel.shared ? at : own(
 const card = (page) => page.locator('#side-learn');
 const button = (page, name) => card(page).getByRole('button', { name, exact: true });
 const position = (page) => page.evaluate(() => window.explorer.model.position);
+const detail = (page) => page.locator('#side-detail');
+/** Open a part's card from the list, wherever the list is. */
+const pick = (page, id) => page.locator('#groups .name').nth(info.parts.map((p) => p.group).filter((g, i, all) => all.indexOf(g) === i).flatMap((g) => info.parts.filter((p) => p.group === g)).findIndex((p) => p.id === id)).evaluate((b) => b.click());
 const tab = (page, name) => page.locator('#side-tabs').getByRole('button', { name }).click();
 
 async function begin(page, title = lesson.title) {
@@ -1344,6 +1347,112 @@ test.describe('on a computer', () => {
     await expect(card(page)).toContainText('Reload');
     await expect(card(page).getByRole('button')).toHaveCount(0);
   });
+
+  test("a part's card opens the step that shows it at work, and ending it comes back to the card", async ({ page }) => {
+    await skipDrawing(page);
+    await setSlider(page, '#cycle', 77);
+    await setSlider(page, '#explode', 20);
+    await pickSet(page, setName('4'));
+    for (const { parts: [part], lesson: link } of packed.notes) {
+      await pick(page, part);
+      await detail(page).getByText('How it works').click();
+      await expect(detail(page).locator('dl')).toBeVisible();
+      if (!link) {
+        await expect(detail(page).locator('.follow')).toHaveCount(0);
+        continue;
+      }
+      const before = await everything(page);
+      await detail(page).getByRole('button', { name: link.say }).click();
+      const { title, steps } = packed.lessons.find((l) => l.id === link.id);
+      const step = steps.find((s) => s.id === link.step);
+      await expect(card(page).locator('h2')).toHaveText(step.title);
+      await expect(card(page).locator('h2')).toBeFocused();
+      await expect(card(page).locator('.lesson-top')).toContainText(title);
+      expect(await position(page)).toBe(step.at); // waiting to be used, however far in it is
+      await button(page, 'End lesson').click();
+      await expect(detail(page).locator('h2')).toHaveText(info.parts.find((p) => p.id === part).label);
+      await expect(detail(page).locator('.back')).toBeFocused();
+      expect(await everything(page), part).toEqual(before);
+      await detail(page).getByRole('button', { name: '‹ Parts' }).click();
+    }
+  });
+
+  test('a card opened during a lesson keeps its note but not the way into another step', async ({ page }) => {
+    await skipDrawing(page);
+    await setSlider(page, '#cycle', 77);
+    const before = await everything(page);
+    await goTo(page, 'rocker', cam);
+    await page.evaluate(() => { // as a click on it does
+      const { model } = window.explorer;
+      model.select({ id: 'rocker_intake', set: '1' });
+    });
+    await tab(page, 'Learn');
+    await detail(page).getByText('How it works').click();
+    await expect(detail(page).locator('dl')).toBeVisible();
+    await expect(detail(page).locator('.follow')).toHaveCount(0);
+    await detail(page).getByRole('button', { name: '‹ Back to lesson' }).click();
+    // While it is paused the way is open, and the view from before either lesson is the one that returns.
+    await tab(page, 'Parts');
+    await pick(page, 'crank');
+    await detail(page).getByText('How it works').click();
+    await detail(page).locator('.follow').click();
+    await expect(card(page).locator('h2')).toHaveText(four.steps.find((s) => s.id === 'up-and-down').title);
+    await button(page, 'End lesson').click();
+    expect(await everything(page)).toEqual(before);
+    await expect(page.locator('#side-list')).toBeVisible();
+  });
+
+  test('a note that fails to load can be tried again, and one for another model is never shown', async ({ page }) => {
+    await skipDrawing(page);
+    await page.route('**/ls6.lessons.json', (r) => r.fulfill({ status: 503, body: '' }));
+    await pick(page, 'crank');
+    const row = detail(page).locator('.note');
+    await row.locator('summary').click();
+    await expect(row).toContainText('could not be loaded');
+    expect(page.problems.splice(0)).not.toEqual([]);
+    await page.unroute('**/ls6.lessons.json');
+    await row.getByRole('button', { name: 'Try again' }).click();
+    await expect(row.locator('dl')).toBeVisible();
+    await page.route('**/ls6.lessons.json', (r) => r.fulfill({ json: { ...packed, sourceHash: 'older' } }));
+    await page.reload();
+    await page.waitForFunction(() => window.explorer);
+    await skipDrawing(page);
+    await pick(page, 'crank');
+    await row.locator('summary').click();
+    await expect(row).toContainText('Reload');
+    await expect(row.locator('dl')).toHaveCount(0);
+  });
+});
+
+test('twelve notes stay shut, and unfetched, until one is opened', async ({ page, baseURL }, testInfo) => {
+  const problems = watch(page, baseURL);
+  const asked = [];
+  page.on('request', (r) => r.url().includes('lessons') && asked.push(r.url()));
+  await open(page);
+  await skipDrawing(page);
+  const wide = testInfo.project.name === 'desktop-chromium';
+  if (!wide) await page.getByRole('button', { name: 'Parts', exact: true }).click();
+  const noted = new Set(packed.notes.flatMap((n) => n.parts));
+  for (const p of info.parts) {
+    await pick(page, p.id);
+    expect((await selected(page)).id).toBe(p.id);
+    await expect(detail(page).locator('.note'), p.id).toHaveCount(noted.has(p.id) ? 1 : 0);
+  }
+  expect(asked).toEqual([]);
+  for (const { parts, lines, sources, lesson: link } of packed.notes) for (const part of parts) {
+    await pick(page, part);
+    const row = detail(page).locator('.note');
+    await expect(row.locator('dl')).toHaveCount(0);
+    await row.locator('summary').click();
+    await expect(row.locator('dt')).toHaveText(lines.map(([heading]) => heading));
+    await expect(row.locator('dd')).toHaveText(lines.map(([, text]) => text));
+    expect(await row.locator('a').evaluateAll((all) => all.map((a) => ({ title: a.textContent, url: a.getAttribute('href') })))).toEqual(sources);
+    await expect(row.locator('.follow').filter({ visible: true })).toHaveCount(wide && link ? 1 : 0); // lessons need a wide screen
+    expect(await page.locator('#side').evaluate((e) => e.scrollWidth - e.clientWidth), part).toBe(0);
+    await expect(row.locator('dl')).toBeInViewport();
+  }
+  expect(asked).toHaveLength(1);
+  expect(problems).toEqual([]);
 });
 
 test('a link opens the page on the first step of its lesson', async ({ page, baseURL }, testInfo) => {
@@ -1389,10 +1498,17 @@ test('phones say what lessons need, and keep the explorer', async ({ page, baseU
 test('runs a made-up lesson on a made-up assembly', async ({ page, baseURL }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'once is enough');
   const problems = watch(page, baseURL);
-  await page.route('**/models/index.json', (r) => r.fulfill({ json: { default: 'rig', models: [{ id: 'rig', file: 'rig.glb', lessons: 'rig.lessons.json' }] } }));
+  await page.route('**/models/index.json', (r) => r.fulfill({ json: { default: 'rig', models: [{ id: 'rig', file: 'rig.glb', lessons: 'rig.lessons.json', notes: ['base'] }] } }));
   await page.route('**/models/rig.glb', (r) => r.fulfill({ body: rig.glb({ sets: true }), contentType: 'model/gltf-binary' }));
-  await page.route('**/models/rig.lessons.json', (r) => r.fulfill({ json: { lessons: [rig.lesson] } }));
+  await page.route('**/models/rig.lessons.json', (r) => r.fulfill({ json: { lessons: [rig.lesson], notes: [rig.note] } }));
   await open(page);
+  await page.locator('#groups .name', { hasText: 'Base plate' }).click();
+  await detail(page).getByText('How it works').click();
+  await expect(detail(page).locator('.note dl')).toHaveText('PurposeHolds <b>still</b>.');
+  await detail(page).getByRole('button', { name: 'See it thin' }).click();
+  await expect(card(page).locator('h2')).toHaveText('Thin');
+  await button(page, 'End lesson').click();
+  await detail(page).getByRole('button', { name: '‹ Parts' }).click();
   await begin(page, rig.lesson.title);
   expect((await visibleCopies(page)).sort()).toEqual(['slider.east', 'slider.west']);
   await expect(page.locator('#data tbody tr')).toHaveText(['Travel2.4 mm0.6 mm']);
@@ -1505,5 +1621,10 @@ test('the offline file runs a lesson with no network', async ({ page, context },
   await expect(page.locator('#sets')).toBeVisible();
   await begin(page); // and so does starting from the list
   await expect(card(page).locator('h2')).toHaveText(lesson.steps[0].title);
+  await button(page, 'End lesson').click();
+  await tab(page, 'Parts');
+  await pick(page, 'crank');
+  await detail(page).getByText('How it works').click();
+  await expect(detail(page).locator('dl')).toBeVisible();
   expect(problems).toEqual([]);
 });

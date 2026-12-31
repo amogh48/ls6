@@ -13,8 +13,8 @@ An optional Learn tab in the same viewer. Lessons ask first, then let the real m
 | 6.3 Four-stroke | "How does a four-stroke engine work?", with a labeled illustration of the gas | Built |
 | | **First release** | Published, as pull request 5 |
 | 6.4 Camshaft | "How does the camshaft open a valve?" | Built |
-| 6.5 Component notes | A closed "How it works" row on 12 part cards | |
-| | **Second release** | |
+| 6.5 Component notes | A closed "How it works" row on 12 part cards | Built |
+| | **Second release** | Next, once Amogh says so |
 | 6.6 Phones | A compact version for small screens | |
 
 In the list of lessons, the four-stroke one comes first, then "Which cylinder fires next?", then the camshaft.
@@ -76,13 +76,23 @@ Trying both lessons through the same checks turned up three faults from 6.2, now
 7. **"Lighter valves" is GM's claim, with its source.** The lesson says that valve float exists, and that this model has no forces and can't show it.
 8. **The new readout is hidden on phones.** A comparison with the published site showed that it took 38 pixels from the view there. On a computer the layout is exactly the same.
 
+## Choices in 6.5
+
+1. **Twelve notes cover 21 cards.** Intake and exhaust parts share one. So do the chain and its two sprockets, and the oil pump and its two gears.
+2. **Every line names its source, or says the model shows it.** The script refuses a line that does neither. Estimates can't be stated, which kept out the flywheel's weight and the number of chain links.
+3. **The notes travel in the lessons file.** The viewer already has a small list of which parts have one, so a card can show the row without fetching anything.
+4. **The buttons open a step, not a lesson.** Links still start at step 1. Ending the lesson leads back to the card. Two steps leaned on the one before, so their first lines were reworded.
+5. **The flywheel and oil pump have no button.** No lesson is about them. The script caught the flywheel's first link, which led to a step that never shows it.
+6. **During a lesson, a card's note has no button.** It would throw away your place. It's there while the lesson is paused.
+7. **On phones the notes open, without the button.** Lessons still need a wide screen.
+
 ## Sizes
 
-| | Before | After 6.1 | After 6.2 | After 6.3 | After 6.4 | Limit |
-|---|---|---|---|---|---|---|
-| Model | 1,858,756 | 1,858,756 | 1,858,756 | 1,858,756 | 1,862,148 | 2,200,000 |
-| Site | 2,593,407 | 2,618,855 | 2,632,619 | 2,659,478 | 2,689,976 | 3,000,000 |
-| Lessons | | 5,858 | 10,038 | 27,462 | 43,568 | 120,000 |
+| | Before | After 6.1 | After 6.2 | After 6.3 | After 6.4 | After 6.5 | Limit |
+|---|---|---|---|---|---|---|---|
+| Model | 1,858,756 | 1,858,756 | 1,858,756 | 1,858,756 | 1,862,148 | 1,862,148 | 2,200,000 |
+| Site | 2,593,407 | 2,618,855 | 2,632,619 | 2,659,478 | 2,689,976 | 2,702,692 | 3,000,000 |
+| Lessons | | 5,858 | 10,038 | 27,462 | 43,568 | 54,084 | 120,000 |
 
 ## Progress
 
@@ -95,6 +105,8 @@ Trying both lessons through the same checks turned up three faults from 6.2, now
 - [x] First release merged and checked on the live site.
 - [x] 6.4 built. 111,948 pairs checked again after the new readout, no overlaps.
 - [x] Tests: 349 in Python and 156 in the browsers pass (132 more are skipped, each meant for another screen size).
-- [ ] 6.4 tried by Amogh.
+- [x] 6.5 built. Explore's layout matches the published site exactly at seven window sizes, three of them phones held upright.
+- [x] Tests: 367 in Python and 162 in the browsers pass (138 more are skipped, each meant for another screen size).
+- [ ] 6.4 and 6.5 tried by Amogh.
 - [ ] 6.1, 6.2 and 6.3 tried by Amogh.
 - [ ] The four-stroke lesson tried by someone new to engines. Can they say why it takes two turns, and do they take the gas for a simulation?
