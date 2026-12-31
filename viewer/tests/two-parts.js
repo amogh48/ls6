@@ -19,19 +19,36 @@ export const info = {
   channels: [{ id: 'travel', label: 'Travel', unit: 'mm', decimals: 1, values: Array.from({ length: 101 }, (_, i) => i / 10) }],
 };
 
-export function glb() {
+/** The same rig with two sliders, half a cycle apart. The second stands turned round. */
+const paired = {
+  ...info,
+  sets: { label: 'Lane', items: [{ id: 'east', shift: 0 }, { id: 'west', shift: 50 }] },
+  cycle: { ...info.cycle, phases: [{ from: 0, to: 50, label: 'Out' }, { from: 50, to: 100, label: 'Back' }] },
+  channels: [{ ...info.channels[0], values: Array.from({ length: 101 }, (_, i) => (i <= 50 ? i : 100 - i) * 0.06) }],
+};
+
+export function glb({ sets = false } = {}) {
   const chunks = [];
   const doc = {
-    asset: { version: '2.0', extras: { explorer: info } },
-    scene: 0, scenes: [{ nodes: [1, 3] }],
+    asset: { version: '2.0', extras: { explorer: sets ? paired : info } },
+    scene: 0, scenes: [{ nodes: sets ? [1, 4, 7] : [1, 3] }],
     nodes: [
       { mesh: 0, extras: { part: 'base' }, translation: [0, 0, 0] }, { children: [0], extras: { offset: 'base' } },
-      { mesh: 1, extras: { part: 'slider' }, translation: [0, 1, 0] }, { children: [2], extras: { offset: 'slider' } },
+      ...(sets
+        ? ['east', 'west'].flatMap((set, i) => [
+          { mesh: 1, extras: { part: 'slider', set }, translation: [0, 1, 2] },
+          { children: [2 + 3 * i], extras: { offset: 'slider', set } },
+          { children: [3 + 3 * i], rotation: i ? [0, 1, 0, 0] : [0, 0, 0, 1] },
+        ])
+        : [{ mesh: 1, extras: { part: 'slider' }, translation: [0, 1, 0] }, { children: [2], extras: { offset: 'slider' } }]),
     ],
     materials: [0, 1].map(() => ({ pbrMetallicRoughness: { baseColorFactor: [0.5, 0.5, 0.5, 1] } })),
     meshes: [0, 1].map((material) => ({ primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, indices: 2, material }] })),
     accessors: [], bufferViews: [],
-    animations: [{ samplers: [{ input: 3, output: 4 }], channels: [{ sampler: 0, target: { node: 2, path: 'translation' } }] }],
+    animations: [{
+      samplers: sets ? [{ input: 3, output: 4 }, { input: 3, output: 5 }] : [{ input: 3, output: 4 }],
+      channels: (sets ? [2, 5] : [2]).map((node, sampler) => ({ sampler, target: { node, path: 'translation' } })),
+    }],
   };
   const add = (array, componentType, type, width, extra = {}) => {
     const byteOffset = chunks.reduce((n, c) => n + c.length, 0);
@@ -53,8 +70,14 @@ export function glb() {
   add(new Float32Array(points), 5126, 'VEC3', 3, { min: [-0.4, -0.4, -0.4], max: [0.4, 0.4, 0.4] });
   add(new Float32Array(normals), 5126, 'VEC3', 3);
   add(new Uint16Array(faces), 5123, 'SCALAR', 1);
-  add(new Float32Array([0, 4]), 5126, 'SCALAR', 1, { min: [0], max: [4] });
-  add(new Float32Array([0, 1, 0, 3, 1, 0]), 5126, 'VEC3', 3);
+  if (sets) {
+    add(new Float32Array([0, 2, 4]), 5126, 'SCALAR', 1, { min: [0], max: [4] });
+    add(new Float32Array([0, 1, 2, 3, 1, 2, 0, 1, 2]), 5126, 'VEC3', 3);
+    add(new Float32Array([3, 1, 2, 0, 1, 2, 3, 1, 2]), 5126, 'VEC3', 3);
+  } else {
+    add(new Float32Array([0, 4]), 5126, 'SCALAR', 1, { min: [0], max: [4] });
+    add(new Float32Array([0, 1, 0, 3, 1, 0]), 5126, 'VEC3', 3);
+  }
   const blob = Buffer.concat(chunks);
   doc.buffers = [{ byteLength: blob.length }];
   let json = Buffer.from(JSON.stringify(doc));

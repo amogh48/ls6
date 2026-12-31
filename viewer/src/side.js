@@ -16,6 +16,7 @@ export class Side {
     this.open = false;
 
     this.rows = new Map();
+    this.repeated = (p) => p.copies.length > 1;
     const groups = groupBy(model.parts, (p) => p.group);
     this.groups = [...groups].map(([name, parts]) => {
       const box = el('input', {
@@ -51,26 +52,33 @@ export class Side {
     });
     const swatch = el('i', { class: 'swatch' });
     const score = el('small', {}, `${p.sourced} of ${p.total} sourced`);
-    const name = el('button', { class: 'name', type: 'button', onclick: () => this.select(p.id) }, swatch, el('span', {}, p.label, score));
+    const count = el('span', { class: 'count' }, ` ×${p.copies.length}`);
+    const name = el('button', { class: 'name', type: 'button', onclick: () => this.select(this.#target(p)) }, swatch, el('span', {}, p.label, count, score));
     const only = el('button', {
       class: 'only', type: 'button', 'aria-label': `Show only ${p.label}`,
-      onclick: () => this.#act(() => this.model.isolate(this.model.only === p.id ? null : p.id)),
+      onclick: () => this.#act(() => this.model.isolate(this.model.only?.id === p.id ? null : { id: p.id, set: null })),
     }, 'Only');
     const row = el('li', {}, el('label', { class: 'hit' }, show), name, only);
-    this.rows.set(p.id, { row, show, swatch, score, only });
+    this.rows.set(p.id, { row, show, swatch, score, count, only });
     return row;
+  }
+
+  /** What choosing a part from the list means: every copy, or the one in the set being shown. */
+  #target(p) {
+    return { id: p.id, set: this.repeated(p) ? this.model.shownSet : null };
   }
 
   refresh() {
     const { model } = this;
     for (const p of model.parts) {
-      const { row, show, swatch, score, only } = this.rows.get(p.id);
+      const { row, show, swatch, score, count, only } = this.rows.get(p.id);
       const visible = model.isVisible(p);
       show.checked = visible;
       row.classList.toggle('off', !visible);
       swatch.style.background = model.byConfidence && !p.reference ? `#${p.scoreColor.getHexString()}` : p.color;
       score.hidden = !model.byConfidence;
-      only.setAttribute('aria-pressed', model.only === p.id);
+      count.hidden = !this.repeated(p) || Boolean(model.shownSet);
+      only.setAttribute('aria-pressed', model.only?.id === p.id);
     }
     for (const { box, parts } of this.groups) {
       const shown = parts.filter((p) => model.isVisible(p)).length;
@@ -82,12 +90,16 @@ export class Side {
     this.#refreshDetailButtons?.();
   }
 
-  /** Shows a part's details, or the list for null. */
-  select(id) {
+  showSet(set) {
+    this.#act(() => this.model.showSet(set));
+  }
+
+  /** Shows the details of { id, set }, or the list for null. */
+  select(target) {
     const from = this.model.selected;
-    this.model.select(id);
+    this.model.select(target);
     this.#refreshDetailButtons = null;
-    const part = this.model.parts.find((p) => p.id === id);
+    const part = target && this.model.part(target.id);
     $('side-list').hidden = Boolean(part);
     $('side-detail').hidden = !part;
     if (part) {
@@ -95,7 +107,7 @@ export class Side {
       this.setOpen(true);
       this.panel.scrollTop = 0;
     } else if (from && this.panel.contains(document.activeElement)) {
-      this.rows.get(from).row.querySelector('.name').focus();
+      this.rows.get(from.id).row.querySelector('.name').focus();
     }
     this.refresh();
     this.changed();
@@ -104,10 +116,16 @@ export class Side {
   #detail(p) {
     const { model } = this;
     const hide = el('button', { type: 'button', onclick: () => this.#act(() => model.setVisible([p.id], !model.isVisible(p))) });
-    const only = el('button', { type: 'button', onclick: () => this.#act(() => model.isolate(model.only === p.id ? null : p.id)) });
+    const only = el('button', { type: 'button', onclick: () => this.#act(() => model.isolate(model.only?.id === p.id ? null : model.selected)) });
+    const whose = el('p', { class: 'whose' });
+    // Hiding works on a kind of part, so with several on screen the button says how many go.
     this.#refreshDetailButtons = () => {
-      hide.textContent = model.isVisible(p) ? 'Hide' : 'Show';
-      only.textContent = model.only === p.id ? 'Show the rest' : 'Only this';
+      const one = model.selected.set;
+      const many = this.repeated(p) && !model.shownSet;
+      whose.hidden = !this.repeated(p);
+      whose.textContent = one ? model.setName(one) : `All ${p.copies.length}`;
+      hide.textContent = (model.isVisible(p) ? 'Hide' : 'Show') + (many ? ` all ${p.copies.length}` : '');
+      only.textContent = model.only?.id === p.id ? 'Show the rest' : many && !one ? 'Only these' : 'Only this';
     };
     const bar = el('div', { class: 'mix', 'aria-hidden': 'true' }, this.levels.filter(([id]) => p.count[id]).map(([id, level]) =>
       el('i', { style: `flex:${p.count[id]};background:${level.color}` })));
@@ -117,7 +135,7 @@ export class Side {
       el('div', { class: 'side-head' },
         el('button', { class: 'back', type: 'button', onclick: () => this.select(null) }, '‹ Parts'),
         el('button', { class: 'close', type: 'button', 'aria-label': 'Close details', onclick: () => { this.select(null); this.setOpen(false); } }, '✕')),
-      el('h2', {}, p.label),
+      el('h2', {}, p.label), whose,
       el('div', { class: 'row' }, hide, only),
       p.total ? bar : null, p.total ? counts : el('p', { class: 'muted' }, 'No dimensions listed.'),
       el('ul', { class: 'dims' }, p.dims.map((key) => this.#dim(key))),
@@ -141,7 +159,7 @@ export class Side {
 
   #dim(key) {
     const d = this.model.info.dims[key];
-    const show = (v) => withUnit(String(Number(v.toFixed(4))), d.unit);
+    const show = (v) => (typeof v === 'number' ? withUnit(String(Number(v.toFixed(4))), d.unit) : v);
     const level = this.model.info.confidence[d.confidence];
     return el('li', {},
       el('div', { class: 'top' }, el('span', {}, d.label), el('span', {}, el('b', {}, show(d.value)), d.kind ? ` ${d.kind}` : '')),

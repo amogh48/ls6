@@ -1,4 +1,4 @@
-"""Part shapes, in inches, each in its own pose frame (see kinematics.py).
+"""Every shape, in inches, each in its own pose frame (see kinematics.py). Copies share one shape.
 
 Every size comes from the data file. Surfaces that touch another part (lobe, roller, ball ends,
 sockets, tip pad, stem tip, spring ends) are exact. The rest is plausible shape, marked
@@ -8,6 +8,7 @@ estimated in the data, and kept clear of its neighbors by `ls6-check`.
 from __future__ import annotations
 
 import math
+from functools import partial
 from typing import NamedTuple
 
 import build123d as b
@@ -73,8 +74,11 @@ def turned(points) -> b.Part:
     return b.revolve(face, b.Axis.Y)
 
 
-def crank(m: Mechanism) -> b.Part:
-    """One throw and the main journals either side. Rod journal toward +Y, z = 0 at its middle."""
+def throw(m: Mechanism) -> b.Part:
+    """One crank throw, out to the middle of the main journal on each side.
+
+    Rod journal toward +Y, z = 0 at its middle. Throws placed end to end share their journals.
+    """
     s = m.spec
     r, half = m.crank_radius, s["crank.rod_journal_width"] / 2
     journal, main_w, cheek = s["crank.rod_journal"] / 2, s["crank.main_journal_width"], s["crank.cheek"]
@@ -95,10 +99,16 @@ def crank(m: Mechanism) -> b.Part:
     for side in (-1, 1):
         z = side * (half + cheek + web / 2)
         shape += prism(outline, web, z) + prism(sector, web, z)
-        shape += rod_z(s["crank.main_journal"] / 2, main_w, z=side * (end + main_w / 2))
-    shape -= rod_z(s["crank.main_drilling"] / 2, 2 * s["block.bore_spacing"])
-    hole = b.Pos(journal / 2 + 0.05, r, m.bore_z) * b.Rot(0, 90, 0) * b.Cylinder(s["crank.oil_hole"] / 2, journal + 0.1)
-    return shape - hole
+        shape += rod_z(s["crank.main_journal"] / 2, main_w / 2, z=side * (end + main_w / 4))
+        shape -= b.Pos(journal / 2 + 0.05, r, side * m.bore_z) * b.Rot(0, 90, 0) * b.Cylinder(s["crank.oil_hole"] / 2, journal + 0.1)
+    return shape - rod_z(s["crank.main_drilling"] / 2, 2 * s["block.bore_spacing"])
+
+
+def crank_end(m: Mechanism) -> b.Part:
+    """The outer half of the first or last main journal. z = 0 at its middle."""
+    s = m.spec
+    half = s["crank.main_journal_width"] / 2
+    return rod_z(s["crank.main_journal"] / 2, half) - rod_z(s["crank.main_drilling"] / 2, 2 * half)
 
 
 def rod(m: Mechanism) -> b.Part:
@@ -156,7 +166,7 @@ def ring_grooves(m: Mechanism) -> list[tuple[float, float]]:
 
 
 def piston(m: Mechanism) -> b.Part:
-    """Origin at the wrist pin center, crown at +Y. Rings are separate solids in their grooves."""
+    """Origin at the wrist pin center, crown at +Y."""
     s = m.spec
     r, top, bottom = s["piston.diameter"] / 2, s["piston.compression_height"], -s["piston.skirt_below_pin"]
     under, belt = top - s["piston.crown"], top - s["piston.ring_belt"]
@@ -173,37 +183,44 @@ def piston(m: Mechanism) -> b.Part:
         shape += box(-r, r, 0, belt, panel, side * (outer - panel / 2)) & round_
     shape -= rod_z((s["pin.diameter"] + s["pin.clearance"]) / 2, 3 * r)
     slack, depth = s["piston.ring_side_clearance"], s["piston.ring_depth"]
-    rings = []
     for y, height in ring_grooves(m):
         shape -= rod_y(r + 1, y - height - slack, y + slack) - rod_y(r - depth, y - 1, y + 1)
-        rings.append(rod_y(s["piston.ring_diameter"] / 2, y - height, y) - rod_y(r - depth + slack, y - 1, y + 1))
-    for ring in rings:
-        shape += ring
+    return shape
+
+
+def rings(m: Mechanism) -> b.Part:
+    """The three piston rings, loose in their grooves. Same frame as the piston, which they move with."""
+    s = m.spec
+    inside = s["piston.diameter"] / 2 - s["piston.ring_depth"] + s["piston.ring_side_clearance"]
+    shape = b.Part()
+    for y, height in ring_grooves(m):
+        shape += rod_y(s["piston.ring_diameter"] / 2, y - height, y) - rod_y(inside, y - 1, y + 1)
     return shape
 
 
 def lobe(m: Mechanism, valve: str) -> b.Part:
-    """Lobe turned so its nose meets the lifter at the right crank angle.
+    """Nose at +Y, z = 0 at its middle. Bored out where it sits on the core.
 
     Its outline is a polygon of exact points on the profile. Between points it sits at most
     0.0001 in inside the true curve. A spline outline meshes to 15 times the size.
     """
     s = m.spec
     pts = m.lobes[valve].contour(s["cam.base_radius"], m.roller_radius, LOBE_POINTS)
-    turn = math.radians(m.peak_at[valve] / 2)
-    c, n = math.cos(turn), math.sin(turn)
-    ring = [(c * x - n * y, n * x + c * y) for x, y in pts]
-    face = b.Face(b.Wire.make_polygon([b.Vector(x, y, 0) for x, y in ring], close=True))
+    face = b.Face(b.Wire.make_polygon([b.Vector(x, y, 0) for x, y in pts], close=True))
     width = s["cam.lobe_width"]
-    return b.Pos(0, 0, m.lifter_z[valve] - width / 2) * b.extrude(face, width, dir=(0, 0, 1))
+    solid = b.Pos(0, 0, -width / 2) * b.extrude(face, width, dir=(0, 0, 1))
+    return solid - rod_z(s["cam.core"] / 2, 2 * width)
 
 
-def cam(m: Mechanism) -> b.Part:
+def cam_core(m: Mechanism) -> b.Part:
+    """The shaft and its journals, one over each main bearing. z = 0 at the first throw's middle."""
     s = m.spec
-    z = [m.lifter_z[v] for v in VALVES]
-    length = max(z) - min(z) + s["cam.lobe_width"] + 2 * s["cam.stub"]
-    middle = (max(z) + min(z)) / 2
-    shape = rod_z(s["cam.core"] / 2, length, z=middle) + lobe(m, "intake") + lobe(m, "exhaust")
+    step, width = s["block.bore_spacing"], s["cam.journal_width"]
+    rows = round(s["block.cylinders"]) // 2
+    length, middle = rows * step + width, -(rows - 1) * step / 2
+    shape = rod_z(s["cam.core"] / 2, length, z=middle)
+    for k in range(rows + 1):
+        shape += rod_z(s["cam.journal"] / 2, width, z=step / 2 - k * step)
     return shape - rod_z(s["cam.drilling"] / 2, 2 * length, z=middle)
 
 
@@ -302,16 +319,15 @@ def valve(m: Mechanism, which: str) -> b.Part:
     )
 
 
-def retainer(m: Mechanism, which: str) -> b.Part:
-    """Retainer and its split locks. Same frame as the valve, which it moves with."""
+def retainer(m: Mechanism) -> b.Part:
+    """Retainer and its split locks. Origin at the valve's stem tip, stem along +Y."""
     s = m.spec
-    length, film = s[f"valve.{which}_length"], s["spring.lock_film"]
-    under = length - s["spring.tip_to_retainer"]
+    film, under = s["spring.lock_film"], -s["spring.tip_to_retainer"]
     hub, wide, lock = s["spring.retainer_hub"] / 2, s["spring.retainer_diameter"] / 2, s["spring.lock_outside"] / 2
     step, flange = under - s["spring.retainer_step"], under + s["spring.retainer_thickness"]
     top = flange + s["spring.retainer_hub_height"]
     hole = s["valve.stem"] / 2 + film
-    groove, half = length - s["valve.groove_below_tip"], s["valve.groove_height"] / 2 - film
+    groove, half = -s["valve.groove_below_tip"], s["valve.groove_height"] / 2 - film
     bead = s["valve.stem"] / 2 - s["valve.groove_depth"] + film
     high = top + s["spring.lock_height"]
     shape = turned([
@@ -390,6 +406,10 @@ class Spring:
         return move
 
 
+def spring(m: Mechanism) -> b.Part:
+    return Spring(m).solid()
+
+
 def bore(m: Mechanism) -> b.Face:
     """Reference surface only: the wall of the cylinder, open at both ends."""
     s = m.spec
@@ -399,39 +419,42 @@ def bore(m: Mechanism) -> b.Face:
 
 
 def deck(m: Mechanism) -> b.Face:
+    """One cylinder's share of the deck, reaching halfway to its neighbors along the crank."""
     s = m.spec
-    half = s["block.bore"] / 2 + s["block.deck_border"]
-    plate = b.Rectangle(2 * half, 2 * half) - b.Circle(s["block.bore"] / 2)
+    across = s["block.bore"] + 2 * s["block.deck_border"]
+    plate = b.Rectangle(across, s["block.bore_spacing"]) - b.Circle(s["block.bore"] / 2)
     return (b.Pos(0, s["block.deck_height"], 0) * b.Rot(90, 0, 0) * plate).faces()[0]
 
 
 def block(m: Mechanism) -> b.Part:
-    """The bore and deck as one solid, used only by the intersection check.
+    """One bank's bores and deck as one solid, used only by the intersection check.
 
-    A round sleeve out to where the next cylinder's wall begins, under a square deck plate.
+    A bar as wide as the bore spacing, under a wider deck plate. Same frame as the bank's first bore.
     """
     s = m.spec
-    deck, r = s["block.deck_height"], s["block.bore"] / 2
+    deck, r, step = s["block.deck_height"], s["block.bore"] / 2, s["block.bore_spacing"]
     half, bottom = r + s["block.deck_border"], deck - s["block.bore_length"]
-    shape = rod_y(s["block.bore_spacing"] / 2, bottom, deck)
-    shape += box(-half, half, deck - s["block.deck_plate"], deck, 2 * half)
-    return shape - rod_y(r, bottom - 1, deck + 1)
+    rows = round(s["block.cylinders"]) // 2
+    long, middle = (rows - 1) * step + 2 * half, -(rows - 1) * step / 2
+    shape = box(-step / 2, step / 2, bottom, deck, long, middle)
+    shape += box(-half, half, deck - s["block.deck_plate"], deck, long, middle)
+    for k in range(rows):
+        shape -= b.Pos(0, 0, -k * step) * rod_y(r, bottom - 1, deck + 1)
+    return shape
 
 
-def make(m: Mechanism, name: str) -> b.Shape:
-    """One part by its name in the data file."""
-    base, _, v = name.partition("_")
-    if base == "spring":
-        return Spring(m).solid()
-    maker = globals()[base]
-    return maker(m, v) if base in ("valve", "retainer") else maker(m)
+MAKERS = {
+    "throw": throw, "crank_end": crank_end, "rod": rod, "pin": pin, "piston": piston, "rings": rings,
+    "cam_core": cam_core, "lifter": lifter, "pushrod": pushrod, "rocker": rocker, "trunnion": trunnion,
+    "retainer": retainer, "spring": spring, "bore": bore, "deck": deck, "block": block,
+} | {f"lobe_{v}": partial(lobe, valve=v) for v in VALVES} | {f"valve_{v}": partial(valve, which=v) for v in VALVES}
 
 
-def build(m: Mechanism) -> dict[str, b.Shape]:
-    return {name: make(m, name) for name in m.spec.raw["parts"]}
+def make(m: Mechanism, shape: str) -> b.Shape:
+    return MAKERS[shape](m)
 
 
-def make_and_list(m: Mechanism, name: str) -> tuple[b.Shape, set[str]]:
+def make_and_list(m: Mechanism, shape: str) -> tuple[b.Shape, set[str]]:
     """The shape, and every dimension its code read to make it."""
     spec, seen = m.spec, set()
 
@@ -445,6 +468,6 @@ def make_and_list(m: Mechanism, name: str) -> tuple[b.Shape, set[str]]:
 
     m.spec = Recorder()
     try:
-        return make(m, name), seen
+        return make(m, shape), seen
     finally:
         m.spec = spec

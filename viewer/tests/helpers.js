@@ -8,19 +8,38 @@ export const doc = JSON.parse(glb.subarray(20, 20 + jsonSize));
 export const info = doc.asset.extras.explorer;
 const blob = glb.subarray(28 + jsonSize);
 
+/** Every copy of every part, as [part, set]. Parts that serve every set have a null set. */
+export const copies = doc.nodes.filter((n) => n.extras?.part).map((n) => [n.extras.part, n.extras.set ?? null]);
+export const nameOf = (id, set) => (set ? `${id}.${set}` : id);
+export const setIds = info.sets.items.map((s) => s.id);
+
 function row(accessor, index, width) {
-  const view = doc.bufferViews[doc.accessors[accessor].bufferView];
-  return Array.from({ length: width }, (_, k) => blob.readFloatLE(view.byteOffset + (index * width + k) * 4));
+  const { bufferView, byteOffset = 0 } = doc.accessors[accessor];
+  const start = doc.bufferViews[bufferView].byteOffset + byteOffset;
+  return Array.from({ length: width }, (_, k) => blob.readFloatLE(start + (index * width + k) * 4));
 }
-export function filePosition(part, at) {
-  const node = doc.nodes.findIndex((n) => n.extras?.part === part);
+function turn([x, y, z, w], [a, b, c]) {
+  const [p, q, r] = [2 * (y * c - z * b), 2 * (z * a - x * c), 2 * (x * b - y * a)];
+  return [a + w * p + y * r - z * q, b + w * q + z * p - x * r, c + w * r + x * q - y * p];
+}
+/** Where one copy should be, from the file alone: its motion, then its exploded offset, then its set's fixed place. */
+export function filePosition(part, set, at, explode = 0) {
+  const node = doc.nodes.findIndex((n) => n.extras?.part === part && (n.extras.set ?? null) === set);
+  const holder = (child) => doc.nodes.findIndex((n) => n.children?.includes(child));
   const anim = doc.animations[0];
   const track = anim.channels.find((c) => c.target.node === node && c.target.path === 'translation');
-  if (!track) return doc.nodes[node].translation;
-  const out = anim.samplers[track.sampler].output;
-  const i = Math.min(Math.floor(at), info.cycle.period - 1);
-  const [a, b] = [row(out, i, 3), row(out, i + 1, 3)];
-  return a.map((v, k) => v + (at - i) * (b[k] - v));
+  let place = doc.nodes[node].translation ?? [0, 0, 0];
+  if (track) {
+    const out = anim.samplers[track.sampler].output;
+    const i = Math.min(Math.floor(at), info.cycle.period - 1);
+    const [a, b] = [row(out, i, 3), row(out, i + 1, 3)];
+    place = a.map((v, k) => v + (at - i) * (b[k] - v));
+  }
+  const offset = info.parts.find((p) => p.id === part).explode;
+  place = place.map((v, k) => v + explode * offset[k]);
+  const frame = doc.nodes[holder(holder(node))];
+  if (!frame) return place;
+  return turn(frame.rotation ?? [0, 0, 0, 1], place).map((v, k) => v + (frame.translation?.[k] ?? 0));
 }
 
 /** Collects console errors, page errors and requests that leave the site. */
@@ -41,50 +60,67 @@ export const setSlider = (page, id, value) =>
     el.value = v;
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }, value);
+/** Drawing is slow in software and tested on its own, so tests of everything else can skip it. */
+export const skipDrawing = (page) => page.evaluate(() => (window.explorer.renderer.render = () => {}));
+export const pickSet = (page, name) => page.locator('#set-buttons').getByRole('button', { name, exact: true }).click();
+/** Where every copy is, by name: 'part' or 'part.set'. */
 export const positions = (page) =>
   page.evaluate(() => {
     const { model } = window.explorer;
     model.root.updateMatrixWorld(true);
-    return Object.fromEntries(model.parts.map((p) => [p.id, p.node.matrixWorld.elements.slice(12, 15)]));
+    return Object.fromEntries(model.parts.flatMap((p) => p.copies.map((c) => [c.set ? `${p.id}.${c.set}` : p.id, c.node.matrixWorld.elements.slice(12, 15)])));
   });
-export const visible = (page) => page.evaluate(() => window.explorer.model.parts.filter((p) => p.offsetNode.visible).map((p) => p.id));
+/** Names of the copies on screen, and of the parts with any. */
+export const visibleCopies = (page) => page.evaluate(() =>
+  window.explorer.model.parts.flatMap((p) => p.copies.filter((c) => c.offsetNode.visible).map((c) => (c.set ? `${p.id}.${c.set}` : p.id))));
+export const visible = async (page) => [...new Set((await visibleCopies(page)).map((name) => name.split('.')[0]))];
 export const selected = (page) => page.evaluate(() => window.explorer.model.selected);
 export const eye = (page) => page.evaluate(() => {
   const { camera, controls } = window.explorer;
   return { at: camera.position.toArray(), away: camera.position.distanceTo(controls.target) };
 });
 
-/** Drawn parts with a corner of their box outside the visible 3D area. */
-export const offscreen = (page) =>
-  page.evaluate(() => {
+/** Names of drawn copies that reach outside the 3D area, or under the title or buttons if `clear` is set. */
+export const offscreen = (page, { clear = false } = {}) =>
+  page.evaluate((clear) => {
     const { model, camera } = window.explorer;
     camera.updateMatrixWorld();
     model.root.updateMatrixWorld(true);
-    return model.parts.filter((p) => !p.reference && p.offsetNode.visible).filter((p) => p.meshes.some((mesh) => {
+    const box = (id) => document.getElementById(id).getBoundingClientRect();
+    const [view, title, bar] = [box('view'), box('title'), box('sets')];
+    const height = (y) => 1 - (2 * (y - view.top)) / view.height;
+    const top = clear ? height(title.bottom) : 1;
+    const low = clear && bar.height && bar.left < view.right ? Math.max(-1, height(bar.top)) : -1;
+    const point = camera.position.clone();
+    const out = (mesh) => {
       const at = mesh.geometry.attributes.position;
-      const point = camera.position.clone();
       for (let i = 0; i < at.count; i += 7) {
         point.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).project(camera);
-        if (Math.max(Math.abs(point.x), Math.abs(point.y)) > 1) return true;
+        if (Math.abs(point.x) > 1 || point.y > top || point.y < low) return true;
       }
       return false;
-    })).map((p) => p.id);
-  });
+    };
+    return model.parts.filter((p) => !p.reference).flatMap((p) => p.copies.filter((c) => c.offsetNode.visible && c.meshes.some(out)).map((c) => (c.set ? `${p.id}.${c.set}` : p.id)));
+  }, clear);
 
-/** A window point showing this part, away from its edges. Null finds empty background. */
-export async function pointOn(page, id) {
-  const spot = await page.evaluate((id) => {
+/** A window point showing 'part' or 'part.set', away from its edges. Null finds empty background. */
+export async function pointOn(page, name) {
+  const spot = await page.evaluate((name) => {
     const box = document.getElementById('view').getBoundingClientRect();
-    const { partAt } = window.explorer;
+    const [id, set] = name?.split('.') ?? [];
+    const fits = (x, y) => {
+      const hit = window.explorer.partAt(x, y);
+      return name ? hit?.id === id && (!set || hit.set === set) : !hit;
+    };
     for (let y = box.top + 60; y < box.bottom - 10; y += 6) {
       for (let x = box.left + 10; x < box.right - 10; x += 6) {
         const near = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [4, 4]];
-        if (near.every(([dx, dy]) => partAt(x + dx, y + dy) === id) && document.elementFromPoint(x, y).id === 'view') return { x, y };
+        if (near.every(([dx, dy]) => fits(x + dx, y + dy)) && document.elementFromPoint(x, y).id === 'view') return { x, y };
       }
     }
     return null;
-  }, id);
-  expect(spot, `a point on ${id}`).not.toBeNull();
+  }, name);
+  expect(spot, `a point on ${name}`).not.toBeNull();
   return spot;
 }
 /** One finger on phones, the mouse on desktop. */

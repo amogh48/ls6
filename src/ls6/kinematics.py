@@ -1,4 +1,4 @@
-"""Crank angle to the pose of every part.
+"""Crank angle to the pose of every part of cylinder 1. layout.py places the other cylinders.
 
 Frames, in inches:
   engine  origin on the crank axis at throw 1's center. +Y up, +Z toward the front of the
@@ -43,7 +43,7 @@ def turn_y_to(direction: np.ndarray) -> np.ndarray:
 class Pose:
     position: np.ndarray  # (n, 3) inches, engine frame
     rotation: np.ndarray  # (n, 4) quaternion x, y, z, w
-    morph: np.ndarray | None = None  # (n,) 0 = valve closed, 1 = full lift
+    morph: np.ndarray | None = None  # (n,) share of the larger valve lift: 0 = closed
 
 
 class Mechanism:
@@ -83,6 +83,7 @@ class Mechanism:
             for v in VALVES
         }
         self._closed_angle = self._ball_angle(np.zeros(1))[0]
+        self.full_lift = max(float(self.valve_lift(self.lobes[v].peak)[0]) for v in VALVES)
 
     # ---------------------------------------------------------------- frames
 
@@ -97,8 +98,12 @@ class Mechanism:
     # --------------------------------------------------------------- linkage
 
     def explode_shift(self, part: str) -> np.ndarray:
-        """How far a part moves at full explode, engine frame."""
-        along, inboard, forward = self.spec.raw["parts"][part].get("explode", (0, 0, 0))
+        """How far a part moves at full explode, engine frame, as seen from cylinder 1."""
+        info = self.spec.raw["parts"][part]
+        if info.get("shared"):
+            up, outward, forward = info.get("explode", (0, 0, 0))
+            return np.array([outward, up, forward], dtype=float)
+        along, inboard, forward = info.get("explode", (0, 0, 0))
         return self.to_engine([[-inboard, along]], forward)[0]
 
     def lower_ball(self, lobe_lift) -> np.ndarray:
@@ -174,6 +179,7 @@ class Mechanism:
             "rod": Pose(self.to_engine(throw, self.bore_z), turn_z(-self.bank + lean)),
             "pin": Pose(pin_engine, turn_z(-self.bank + lean)),
             "piston": Pose(pin_engine, fixed(-self.bank)),
+            "rings": Pose(pin_engine, fixed(-self.bank)),
             "cam": Pose(
                 np.repeat(self.to_engine(self.cam_center, 0.0), n, axis=0),
                 turn_z(-self.bank - crank / 2),
@@ -189,7 +195,7 @@ class Mechanism:
             face = self.valve_face[v] - lift[:, None] * self.stem
             tilt = -self.bank + s["valve.angle"]
             seat = self.valve_face[v] + self.stem * self.spring_seat(v)
-            peak = self.valve_lift(self.lobes[v].peak)[0]
+            tip = face + self.stem * s[f"valve.{v}_length"]
             out |= {
                 f"lifter_{v}": Pose(low, fixed(-self.bank)),
                 f"pushrod_{v}": Pose(low, turn_y_to(reach)),
@@ -201,11 +207,11 @@ class Mechanism:
                     np.repeat(self.to_engine(self.pivot, self.valve_z[v]), n, axis=0), fixed(tilt)
                 ),
                 f"valve_{v}": Pose(self.to_engine(face, self.valve_z[v]), fixed(tilt)),
-                f"retainer_{v}": Pose(self.to_engine(face, self.valve_z[v]), fixed(tilt)),
+                f"retainer_{v}": Pose(self.to_engine(tip, self.valve_z[v]), fixed(tilt)),
                 f"spring_{v}": Pose(
                     np.repeat(self.to_engine(seat, self.valve_z[v]), n, axis=0),
                     fixed(tilt),
-                    np.clip(lift / peak, 0, 1),
+                    np.clip(lift / self.full_lift, 0, 1),
                 ),
             }
         still = Pose(self.to_engine(np.zeros((n, 2)), self.bore_z), fixed(-self.bank))

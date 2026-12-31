@@ -1,22 +1,26 @@
-"""Every pair of parts, checked through the full cycle. `uv run ls6-check` writes the report.
+"""Every pair of pieces in the engine, checked through the full cycle. `uv run ls6-check` writes the report.
 
 Each pair is one of four kinds:
   gap      must never touch. Smallest mesh distance at every crank degree.
-  fit      a shaft in a bore, 0.0003 to 0.001 apart. No mesh contact at any degree.
+  fit      a running fit, a few thousandths apart or less. No mesh contact at any degree.
   contact  always touching. Moved apart by TOUCH they must clear, and pressed together by TOUCH
            they must meet. So parts that overlap fail, and so do parts that float free. The whole
            of both parts is tested, not just the contact.
   fixed    move as one, so their placement never changes.
 Mesh contact only sees surfaces crossing. Exact CAD overlap, at SAMPLES, covers everything else:
 one part wholly inside another, and mesh error in the tight fits.
+
+Many pairs repeat. Cylinder 5's piston and valve meet exactly as cylinder 1's do, only later. Pairs
+are grouped only when their shapes match and their relative motion is equal at every degree, to
+SAME. One pair of each group is then tested. Any pair that moves differently is tested itself.
 """
 
 from __future__ import annotations
 
+from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
-from functools import cached_property
-from itertools import combinations
+from dataclasses import dataclass, field, replace
+from functools import lru_cache
 
 import build123d as b
 import fcl
@@ -26,6 +30,7 @@ from . import parts
 from .export import source_hash
 from .glb import METERS, mesh_shape
 from .kinematics import VALVES, Mechanism
+from .layout import BLOCK, Body, Engine
 from .spec import ROOT, load
 
 REPORT = ROOT / "reports" / "clearance.md"
@@ -34,44 +39,43 @@ SPRING_MESH = (0.08, 0.6)
 MESH_ERROR, SPRING_ERROR = 0.0005, 0.005  # inches
 TOUCH = 0.0005  # inches
 FAR = 0.25  # inches; wider gaps are only reported as wider than this
+SAME = 1e-9  # inches, and turn matrix entries
 TINY = 1e-6  # cubic inches of CAD overlap treated as numerical noise
-SAMPLES = (0, 90, 180, 245, 363, 480)  # top, middle and bottom of stroke, both peaks, overlap
+SAMPLES = (0, 90, 180, 245, 363, 480)  # a cylinder's top, middle and bottom of stroke, both peaks, overlap
 WORKERS = 6
 
-BLOCK = "block"
-NAMES = ["crank", "rod", "pin", "piston", "cam"] + [
-    f"{part}_{v}" for v in VALVES
-    for part in ("lifter", "pushrod", "rocker", "trunnion", "valve", "retainer", "spring")
-] + [BLOCK]
-FIXED = {("rod", "pin")} | {(f"valve_{v}", f"retainer_{v}") for v in VALVES}
-FITS = {("crank", "rod"), ("pin", "piston"), ("piston", BLOCK)} | {(f"rocker_{v}", f"trunnion_{v}") for v in VALVES}
+# Relationships between pieces that serve the same cylinder, by role. Every other pair is a gap.
+FIXED = {("rod", "pin"), ("piston", "rings")} | {(f"valve_{v}", f"retainer_{v}") for v in VALVES}
+FITS = {("throw", "rod"), ("pin", "piston"), ("piston", BLOCK), ("rings", BLOCK)} | {
+    (f"rocker_{v}", f"trunnion_{v}") for v in VALVES
+}
 # (still, moved): which way along the moved part's own Y axis takes it out of contact.
 CONTACTS = {
     pair: way
     for v in VALVES
     for pair, way in {
-        ("cam", f"lifter_{v}"): 1,
+        (f"lobe_{v}", f"lifter_{v}"): 1,
         (f"lifter_{v}", f"pushrod_{v}"): 1,
         (f"rocker_{v}", f"pushrod_{v}"): -1,
         (f"rocker_{v}", f"valve_{v}"): -1,
         (f"spring_{v}", f"retainer_{v}"): 1,
     }.items()
 }
+KNOWN = {p: "fixed" for p in FIXED} | {p: "fit" for p in FITS} | {p: "contact" for p in CONTACTS}
 
 
-def kind(a: str, c: str) -> str:
-    for name, group in (("fixed", FIXED), ("fit", FITS), ("contact", CONTACTS)):
-        if (a, c) in group or (c, a) in group:
-            return name
-    return "gap"
-
-
-def _ordered(a: str, c: str) -> tuple[str, str]:
-    known = FIXED | FITS | set(CONTACTS)
-    return (c, a) if (c, a) in known else (a, c)
-
-
-PAIRS = [_ordered(a, c) for a, c in combinations(NAMES, 2)]
+def pair_up(one: Body, two: Body, throws) -> tuple[Body, Body, str] | None:
+    """The pair in testing order, with its kind. None when both are pieces of one solid part."""
+    if one.part == two.part and (one.part in ("crank", "cam", BLOCK)):
+        return None
+    if one.cylinders & two.cylinders:
+        for a, c in ((one, two), (two, one)):
+            if (a.role, c.role) in KNOWN:
+                return a, c, KNOWN[a.role, c.role]
+    a, c = sorted((one, two), key=lambda x: (x.shape, x.name))
+    if a.role == c.role == "rod" and a.cylinders | c.cylinders in throws:
+        return a, c, "fit"  # two rods run side by side on one journal
+    return a, c, "gap"
 
 
 @dataclass(frozen=True)
@@ -84,158 +88,202 @@ class Result:
     hits: int = 0  # crank samples where the parts overlap
     loose: int = 0  # crank samples where a contact is open
     overlap: float = 0.0  # largest exact CAD overlap, cubic inches
+    tested: int = 0  # crank samples looked at
+    also: tuple[tuple[str, str], ...] = field(default=(), repr=False)  # pairs that move identically
 
     @property
     def ok(self) -> bool:
         return not (self.hits or self.loose or self.overlap > TINY)
 
+    @property
+    def count(self) -> int:
+        return 1 + len(self.also)
+
     def merge(self, other: Result) -> Result:
         near = min(self, other, key=lambda r: r.inches)
-        return Result(
-            self.a, self.b, self.kind, near.inches, near.crank, self.hits + other.hits,
-            self.loose + other.loose, max(self.overlap, other.overlap),
+        return replace(
+            self, inches=near.inches, crank=near.crank, hits=self.hits + other.hits, loose=self.loose + other.loose,
+            overlap=max(self.overlap, other.overlap), tested=self.tested + other.tested,
         )
 
 
-def _model(points: np.ndarray, triangles: np.ndarray) -> fcl.CollisionObject:
+# ------------------------------------------------------------------ shapes
+
+
+def _model(points: np.ndarray, triangles: np.ndarray) -> fcl.BVHModel:
     model = fcl.BVHModel()
     model.beginModel(len(points), len(triangles))
     model.addSubModel(points, triangles)
     model.endModel()
-    return fcl.CollisionObject(model)
+    return model
 
 
-def _matrix(q: np.ndarray) -> np.ndarray:
-    x, y, z, w = q
-    return np.array([
-        [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-        [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-        [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
-    ])
-
-
-class Part:
-    """One part's CAD shape and collision mesh. Springs get a new mesh for each lift."""
+class Shape:
+    """One shape's CAD solid and collision mesh, used by every copy of it."""
 
     def __init__(self, m: Mechanism, name: str):
-        self.m, self.name = m, name
-        base, _, v = name.partition("_")
-        self.valve = v
-        self.spring = parts.Spring(m) if base == "spring" else None
-        self.shape = parts.make(m, name)
-        self._lift, self._object = 0.0, None
+        self.solid = parts.make(m, name)
+        mesh = mesh_shape(self.solid, *(SPRING_MESH if name == "spring" else MESH))
+        self.points, self.triangles = mesh.points.astype(float) / METERS, mesh.triangles
+        # Spring compression is linear, so one inch of it scales to any lift.
+        self.squeeze = parts.Spring(m).morph(self.points, 1.0) if name == "spring" else None
+        low, high = self.points.min(axis=0), self.points.max(axis=0)
+        self.corners = np.array([[(low, high)[i >> k & 1][k] for k in range(3)] for i in range(8)])
+        self.model = lru_cache(maxsize=4)(self._at)
 
-    @cached_property
-    def mesh(self):
-        mesh = mesh_shape(self.shape, *(SPRING_MESH if self.spring else MESH))
-        return mesh.points.astype(float) / METERS, mesh.triangles
+    def _at(self, lift: float) -> fcl.BVHModel:
+        return _model(self.points + lift * self.squeeze if lift else self.points, self.triangles)
 
-    @cached_property
-    def squeeze(self) -> np.ndarray:
-        """How far each spring point moves per inch of lift. Compression is linear."""
-        return self.spring.morph(self.mesh[0], 1.0)
 
-    @cached_property
-    def corners(self) -> np.ndarray:
-        low, high = self.mesh[0].min(axis=0), self.mesh[0].max(axis=0)
-        return np.array([[(low, high)[i >> k & 1][k] for k in range(3)] for i in range(8)])
+# ------------------------------------------------------------------- pairs
 
-    def object(self, lift: float) -> fcl.CollisionObject:
-        points, triangles = self.mesh
-        if self.spring is None:
-            lift = 0.0
-        if self._object is None or lift != self._lift:
-            if lift:
-                points = points + lift * self.squeeze
-            self._object, self._lift = _model(points, triangles), lift
-        return self._object
+
+@dataclass
+class Group:
+    """Pairs with the same shapes and the same relative motion. Only the first is tested."""
+
+    a: int
+    b: int
+    kind: str
+    late: int  # degrees by which the first pair's cylinder runs behind cylinder 1
+    also: list[tuple[int, int]] = field(default_factory=list)
 
 
 class Checker:
-    def __init__(self, m: Mechanism, pairs=PAIRS):
-        self.m, self.pairs = m, [_ordered(*p) for p in pairs]
-        self.parts = {n: Part(m, n) for n in {n for p in self.pairs for n in p}}
+    """`only` limits the work to some pairs, by body name. `bodies` replaces the engine's own."""
 
-    def run(self, crank: np.ndarray, exploded: bool = False) -> list[Result]:
-        """`exploded` pulls the parts fully apart, where every pair of drawn parts must be clear."""
-        pairs = [p for p in self.pairs if not (exploded and BLOCK in p)]
-        crank = np.asarray(crank, dtype=float)
-        poses = self.m.poses(crank)
-        poses[BLOCK] = poses["bore"]
-        lifts = {v: self.m.valve_lift(self.m.lobe_lift(v, crank)) for v in VALVES}
-        # Apart, the only question is whether any two parts touch, which is what a fit tests.
-        kinds = {p: "fit" if exploded else kind(*p) for p in pairs}
-        best = {p: Result(*p, kinds[p]) for p in pairs}
-        shift = {n: self.m.explode_shift(n) if exploded and n != BLOCK else 0.0 for n in self.parts}
-        for i, angle in enumerate(crank):
-            turn = {n: _matrix(poses[n].rotation[i]) for n in self.parts}
-            spot = {n: poses[n].position[i] + shift[n] for n in self.parts}
-            box = {n: self._boxes(self.parts[n].corners @ turn[n].T + spot[n]) for n in self.parts}
-            objects = {}
+    def __init__(self, m: Mechanism, only=None, exploded: bool = False, bodies: list[Body] | None = None):
+        self.engine, self.exploded = Engine(m), exploded
+        self.period = self.engine.period
+        self.bodies = bodies or self.engine.bodies(np.arange(self.period), exploded)
+        if only is not None:
+            wanted = {n for pair in only for n in pair}
+            missing = wanted - {x.name for x in self.bodies}
+            if missing:
+                raise ValueError(f"no such piece: {sorted(missing)}")
+            self.bodies = [x for x in self.bodies if x.name in wanted]
+        self.shapes = {n: Shape(m, n) for n in dict.fromkeys(x.shape for x in self.bodies)}
+        self._bound()
+        self._pair(None if only is None else {frozenset(p) for p in only})
 
-            def put(n, shift=0.0):
-                if n not in objects:
-                    lift = float(lifts[self.parts[n].valve][i]) if self.parts[n].spring else 0.0
-                    objects[n] = self.parts[n].object(lift)
-                objects[n].setTransform(fcl.Transform(turn[n], spot[n] + shift * turn[n][:, 1]))
-                return objects[n]
+    def _bound(self) -> None:
+        """Bounds of each body at each degree, along the engine's axes and turned 45 degrees with the banks."""
+        k, low, high = np.sqrt(0.5), [], []
+        for x in self.bodies:
+            w = np.einsum("nij,cj->nci", x.turn, self.shapes[x.shape].corners) + x.spot[:, None]
+            along = np.stack([w[..., 0], w[..., 1], w[..., 2], k * (w[..., 0] - w[..., 1]), k * (w[..., 0] + w[..., 1])], axis=-1)
+            low.append(along.min(axis=1))
+            high.append(along.max(axis=1))
+        self.low, self.high = np.array(low), np.array(high)
 
-            for p in pairs:
-                one = self._step(p, best[p], angle, box, put)
-                if one is not None:
-                    best[p] = best[p].merge(one)
-            if angle in SAMPLES and not exploded:
-                for p in pairs:
-                    if self._apart(box, p) <= 0:
-                        volume = self._overlap(p, turn, spot, lifts, i)
-                        best[p] = best[p].merge(Result(*p, kind(*p), overlap=volume))
-        return list(best.values())
+    def apart(self, a: int, c: int) -> np.ndarray:
+        """At each degree, the bodies are at least this far apart. Zero or less when their boxes overlap."""
+        return np.maximum(self.low[a] - self.high[c], self.low[c] - self.high[a]).max(axis=-1)
 
-    def _step(self, p, so_far: Result, angle, box, put) -> Result | None:
-        a, c = p
-        if so_far.kind == "fixed":
-            return None
-        if so_far.kind == "fit":
-            if self._apart(box, p) > 0:
-                return None
-            return Result(a, c, "fit", hits=int(_touching(put(a), put(c))))
-        if so_far.kind == "contact":
-            way = CONTACTS[p] * TOUCH
-            overlaps = _touching(put(a), put(c, way))
-            meets = _touching(put(a), put(c, -way))
-            return Result(a, c, "contact", hits=int(overlaps), loose=int(not meets))
-        if self._apart(box, p) >= min(FAR, so_far.inches):
-            return None
-        gap = fcl.distance(put(a), put(c), fcl.DistanceRequest(), fcl.DistanceResult())
+    def _pair(self, only) -> None:
+        throws = {x.cylinders for x in self.bodies if x.role == "throw"}
+        fires = {c.number: c.fires for c in self.engine.cylinders}
+        index = {x.name: i for i, x in enumerate(self.bodies)}
+        if len(index) != len(self.bodies):
+            raise ValueError("two pieces have the same name, so one would be tested in the other's place")
+        self.groups, self.never, seen = [], [], defaultdict(list)
+        for i, one in enumerate(self.bodies):
+            for two in self.bodies[i + 1 :]:
+                if only is not None and frozenset((one.name, two.name)) not in only:
+                    continue
+                pair = pair_up(one, two, throws)
+                if pair is None:
+                    continue
+                a, c, kind = pair
+                # Fully apart, the only question is whether any two parts touch.
+                kind = "fit" if self.exploded else kind
+                p, q = index[a.name], index[c.name]
+                if kind == "gap" and self.apart(p, q).min() >= FAR:
+                    self.never.append((a.name, c.name))
+                    continue
+                if self.exploded and self.apart(p, q).min() > 0:
+                    self.never.append((a.name, c.name))
+                    continue
+                owner = next((x for x in (a, c) if len(x.cylinders) == 1), None)
+                late = fires[next(iter(owner.cylinders))] if owner else 0
+                motion = self._relative(a, c, late)
+                for group, known in seen[a.shape, c.shape, kind]:
+                    if np.abs(known - motion).max() < SAME:
+                        group.also.append((p, q))
+                        break
+                else:
+                    group = Group(p, q, kind, late)
+                    self.groups.append(group)
+                    seen[a.shape, c.shape, kind].append((group, motion))
+
+    @staticmethod
+    def _relative(a: Body, c: Body, late: int) -> np.ndarray:
+        """Where c is as seen from a, and how far any spring is squeezed, from their own cylinder's top center."""
+        back = a.turn.transpose(0, 2, 1)
+        columns = [(back @ c.turn).reshape(len(back), 9), np.einsum("nij,nj->ni", back, c.spot - a.spot)]
+        columns += [x.lift[:, None] for x in (a, c) if x.lift is not None]
+        return np.roll(np.hstack(columns), -late, axis=0)
+
+    # ----------------------------------------------------------------- run
+
+    def blank(self) -> list[Result]:
+        name = lambda i: self.bodies[i].name  # noqa: E731
+        return [Result(name(g.a), name(g.b), g.kind, also=tuple((name(p), name(q)) for p, q in g.also)) for g in self.groups]
+
+    def run(self, crank) -> list[Result]:
+        """One result per group, over these whole degrees."""
+        self.objects = {}
+        best = self.blank()
+        bounds = [self.apart(g.a, g.b) for g in self.groups]
+        for angle in np.asarray(crank, dtype=int):
+            for k, g in enumerate(self.groups):
+                one = self._step(g, best[k], angle, bounds[k][angle])
+                own = (angle - g.late) % self.period
+                if own in SAMPLES and not self.exploded and bounds[k][angle] <= 0:
+                    one = replace(one, overlap=self._overlap(g, angle))
+                best[k] = best[k].merge(one)
+        return best
+
+    def _put(self, i: int, angle: int, along: float = 0.0) -> fcl.CollisionObject:
+        x = self.bodies[i]
+        lift = 0.0 if x.lift is None else float(x.lift[angle])
+        if self.objects.get(i, (None, None))[0] != lift:
+            self.objects[i] = lift, fcl.CollisionObject(self.shapes[x.shape].model(lift))
+        found = self.objects[i][1]
+        found.setTransform(fcl.Transform(x.turn[angle], x.spot[angle] + along * x.turn[angle][:, 1]))
+        return found
+
+    def _step(self, g: Group, so_far: Result, angle: int, bound: float) -> Result:
+        out = Result(so_far.a, so_far.b, g.kind, tested=1)
+        if g.kind == "fixed":
+            return out
+        if g.kind == "fit":
+            return out if bound > 0 else replace(out, hits=int(_touching(self._put(g.a, angle), self._put(g.b, angle))))
+        if g.kind == "contact":
+            way = self._way(g) * TOUCH
+            overlaps = _touching(self._put(g.a, angle), self._put(g.b, angle, way))
+            meets = _touching(self._put(g.a, angle), self._put(g.b, angle, -way))
+            return replace(out, hits=int(overlaps), loose=int(not meets))
+        if bound >= min(FAR, so_far.inches):
+            return out
+        gap = fcl.distance(self._put(g.a, angle), self._put(g.b, angle), fcl.DistanceRequest(), fcl.DistanceResult())
         if gap <= 0:
-            return Result(a, c, "gap", 0.0, angle, hits=1)
-        return Result(a, c, "gap", gap, angle) if gap < FAR else None
+            return replace(out, inches=0.0, crank=float(angle), hits=1)
+        return replace(out, inches=gap, crank=float(angle)) if gap < FAR else out
 
-    @staticmethod
-    def _boxes(corners):
-        """Axis-aligned bounds in the engine frame and in one turned 45 degrees with the bank."""
-        k = np.sqrt(0.5)
-        x, y, z = corners.T
-        all_ = np.c_[x, y, z, k * (x - y), k * (x + y)]
-        return all_.min(axis=0), all_.max(axis=0)
+    def _way(self, g: Group) -> int:
+        return CONTACTS[self.bodies[g.a].role, self.bodies[g.b].role] if g.kind == "contact" else 0
 
-    @staticmethod
-    def _apart(box, p) -> float:
-        """The parts are at least this far apart. Zero or less when their boxes overlap."""
-        (low_a, high_a), (low_c, high_c) = box[p[0]], box[p[1]]
-        return float(np.maximum(low_a - high_c, low_c - high_a).max())
-
-    def _overlap(self, p, turn, spot, lifts, i) -> float:
+    def _overlap(self, g: Group, angle: int) -> float:
         """Exact CAD overlap. Contacts are moved apart by TOUCH, as in the mesh test."""
         placed = []
-        for n in p:
-            part, shape = self.parts[n], self.parts[n].shape
-            if part.spring:
-                if lifts[part.valve][i] > 1e-6:
-                    return 0.0  # CAD only has the closed spring; the mesh test covers the rest
-            move = spot[n] + (CONTACTS[p] * TOUCH * turn[n][:, 1] if p in CONTACTS and n == p[1] else 0)
-            plane = b.Plane(origin=tuple(move), x_dir=tuple(turn[n][:, 0]), z_dir=tuple(turn[n][:, 2]))
-            placed.append(shape.moved(plane.location))
+        for i, along in ((g.a, 0.0), (g.b, self._way(g) * TOUCH)):
+            x = self.bodies[i]
+            if x.lift is not None and x.lift[angle] > 1e-6:
+                return 0.0  # CAD only has the closed spring; the mesh test covers the rest
+            turn = x.turn[angle]
+            plane = b.Plane(origin=tuple(x.spot[angle] + along * turn[:, 1]), x_dir=tuple(turn[:, 0]), z_dir=tuple(turn[:, 2]))
+            placed.append(self.shapes[x.shape].solid.moved(plane.location))
         shared = placed[0].intersect(placed[1])
         if shared is None:
             return 0.0
@@ -248,75 +296,93 @@ def _touching(one, two) -> bool:
 
 
 def smallest_gap(m: Mechanism, a: str, c: str, crank=None) -> Result:
-    crank = np.arange(m.spec.raw["cycle"]["period"]) if crank is None else crank
-    return Checker(m, [(a, c)]).run(crank)[0]
+    checker = Checker(m, [(a, c)])
+    if not checker.groups:
+        return Result(a, c, "gap")
+    return checker.run(range(checker.period) if crank is None else crank)[0]
 
 
 def shares(m: Mechanism, count: int) -> list[np.ndarray]:
     """Every whole degree dealt into `count` shares, with the slow CAD samples spread evenly."""
-    crank = np.arange(m.spec.raw["cycle"]["period"])
-    dealt = np.r_[SAMPLES, np.setdiff1d(crank, SAMPLES)]
+    engine = Engine(m)
+    slow = sorted({(at + c.fires) % engine.period for at in SAMPLES for c in engine.cylinders})
+    dealt = np.r_[slow, np.setdiff1d(np.arange(engine.period), slow)]
     return [dealt[k::count] for k in range(count)]
 
 
-def _chunk(job) -> list[Result]:
+def _chunk(job) -> tuple[list[Result], int]:
     m, crank = job
-    return Checker(m).run(crank)
+    checker = Checker(m)
+    return checker.run(crank), len(checker.never)
 
 
-def check_all(m: Mechanism, workers: int = WORKERS) -> list[Result]:
-    """Every pair at every degree, split across processes."""
-    jobs = [(m, share) for share in shares(m, workers)]
+def check_all(m: Mechanism, workers: int = WORKERS) -> tuple[list[Result], int]:
+    """Every group at every degree, split across processes. Also how many pairs never come near."""
     with ProcessPoolExecutor(workers) as pool:
-        done = list(pool.map(_chunk, jobs))
-    out = done[0]
-    for more in done[1:]:
-        out = [x.merge(y) for x, y in zip(out, more)]
-    return out
+        done = list(pool.map(_chunk, [(m, share) for share in shares(m, workers)]))
+    out = done[0][0]
+    for more, _ in done[1:]:
+        out = [x.merge(y) for x, y in zip(out, more, strict=True)]
+    return out, done[0][1]
 
 
-def clearance_report(m: Mechanism, results: list[Result]) -> str:
-    labels = {k: p["label"] for k, p in m.spec.raw["parts"].items()} | {BLOCK: "Bore and deck"}
-    name = lambda r: f"{labels[r.a]} to {labels[r.b][0].lower() + labels[r.b][1:]}"  # noqa: E731
+# ------------------------------------------------------------------ report
+
+
+def clearance_report(m: Mechanism, results: list[Result], never: int) -> str:
+    raw = m.spec.raw["parts"]
+    labels = {k: p["label"] for k, p in raw.items()} | {
+        BLOCK: "Bore and deck", "throw": raw["crank"]["label"], "crank_end": raw["crank"]["label"], "cam_core": raw["cam"]["label"],
+        "lobe_intake": "Intake lobe", "lobe_exhaust": "Exhaust lobe",
+    }
+
+    def one(name):
+        role, *served = name.split(".")
+        return f"{labels[role]} {served[0]}" if len(served) == 1 else labels[role]
+
+    def line(r):
+        return f"{one(r.a)} to {one(r.b)[0].lower() + one(r.b)[1:]}"
+
     by = {k: [r for r in results if r.kind == k] for k in ("gap", "fit", "contact", "fixed")}
     near = sorted((r for r in by["gap"] if np.isfinite(r.inches)), key=lambda r: r.inches)
+    far = never + sum(r.count for r in by["gap"] if not np.isfinite(r.inches))
     bad = [r for r in results if not r.ok]
+    pairs = never + sum(r.count for r in results)
     spring = parts.Spring(m)
-    full = max(float(m.valve_lift(m.lobes[v].peak)[0]) for v in VALVES)
-    lines = [
+    table = lambda kind: [f"| {line(r)} | {r.count} | {_verdict(r)} |" for r in by[kind]]  # noqa: E731
+    return "\n".join([
         "# Intersection check",
         "",
         f"Generated by `uv run ls6-check`. Do not edit. Inches. Sources: `{source_hash()[:16]}`",
         "",
-        f"**{len(results)} pairs, every 1 degree through 720: "
-        + (f"{len(bad)} FAILED.**" if bad else "no parts intersect.**"),
+        f"**{pairs:,} pairs of pieces, every 1 degree through 720: "
+        + (f"{sum(r.count for r in bad)} FAILED.**" if bad else "no parts intersect.**"),
         "",
         "Most part shapes are estimates, so this shows that the model does not intersect. These are",
         "not clearances for a real LS6.",
         "",
+        "Numbers after a part are its cylinder. Pairs with the same shapes and exactly the same relative",
+        "motion are tested once. *Pairs* says how many each line covers.",
+        "",
         "## Parts that must never touch",
         "",
-        f"Mesh distance, good to {MESH_ERROR} (springs {SPRING_ERROR}). {len(by['gap']) - len(near)} more pairs never come within {FAR}.",
+        f"Mesh distance, good to {MESH_ERROR} (springs {SPRING_ERROR}). {far:,} more pairs never come within {FAR}.",
         "",
-        "| Parts | Smallest gap | At crank | Result |",
-        "|---|---|---|---|",
-    ]
-    for r in near:
-        lines.append(f"| {name(r)} | {r.inches:.4f} | {r.crank:.0f} | {_verdict(r)} |")
-    lines += [
+        "| Parts | Pairs | Smallest gap | At crank | Result |",
+        "|---|---|---|---|---|",
+        *(f"| {line(r)} | {r.count} | {r.inches:.4f} | {r.crank:.0f} | {_verdict(r)} |" for r in near),
         "", "## Running fits", "",
         "No contact at any degree, and no exact CAD overlap at the sampled angles.", "",
-        "| Parts | Result |", "|---|---|", *(f"| {name(r)} | {_verdict(r)} |" for r in by["fit"]),
+        "| Parts | Pairs | Result |", "|---|---|---|", *table("fit"),
         "", "## Contacts", "",
         f"Touching to within {TOUCH} at every degree, and clear everywhere else.", "",
-        "| Parts | Result |", "|---|---|", *(f"| {name(r)} | {_verdict(r)} |" for r in by["contact"]),
+        "| Parts | Pairs | Result |", "|---|---|---|", *table("contact"),
         "", "## Fixed together", "",
-        "| Parts | Result |", "|---|---|", *(f"| {name(r)} | {_verdict(r)} |" for r in by["fixed"]),
+        "| Parts | Pairs | Result |", "|---|---|---|", *table("fixed"),
         "", "## Spring", "",
-        f"Space between active coils: {spring.coil_gap(0):.4f} closed, {spring.coil_gap(full / 2):.4f} at half lift, "
-        f"{spring.coil_gap(full):.4f} at full lift.",
-    ]
-    return "\n".join(lines) + "\n"
+        f"Space between active coils: {spring.coil_gap(0):.4f} closed, {spring.coil_gap(m.full_lift / 2):.4f} at half lift, "
+        f"{spring.coil_gap(m.full_lift):.4f} at full lift.",
+    ]) + "\n"
 
 
 def _verdict(r: Result) -> str:
@@ -329,9 +395,9 @@ def _verdict(r: Result) -> str:
 
 def main() -> None:
     m = Mechanism(load())
-    results = check_all(m)
+    results, never = check_all(m)
     REPORT.parent.mkdir(exist_ok=True)
-    REPORT.write_text(clearance_report(m, results), encoding="utf-8", newline="\n")
+    REPORT.write_text(clearance_report(m, results, never), encoding="utf-8", newline="\n")
     print(REPORT.read_text(encoding="utf-8"))
     if not all(r.ok for r in results):
         raise SystemExit("Some parts intersect or do not meet. See reports/clearance.md.")

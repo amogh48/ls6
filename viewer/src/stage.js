@@ -32,6 +32,7 @@ export class Stage {
 
     this.queued = false;
     this.beforeDraw = () => false; // returns true to keep drawing
+    this.covered = () => ({ top: 0, bottom: 0 }); // CSS pixels of the view that a title or controls lie over
     this.onLost = () => {};
     canvas.addEventListener('webglcontextlost', () => this.onLost(true));
     canvas.addEventListener('webglcontextrestored', () => {
@@ -74,22 +75,28 @@ export class Stage {
   }
 
   /** Where to look from, at a given angle, so the parts just fill the view. */
-  #frame(away, visibleOnly) {
+  #frame(away, scope) {
     const back = away.clone().normalize();
     const right = new Vector3().crossVectors(this.camera.up, back).normalize();
     const up = new Vector3().crossVectors(back, right);
-    const points = this.model.corners(visibleOnly);
-    const tall = Math.tan((this.camera.fov * Math.PI) / 360) * FILL;
-    const side = (axis, slope) => {
-      const reach = (sign) => Math.max(...points.map((p) => sign * p.dot(axis) + slope * p.dot(back)));
-      const [high, low] = [reach(1), reach(-1)];
-      return { middle: (high - low) / 2, distance: (high + low) / (2 * slope) };
+    const points = this.model.corners(scope);
+    const half = Math.tan((this.camera.fov * Math.PI) / 360);
+    const { top, bottom } = this.covered();
+    const share = (pixels) => (2 * pixels) / this.canvas.clientHeight;
+    const above = half * Math.min(FILL, 1 - share(top));
+    const below = half * (FILL - share(bottom));
+    const side = (axis, plus, minus) => {
+      const reach = (sign, slope) => points.reduce((most, p) => Math.max(most, sign * p.dot(axis) + slope * p.dot(back)), -Infinity);
+      const [high, low] = [reach(1, plus), reach(-1, minus)];
+      return { needs: (high + low) / (plus + minus), middle: (distance) => (high - low + (minus - plus) * distance) / 2 };
     };
-    const [x, y] = [side(right, tall * this.camera.aspect), side(up, tall)];
+    const wide = half * FILL * this.camera.aspect;
+    const [x, y] = [side(right, wide, wide), side(up, above, below)];
+    const distance = Math.max(x.needs, y.needs);
     // The target sits at the parts' own depth, so turning the view pivots around them.
     const depth = points.reduce((sum, p) => sum + p.dot(back), 0) / points.length;
-    const target = new Vector3().addScaledVector(right, x.middle).addScaledVector(up, y.middle).addScaledVector(back, depth);
-    return { target, distance: Math.max(x.distance, y.distance) - depth };
+    const target = new Vector3().addScaledVector(right, x.middle(distance)).addScaledVector(up, y.middle(distance)).addScaledVector(back, depth);
+    return { target, distance: distance - depth };
   }
 
   #away() {
@@ -105,18 +112,18 @@ export class Stage {
     this.draw();
   }
 
-  /** Center what is visible, from the current angle unless told otherwise. */
-  fit(away = this.#away()) {
-    const { target, distance } = this.#frame(away, true);
+  /** Center what is visible, or just the set on show, from the current angle unless told otherwise. */
+  fit({ away = this.#away(), scope = 'visible' } = {}) {
+    const { target, distance } = this.#frame(away, scope);
     this.#aim(target, away.clone().setLength(distance));
   }
 
   /** Make a change that resizes the picture, then restore the user's own framing around it. */
   follow(change) {
     const away = this.#away();
-    const before = this.#frame(away, false);
+    const before = this.#frame(away, 'all');
     change();
-    const after = this.#frame(away, false);
+    const after = this.#frame(away, 'all');
     const scale = after.distance / before.distance;
     const drift = this.controls.target.clone().sub(before.target).multiplyScalar(scale);
     this.#aim(after.target.clone().add(drift), away.multiplyScalar(scale));
@@ -132,7 +139,7 @@ export class Stage {
     };
     if (this.framed) return this.follow(reshape);
     reshape();
-    this.fit(VIEW);
+    this.fit({ away: VIEW });
     this.framed = true;
   }
 

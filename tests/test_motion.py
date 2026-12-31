@@ -1,79 +1,153 @@
-"""Displacement, top center and joints, measured from the exported GLB."""
+"""Displacement, firing order, timing and joints of all eight cylinders, measured from the exported GLB."""
 
 import math
 
 import numpy as np
 import pytest
+from conftest import rotate
 
-BORE_AXIS = np.array([math.sin(math.radians(45)), math.cos(math.radians(45)), 0.0])
-STEM = np.array([math.sin(math.radians(30)), math.cos(math.radians(30)), 0.0])
-SAMPLES = range(0, 721)
+ORDER = "18726543"  # as Motor Magazine and Summit print it
+CYLINDERS = "12345678"
+VALVES = ("intake", "exhaust")
+CYCLE = slice(None)
+SPACING, BANK_OFFSET = 4.400, 0.9488
 
 
-def test_displacement_from_measured_stroke(model, mech):
-    height = [model.pose("piston", c)[0] @ BORE_AXIS for c in SAMPLES]
-    stroke = max(height) - min(height)
-    assert stroke == pytest.approx(3.622, abs=1e-4)
-    total = math.pi / 4 * mech.spec["block.bore"] ** 2 * stroke * mech.spec["block.cylinders"]
+def side(cylinder):
+    """Odd cylinders are on the driver side, which is +X."""
+    return 1 if int(cylinder) % 2 else -1
+
+
+def leaning(cylinder, degrees):
+    """Unit vector tipped out toward the cylinder's own side."""
+    return np.array([side(cylinder) * math.sin(math.radians(degrees)), math.cos(math.radians(degrees)), 0.0])
+
+
+def bore_axis(cylinder):
+    return leaning(cylinder, 45)
+
+
+def stem_axis(cylinder):
+    return leaning(cylinder, 30)
+
+
+def bore_z(cylinder):
+    """Rows of two run rearward from the front, with the driver side half an offset ahead."""
+    return side(cylinder) * BANK_OFFSET / 2 - SPACING * ((int(cylinder) - 1) // 2)
+
+
+def piston_height(model, cylinder):
+    return model.pose("piston", CYCLE, cylinder)[0] @ bore_axis(cylinder)
+
+
+def lift(model, valve, cylinder):
+    height = model.pose(f"valve_{valve}", CYCLE, cylinder)[0] @ stem_axis(cylinder)
+    return height.max() - height
+
+
+def test_displacement_from_eight_measured_strokes(model, mech):
+    strokes = [np.ptp(piston_height(model, c)) for c in CYLINDERS]
+    assert strokes == pytest.approx([3.622] * 8, abs=1e-4)
+    total = math.pi / 4 * mech.spec["block.bore"] ** 2 * sum(strokes)
     assert total == pytest.approx(345.8, abs=0.05)
     assert round(total) == 346
 
 
+def test_firing_order(model):
+    """Each cylinder reaches top center once per cycle with both valves shut."""
+    fires = {}
+    for c in CYLINDERS:
+        height = piston_height(model, c)[:720]
+        tops = np.flatnonzero(height > height.max() - 1e-5)
+        assert len(tops) == 2 and tops[1] - tops[0] == 360, c
+        shut = [t for t in tops if max(lift(model, v, c)[t] for v in VALVES) < 1e-4]
+        assert len(shut) == 1, c
+        fires[c] = int(shut[0])
+    order = sorted(fires, key=fires.get)
+    assert "".join(order) == ORDER
+    assert [fires[c] for c in order] == list(range(0, 720, 90))
+
+
+def test_every_cylinder_is_in_its_place(model):
+    for c in CYLINDERS:
+        t = model.pose("piston", CYCLE, c)[0]
+        assert np.allclose(t[:, 2], bore_z(c), atol=1e-5), c
+        off_axis = t[:, :2] - (t[:, :2] @ bore_axis(c)[:2])[:, None] * bore_axis(c)[:2]
+        assert np.abs(off_axis).max() < 1e-5, c
+
+
+def test_intake_valves_sit_as_the_layout_says(model):
+    """Intake in front on the driver side, exhaust in front on the passenger side."""
+    for c in CYLINDERS:
+        z = {v: model.pose(f"valve_{v}", 0, c)[0][2] - bore_z(c) for v in VALVES}
+        assert side(c) * z["intake"] > 0.5 and side(c) * z["exhaust"] < -0.5, c
+
+
 @pytest.mark.parametrize("crank", [0, 360, 720])
 def test_piston_above_deck_at_top_center(model, crank):
-    crown = model.placed("piston", crank, model.points("piston")) @ BORE_AXIS
+    crown = model.placed("piston", crank, model.points("piston")) @ bore_axis("1")
     assert crown.max() - 9.240 == pytest.approx(0.008, abs=5e-4)
-
-
-def test_piston_peaks_at_top_center_only(model):
-    height = np.array([model.pose("piston", c)[0] @ BORE_AXIS for c in SAMPLES])
-    assert set(np.flatnonzero(height > height.max() - 1e-5)) == {0, 360, 720}
 
 
 def test_compression_height_against_independent_figure(mech):
     assert mech.spec["piston.compression_height"] == pytest.approx(1.338, abs=1.0001e-3)
 
 
-def test_crank_turns_clockwise_from_the_front(model):
+def test_crank_and_cam_turn_clockwise_from_the_front(model):
     # From the front, +X is right and +Y is up. After top center the pin moves to +X, down.
     before, after = (model.pose("rod", c)[0] for c in (0, 10))
     assert np.cross(before, after)[2] < 0
     assert np.linalg.norm(before[:2]) == pytest.approx(1.811, abs=1e-5)
+    for part, rate in (("crank", 1), ("cam", 0.5)):
+        up = (model.placed(part, CYCLE, [[0, 1, 0]]) - model.pose(part, CYCLE)[0][:, None])[:, 0]
+        angle = np.unwrap(np.arctan2(up[:, 0], up[:, 1]))
+        assert np.allclose(np.degrees(np.diff(angle)), rate, atol=1e-3), part
 
 
-def test_rod_and_pin_joints_stay_closed(model):
-    for c in SAMPLES:
-        journal = model.placed("crank", c, [[0, 1.811, 0]])[0]
-        big_end, small_end = model.placed("rod", c, [[0, 0, 0], [0, 6.098, 0]])
-        assert np.linalg.norm((journal - big_end)[:2]) < 2e-4
-        assert np.linalg.norm(small_end - model.pose("piston", c)[0]) < 2e-4
-        assert np.linalg.norm(small_end - model.pose("pin", c)[0]) < 2e-4
+def test_rings_move_with_the_piston(model):
+    for c in CYLINDERS:
+        for ring, piston in zip(model.pose("rings", CYCLE, c), model.pose("piston", CYCLE, c)):
+            assert np.allclose(ring, piston, atol=1e-9)
 
 
-@pytest.mark.parametrize("v", ["intake", "exhaust"])
-def test_valvetrain_joints_stay_closed(model, mech, v):
+@pytest.mark.parametrize("c", CYLINDERS)
+def test_rod_and_pin_joints_stay_closed(model, c):
+    """Every rod stays on its journal, two rods to a journal, and on its own wrist pin."""
+    big, small = np.moveaxis(model.placed("rod", CYCLE, [[0, 0, 0], [0, 6.098, 0]], c), 1, 0)
+    throws = [(q, t) for _, q, t in model.pieces("crank") if abs(t[2] / SPACING - round(t[2] / SPACING)) < 1e-6]
+    assert len(throws) == 4
+    q, t = min(throws, key=lambda piece: abs(piece[1][2] - bore_z(c)))
+    journal = model.placed("crank", CYCLE, rotate(q, [[0, 1.811, 0]]) + t)[:, 0]
+    assert np.linalg.norm((journal - big)[:, :2], axis=1).max() < 2e-4
+    assert np.allclose(big[:, 2], bore_z(c), atol=1e-5)
+    for part in ("piston", "pin"):
+        assert np.linalg.norm(small - model.pose(part, CYCLE, c)[0], axis=1).max() < 2e-4
+
+
+@pytest.mark.parametrize("v", VALVES)
+@pytest.mark.parametrize("c", CYLINDERS)
+def test_valvetrain_joints_stay_closed(model, mech, c, v):
     """Each touching pair is checked from GLB poses: no gap, no overlap, at every degree."""
     s = mech.spec
     ball = np.array([-(s["rocker.ball_inboard"] - s["rocker.pivot_inboard"]), -s["rocker.ball_below_pivot"], 0])
     pad = np.array([s["rocker.pivot_inboard"] - s["rocker.pad_inboard"], s["rocker.pad_above_deck"] - s["rocker.pivot_above_deck"], 0])
-    length = s[f"valve.{v}_length"]
-    side = []
-    for c in SAMPLES:
-        low, high = model.placed(f"pushrod_{v}", c, [[0, 0, 0], [0, s["pushrod.center_distance"], 0]])
-        assert np.linalg.norm(low - model.pose(f"lifter_{v}", c)[0]) < 5e-4
-        cup, center = model.placed(f"rocker_{v}", c, [ball, pad])
-        assert np.linalg.norm(high - cup) < 5e-4
-        tip = model.placed(f"valve_{v}", c, [[0, length, 0]])[0]
-        assert (center - tip) @ STEM == pytest.approx(s["rocker.pad_radius"], abs=5e-4)
-        side.append(np.linalg.norm((center - tip) - ((center - tip) @ STEM) * STEM))
-    assert max(side) < s["valve.stem"] / 2  # the pad never runs off the stem tip
+    low, high = np.moveaxis(model.placed(f"pushrod_{v}", CYCLE, [[0, 0, 0], [0, s["pushrod.center_distance"], 0]], c), 1, 0)
+    assert np.linalg.norm(low - model.pose(f"lifter_{v}", CYCLE, c)[0], axis=1).max() < 5e-4
+    cup, center = np.moveaxis(model.placed(f"rocker_{v}", CYCLE, [ball, pad], c), 1, 0)
+    assert np.linalg.norm(high - cup, axis=1).max() < 5e-4
+    tip = model.placed(f"valve_{v}", CYCLE, [[0, s[f"valve.{v}_length"], 0]], c)[:, 0]
+    along = (center - tip) @ stem_axis(c)
+    assert along == pytest.approx(np.full(721, s["rocker.pad_radius"]), abs=5e-4)
+    across = np.linalg.norm((center - tip) - along[:, None] * stem_axis(c), axis=1)
+    assert across.max() < s["valve.stem"] / 2  # the pad never runs off the stem tip
+    assert np.linalg.norm(model.pose(f"retainer_{v}", CYCLE, c)[0] - tip, axis=1).max() < 1e-4
 
 
 def test_cycle_closes_and_samples_are_even(model):
     assert len(model.times) == 721
     assert np.allclose(np.diff(model.times), model.times[-1] / 720, atol=1e-6)
-    for part in model.nodes:
-        (t0, q0), (t1, q1) = model.pose(part, 0), model.pose(part, 720)
+    for part, c in model.nodes:
+        (t0, q0), (t1, q1) = model.pose(part, 0, c), model.pose(part, 720, c)
         assert np.allclose(t0, t1, atol=1e-5)
         assert abs(abs(q0 @ q1) - 1) < 1e-6
 
@@ -86,33 +160,36 @@ def test_halfway_between_samples_is_accurate(mech):
         assert np.abs((p[1:] + p[:-1]) / 2 - pose.position).max() < 1e-4, part
 
 
-def test_spring_morph_reaches_both_ends(model, mech):
-    for v in ("intake", "exhaust"):
-        node = model.nodes[f"spring_{v}"]
+@pytest.mark.parametrize("v", VALVES)
+def test_springs_follow_their_valves(model, v):
+    """One spring shape serves both valves, so the smaller lift must stop short of the full squeeze."""
+    for c in CYLINDERS:
+        node = model.node(f"spring_{v}", c)
         weight = model.tracks[node, "weights"].ravel()
-        assert weight.min() == 0 and weight.max() == pytest.approx(1, abs=1e-4)
         prim = model.doc["meshes"][model.doc["nodes"][node]["mesh"]]["primitives"][0]
         move = model.read(prim["targets"][0]["POSITION"]).astype(float) / 0.0254
-        rest = model.points(f"spring_{v}")
-        lift = mech.spec[f"cam.{v}_valve_lift"]
+        rest = model.points(f"spring_{v}", c)
         assert np.ptp(rest[:, 1]) == pytest.approx(1.800, abs=0.01)
-        assert np.ptp((rest + move)[:, 1]) == pytest.approx(1.800 - lift, abs=0.01)
+        full = 1.800 - np.ptp((rest + move)[:, 1])
+        assert np.abs(weight * full - lift(model, v, c)).max() < 0.01, c
 
 
-def test_reference_surfaces_line_up_with_the_piston(model, mech):
+@pytest.mark.parametrize("c", CYLINDERS)
+def test_reference_surfaces_line_up_with_the_piston(model, mech, c):
     """Placement is easy to lose in export, and nothing else touches these two parts."""
-    s = mech.spec
-    center = np.array([0, 0, s["block.bank_offset"] / 2])
-    wall = model.placed("bore", 0, model.points("bore")) - center
-    along = wall @ BORE_AXIS
-    assert np.allclose(np.linalg.norm(wall - along[:, None] * BORE_AXIS, axis=1), 3.898 / 2, atol=1e-3)
+    s, axis = mech.spec, bore_axis(c)
+    center = np.array([0, 0, bore_z(c)])
+    wall = model.placed("bore", 0, model.points("bore", c), c) - center
+    along = wall @ axis
+    assert np.allclose(np.linalg.norm(wall - along[:, None] * axis, axis=1), 3.898 / 2, atol=1e-3)
     assert along.max() == pytest.approx(9.240, abs=1e-3)
     assert along.min() == pytest.approx(9.240 - s["block.bore_length"], abs=1e-3)
-    plate = model.placed("deck", 0, model.points("deck")) - center
-    assert np.allclose(plate @ BORE_AXIS, 9.240, atol=1e-3)
-    plate = plate - (plate @ BORE_AXIS)[:, None] * BORE_AXIS
+    plate = model.placed("deck", 0, model.points("deck", c), c) - center
+    assert np.allclose(plate @ axis, 9.240, atol=1e-3)
+    assert np.abs(plate[:, 2]).max() == pytest.approx(SPACING / 2, abs=1e-3)  # meets its neighbor, no overlap
+    plate = plate - (plate @ axis)[:, None] * axis
     assert np.linalg.norm(plate, axis=1).min() == pytest.approx(3.898 / 2, abs=1e-3)  # the hole
-    for c in range(0, 721, 30):  # the piston stays inside the bore
-        skirt = model.placed("piston", c, model.points("piston")) - center
-        across = skirt - (skirt @ BORE_AXIS)[:, None] * BORE_AXIS
-        assert np.linalg.norm(across, axis=1).max() < 3.898 / 2
+    for part in ("piston", "rings"):
+        solid = model.placed(part, slice(0, 721, 30), model.points(part, c), c) - center
+        across = solid - (solid @ axis)[..., None] * axis
+        assert np.linalg.norm(across, axis=-1).max() < 3.898 / 2  # stays inside the bore

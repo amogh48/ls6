@@ -3,25 +3,60 @@
 import ast
 from pathlib import Path
 
+import build123d as b
 import numpy as np
 import pytest
 
 from ls6 import parts
+from ls6.export import shapes_of
+from ls6.layout import BLOCK, Engine
 
 
 @pytest.fixture(scope="module")
 def shapes(mech):
-    return parts.build(mech)
+    return {name: parts.make(mech, name) for name in parts.MAKERS}
 
 
 def test_every_shape_is_sound(shapes, mech):
-    assert set(shapes) == set(mech.spec.raw["parts"])
+    engine = Engine(mech)
+    used = {shape for part in mech.spec.raw["parts"] for shape in shapes_of(engine, part)}
+    assert set(shapes) == used | {BLOCK}
     for name, shape in shapes.items():
         assert shape.is_valid, name
         if name in ("bore", "deck"):
             continue
-        assert len(shape.solids()) == (4 if name == "piston" else 1), name  # three loose rings
+        assert len(shape.solids()) == (3 if name == "rings" else 1), name
         assert shape.volume > 0.05, name
+
+
+def test_rings_are_loose_in_their_grooves(shapes, mech):
+    """Three rings, each with the side clearance above and below, and clear of the bore."""
+    s = mech.spec
+    solids = sorted(shapes["rings"].solids(), key=lambda r: -r.bounding_box().max.Y)
+    heights = [r.bounding_box().size.Y for r in solids]
+    want = [s["piston.compression_ring"], s["piston.compression_ring"], s["piston.oil_ring"]]
+    assert heights == pytest.approx(want, abs=1e-6)
+    for ring in solids:
+        assert ring.bounding_box().size.X == pytest.approx(s["piston.ring_diameter"], abs=1e-5)
+        assert s["piston.ring_diameter"] < s["block.bore"]
+        slack = s["piston.ring_side_clearance"]
+        inside = ring.bounding_box()
+        for move, touches in ((0.5 * slack, False), (1.5 * slack, True)):
+            for way in (1, -1):
+                shared = shapes["piston"].intersect(ring.moved(b.Location((0, way * move, 0))))
+                pieces = [] if shared is None else shared if isinstance(shared, (list, tuple)) else [shared]
+                volume = sum(x.volume for piece in pieces for x in piece.solids())
+                assert (volume > 1e-6) == touches, (inside.max.Y, way * move)
+
+
+def test_the_block_has_four_open_bores(shapes, mech):
+    s = mech.spec
+    for k in range(4):
+        z = -k * s["block.bore_spacing"]
+        for turn in range(0, 360, 30):
+            at = lambda r: b.Vector(r * np.cos(np.radians(turn)), s["block.deck_height"] - 1, z + r * np.sin(np.radians(turn)))  # noqa: B023, E731
+            assert not shapes["block"].is_inside(at(s["block.bore"] / 2 - 0.001))
+            assert shapes["block"].is_inside(at(s["block.bore"] / 2 + 0.001))
 
 
 def test_shapes_hold_no_numbers_of_their_own():
@@ -37,11 +72,26 @@ def around(points, x=0.0, y=0.0):
 
 
 def test_crank_journals(model):
-    p = model.points("crank")
-    ends = p[np.abs(p[:, 2]) > p[:, 2].max() - 1e-4]
-    assert 2 * around(ends).max() == pytest.approx(2.559, abs=1e-3)
-    pin = p[np.abs(p[:, 2]) < 0.951 - 0.06 + 1e-4]  # between the fillets
-    assert 2 * around(pin, y=1.811).max() == pytest.approx(2.100, abs=1e-3)
+    """Five main journals on the axis, and four rod journals at the angles the firing order needs."""
+    p = model.placed("crank", 0, model.points("crank"))
+    for k in range(5):
+        away = np.abs(p[:, 2] - (2.2 - 4.4 * k))
+        main = p[(away < 0.905 / 2 + 1e-4) & (np.abs(2 * around(p) - 2.559) < 1e-3)]
+        assert np.ptp(main[:, 2]) == pytest.approx(0.905, abs=1e-3)
+        turn = np.sort(np.degrees(np.arctan2(main[:, 1], main[:, 0])))
+        assert np.diff(np.r_[turn, turn[0] + 360]).max() < 30  # round all the way
+        assert (2 * around(p[away < 0.905 / 2 - 1e-3]) < 2.560).all()  # nothing wider between the webs
+    for k, clockwise in enumerate((0, 90, 270, 180)):
+        angle = np.radians(45 + clockwise)
+        pin = p[np.abs(p[:, 2] + 4.4 * k) < 0.951 - 0.06 + 1e-4]  # between the fillets
+        assert 2 * around(pin, 1.811 * np.sin(angle), 1.811 * np.cos(angle)).max() == pytest.approx(2.100, abs=1e-3)
+
+
+def test_cam_journals(model, mech):
+    p = model.points("cam")
+    for k in range(5):
+        journal = p[np.abs(p[:, 2] - (2.2 - 4.4 * k)) < mech.spec["cam.journal_width"] / 2 + 1e-4]
+        assert 2 * around(journal).max() == pytest.approx(mech.spec["cam.journal"], abs=1e-3)
 
 
 @pytest.mark.parametrize("v, head, length", [("intake", 2.000, 4.874), ("exhaust", 1.550, 4.923)])
@@ -52,7 +102,7 @@ def test_valves(model, v, head, length):
 
 
 def test_wrist_pin_lifter_and_pushrod(model):
-    assert 2 * around(model.points("pin")).max() == pytest.approx(0.945, abs=1e-3)
+    assert 2 * around(model.points("pin")).max() == pytest.approx(0.9449, abs=5e-4)
     p = model.points("lifter_intake")
     assert 2 * np.hypot(p[:, 0], p[:, 2]).max() == pytest.approx(0.842, abs=1e-3)
     p = model.points("pushrod_intake")
