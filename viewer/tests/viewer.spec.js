@@ -282,7 +282,7 @@ test.describe('the site', () => {
 
   test('dragging turns the model and never selects', async ({ page }) => {
     await skipDrawing(page);
-    await setOuter(page, 'clear');
+    await lookInside(page, 'clear');
     const { x, y } = await pointOn(page, 'crank');
     const before = await eye(page);
     await page.mouse.move(x, y);
@@ -318,7 +318,7 @@ test.describe('the site', () => {
 
   test('a shaky tap counts, a pinch zooms and never selects', async ({ page }) => {
     await skipDrawing(page);
-    await setOuter(page, 'clear');
+    await lookInside(page, 'clear');
     const { x, y } = await pointOn(page, 'crank');
     await fingers(page, [['pointerdown', 1, x, y], ['pointermove', 1, x + 3, y + 3], ['pointerup', 1, x + 3, y + 3]]);
     expect(await selected(page)).toEqual({ id: 'crank', set: null });
@@ -367,23 +367,27 @@ test.describe('the site', () => {
     await pointOn(page, null);
   });
 
-  test('what surrounds the rest is solid, clear or off', async ({ page }, testInfo) => {
+  const ids = (test) => info.parts.filter(test).map((p) => p.id);
+  const [clears, solids, inside] = [ids((p) => p.outer === 'clear'), ids((p) => p.outer === 'solid'), ids((p) => !p.outer)];
+  const fadedIn = (page) => page.evaluate(() => window.explorer.model.parts.filter((p) => p.copies.some((c) => c.materials.some((m) => m.opacity < 1))).map((p) => p.id));
+
+  test('the page opens solid, and what surrounds the rest hides it', async ({ page }) => {
     await skipDrawing(page);
-    const ids = (test) => info.parts.filter(test).map((p) => p.id);
-    const [clears, solids, inside] = [ids((p) => p.outer === 'clear'), ids((p) => p.outer === 'solid'), ids((p) => !p.outer)];
     for (const list of [clears, solids, inside]) expect(list.length).toBeGreaterThan(3);
-    const faded = () => page.evaluate(() => window.explorer.model.parts.filter((p) => p.copies.some((c) => c.materials.some((m) => m.opacity < 1))).map((p) => p.id));
     await expect(page.locator('#outer button')).toHaveText(Object.values(info.outer.choices));
     await expect(page.getByRole('group', { name: info.outer.label })).toBeVisible();
 
     expect(await outerNow(page)).toBe(info.outer.choices.solid); // how the page opens
-    expect(await faded()).toEqual([]);
+    expect(await fadedIn(page)).toEqual([]);
     const whole = await reachable(page);
     expect(whole).toEqual(expect.arrayContaining(['block', 'head_driver', 'cover_driver']));
     expect(whole).not.toContain('piston');
+  });
 
+  test('what surrounds the rest can go clear, off and back to solid', async ({ page }, testInfo) => {
+    await skipDrawing(page);
     await setOuter(page, 'clear');
-    expect(await faded()).toEqual(clears);
+    expect(await fadedIn(page)).toEqual(clears);
     const open = await reachable(page);
     expect(open).toEqual(expect.arrayContaining(['piston', 'crank', 'valve_intake', 'cover_driver'])); // straight through to the parts inside
     expect(open.filter((id) => clears.includes(id))).toEqual([]);
@@ -397,7 +401,7 @@ test.describe('the site', () => {
     expect(await visible(page)).toEqual(inside);
     await setOuter(page, 'solid');
     expect(await visible(page)).toEqual(info.parts.map((p) => p.id));
-    expect(await faded()).toEqual([]);
+    expect(await fadedIn(page)).toEqual([]);
   });
 
   test('asking for something inside clears the way, and going back closes it', async ({ page }, testInfo) => {

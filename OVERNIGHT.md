@@ -106,6 +106,7 @@ Update this after every step.
 - [x] Leftover from M3: one triangle list was stored three times. The packer now compares lists as they will be unpacked.
 - [x] M4: exploded view clear, collision rules and tests for the new parts.
 - [x] M4: README.
+- [x] Every test: 218 Python tests pass, 85 viewer tests pass, 5 are skipped because they only apply to one kind of screen.
 
 # Milestone 4 research
 
@@ -150,3 +151,29 @@ Milestone 4:
 - The starter sits 26 degrees below level on the passenger side. The distance from the crank follows from the tooth counts. Its body, the pad on the block and the notch beside it are drawn to fit, and the pad stops short of the last side bolt so that bolt can still come out.
 - "Off" hides the starter and its bolts with the block. The chain, balancer and flywheel stay, because they turn.
 - The timing parts, balancer and flywheel are gold and dark gray so they stand out. Those aren't sourced colors.
+
+# Result
+
+Both milestones are finished on `milestone-3`. Nothing was pushed.
+
+| | |
+|---|---|
+| Collisions | 57,817 pairs of pieces at every degree, none intersect. Nothing touches fully exploded either |
+| Tightest gaps, new parts | Chain to block 0.0441 in, chain links to each other 0.0472, sensor wheel to block 0.0525, sensor wheel to main cap 0.0625, pinion to ring gear 0.120 |
+| Tightest gaps, the rest | Lifter to the next lobe 0.0428, head to piston 0.0430, head to rocker 0.0500, block to head 0.0510, crank to block 0.0525 |
+| Compression ratio | 10.63, from a 65.02 cc chamber. Published: 10.5 |
+| Model file | 1,480,956 bytes of 2,200,000 |
+| Site | 2,212,349 bytes of 3,000,000. Neither limit was raised |
+| Offline file | 2,705,954 bytes |
+| Published values changed | None. The main drilling went from an estimate of 0.8 in to the published 0.965 |
+
+**Changes to tests that already existed.** Counts and part lists grew with the model. The rest:
+
+- A chain link may be smaller than the 0.05 cubic inches every other shape must exceed. The limit for links is 0.03.
+- The front main must now be solid around the crank bolt's hole, not at its center.
+- Tests that tap a part look from further round the side, because the balancer hides the crank from the front.
+- One viewer test ran out of time, so it became two with the same checks.
+
+**Not verified:** a real iPhone, and everything marked estimated.
+
+Pictures are in [reports/screenshots](reports/screenshots).
