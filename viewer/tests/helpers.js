@@ -1,8 +1,9 @@
 import { expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { unpack } from '../../scripts/meshopt.mjs';
 
 // Reads the GLB directly, to compare with what the page actually shows.
-const glb = readFileSync(new URL('../public/models/ls6.glb', import.meta.url));
+const glb = Buffer.from(await unpack(readFileSync(new URL('../public/models/ls6.glb', import.meta.url))));
 const jsonSize = glb.readUInt32LE(12);
 export const doc = JSON.parse(glb.subarray(20, 20 + jsonSize));
 export const info = doc.asset.extras.explorer;

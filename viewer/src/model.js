@@ -4,6 +4,7 @@
 // A file can hold several sets of the same parts, each running a fixed distance behind the last.
 // A part is then one entry in the list with one copy per set. Parts outside every set have one copy.
 import { AnimationMixer, Box3, Color, Group, Vector3 } from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const MIDDLE = new Color('#8a8f98');
@@ -31,7 +32,8 @@ export async function loadModel(folder) {
   const index = await from.index();
   const wanted = new URLSearchParams(location.search).get('model') ?? index.default;
   const entry = index.models.find((m) => m.id === wanted) ?? index.models[0];
-  return new Model(await new GLTFLoader().parseAsync(await from.file(entry.file), ''));
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  return new Model(await loader.parseAsync(await from.file(entry.file), ''));
 }
 
 export class Model {

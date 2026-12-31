@@ -10,6 +10,7 @@ the file is written directly:
 
 Positions are stored as 16-bit steps and normals as 8-bit ones (KHR_mesh_quantization), which takes
 half the space. Each mesh's node carries the scale that turns its steps back into meters.
+scripts/meshopt.mjs then compresses the finished file.
 """
 
 from __future__ import annotations
@@ -60,15 +61,23 @@ def read_accessor(doc: dict, blob: bytes, index: int) -> np.ndarray:
     return np.ascontiguousarray(rows).view(dtype).reshape(a["count"], width)
 
 
-def mesh_shape(shape: b.Shape, deflection: float, angle: float) -> Mesh:
+def mesh_shape(shape: b.Shape, deflection: float, angle: float, free: tuple[float, float] | None = None) -> Mesh:
     """Tessellate a shape modeled in inches. `deflection` is in mm, the result in meters.
 
     Meshed here rather than by the exporter, which treats its limit as a fraction of each
     edge's size instead of a distance. The exporter then reuses this mesh and adds normals.
     Inches become meters on the finished mesh, because Shape.scale() resizes a placed face
     without moving it.
+
+    `free` sets coarser limits for faces that are neither flat nor simply round, such as a port's.
+    They take most of the triangles and never touch another part.
     """
     limit = deflection / MM
+    if free:
+        exact = [f for f in shape.faces() if f.geom_type in (b.GeomType.PLANE, b.GeomType.CYLINDER, b.GeomType.CONE)]
+        BRepMesh_IncrementalMesh(b.Compound(exact).wrapped, limit, False, angle, False)
+        deflection, angle = free
+        limit = deflection / MM
     BRepMesh_IncrementalMesh(shape.wrapped, limit, False, angle, False)
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "part.glb"

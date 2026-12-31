@@ -13,13 +13,13 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
+from . import block, castings
 from .kinematics import VALVES, Mechanism, Pose, turn_z
 from .spec import SpecError
 
 HALF_TURN = np.diag([-1.0, 1.0, -1.0])
 HALF_TURN_Q = (0.0, 1.0, 0.0, 0.0)
 SWINGS_WITH_CRANK = ("rod", "pin")  # lean one way or the other, depending on the crank's direction
-BLOCK = "block"  # stands in for the bores and deck in the intersection check
 
 
 @dataclass(frozen=True)
@@ -38,14 +38,15 @@ class Piece:
     rotation: np.ndarray  # quaternion
     position: np.ndarray
     cylinders: frozenset[int] = frozenset()  # the ones it serves
-    where: str = ""  # tells apart copies that serve no cylinder
+    where: str = ""  # tells apart copies that serve no cylinder, or the same ones
+    kind: str = ""  # what it does, where several shapes do the same job
 
 
 @dataclass(frozen=True)
 class Body:
     """One solid piece in the engine frame, at each crank sample."""
 
-    part: str  # name in the data file, or BLOCK
+    part: str  # name in the data file
     role: str  # what it does for its cylinder: the part's name, or the shape's for a shared part
     shape: str
     cylinders: frozenset[int]
@@ -63,6 +64,12 @@ def shape_of(part: str) -> str:
     """Intake and exhaust parts share a shape, apart from the valves themselves."""
     base = part.partition("_")[0]
     return part if base == "valve" else base
+
+
+def turned_round(q) -> np.ndarray:
+    """A quaternion, followed by the half turn that carries one bank onto the other."""
+    x, y, z, w = q
+    return np.array([z, w, -x, -y], dtype=float)
 
 
 def numbers(text: str) -> list[int]:
@@ -121,18 +128,73 @@ class Engine:
     # --------------------------------------------------------- shared parts
 
     def pieces(self, part: str) -> list[Piece]:
-        """What a shared part is made of, in its own frame."""
-        return {"crank": self._crank, "cam": self._cam}[part]()
+        """What a shared part is made of, in its own frame. Parts named for a side are made per bank."""
+        side = self.m.spec.raw["parts"][part].get("side")
+        if side:
+            return getattr(self, "_" + part.removesuffix(f"_{side}"))(side == "passenger")
+        return getattr(self, "_" + part)()
+
+    def shared_poses(self, crank) -> dict[str, Pose]:
+        """Poses of the shared parts. Those the crank and cam don't turn stay put."""
+        still = Pose(np.zeros((len(crank), 3)), np.repeat(turn_z(0), len(crank), axis=0))
+        return {p: still for p, info in self.m.spec.raw["parts"].items() if info.get("shared")} | self.m.poses(crank)
+
+    def _on_bank(self, far: bool, shape: str, spot=(0, 0, 0), where="") -> Piece:
+        """`spot` is in the bank frame, along the crank from the bank's first bore in that frame."""
+        x, y, z = spot
+        turn, position = turn_z(-self.m.bank)[0], self.m.to_engine([[x, y]], z + self.m.bore_z)[0]
+        if far:  # turned half round, so the shape runs forward from the rearmost bore
+            turn, position = turned_round(turn), HALF_TURN @ position - [0, 0, (self.rows - 1) * self.step]
+        return Piece(shape, turn, position, frozenset(c.number for c in self.cylinders if c.far == far), where)
+
+    def _head(self, far: bool) -> list[Piece]:
+        return [self._on_bank(far, "head")]
+
+    def _gasket(self, far: bool) -> list[Piece]:
+        return [self._on_bank(far, "gasket")]
+
+    def _head_bolts(self, far: bool) -> list[Piece]:
+        return [replace(self._on_bank(far, shape, spot, str(i)), kind="head_bolt") for i, (shape, spot) in enumerate(castings.bolts(self.m), 1)]
+
+    def _block(self) -> list[Piece]:
+        return [Piece("block", turn_z(0)[0], np.zeros(3))]
+
+    def _main_caps(self) -> list[Piece]:
+        return [Piece("main_cap", turn_z(0)[0], np.array([0, 0, z]), where=str(k)) for k, z in enumerate(block.mains(self.m), 1)]
+
+    def _cap_bolts(self) -> list[Piece]:
+        found = [bolt for bolt in block.cap_bolts(self.m) if bolt[0] != "cap_bolt_side"]
+        return [Piece(shape, turn_z(turn)[0], np.array(spot), where=str(i), kind="cap_bolt") for i, (shape, spot, turn) in enumerate(found, 1)]
+
+    def _side_bolts(self, far: bool) -> list[Piece]:
+        found = [bolt for bolt in block.cap_bolts(self.m) if bolt[0] == "cap_bolt_side" and (bolt[1][0] < 0) == far]
+        side = "passenger" if far else "driver"
+        return [Piece(shape, turn_z(turn)[0], np.array(spot), where=f"{side}{i}", kind="side_bolt") for i, (shape, spot, turn) in enumerate(found, 1)]
+
+    def _main_bearings(self) -> list[Piece]:
+        """Two half shells each."""
+        return [
+            Piece("main_bearing", turn_z(turn)[0], np.array([0, 0, z]), where=f"{k}{half}")
+            for k, z in enumerate(block.mains(self.m), 1) for half, turn in (("upper", 0), ("lower", 180))
+        ]
+
+    def _cam_bearings(self) -> list[Piece]:
+        spots = block.mains(self.m)
+        x, y, _ = self.m.to_engine(self.m.cam_center, 0)[0]
+        return [
+            Piece(f"cam_bearing_{min(k, len(spots) - 1 - k) + 1}", turn_z(0)[0], np.array([x, y, z]), where=str(k + 1), kind="cam_bearing")
+            for k, z in enumerate(spots)
+        ]
 
     def _crank(self) -> list[Piece]:
         half = self.step / 2 + self.m.spec["crank.main_journal_width"] / 4
         last = -(self.rows - 1) * self.step
         serves = [frozenset(c.number for c in self.cylinders if c.row == row) for row in range(self.rows)]
         return [
-            Piece("throw", turn_z(self.throws[0] - at)[0], np.array([0, 0, -row * self.step]), serves[row])
+            Piece(f"throw_{row + 1}", turn_z(self.throws[0] - at)[0], np.array([0, 0, -row * self.step]), serves[row], kind="throw")
             for row, at in enumerate(self.throws)
         ] + [
-            Piece("crank_end", turn_z(0)[0], np.array([0, 0, z]), where=where)
+            Piece(f"crank_{where}", turn_z(0)[0], np.array([0, 0, z]), where=where, kind="crank_end")
             for where, z in (("front", half), ("rear", last - half))
         ]
 
@@ -168,25 +230,25 @@ class Engine:
     # --------------------------------------------------------- whole engine
 
     def bodies(self, crank, exploded: bool = False) -> list[Body]:
-        """Every solid piece in the engine. The drawn bores and deck are replaced by one block per bank."""
+        """Every solid piece in the engine."""
         crank = np.atleast_1d(np.asarray(crank, dtype=float))
-        raw, n, out = self.m.spec.raw["parts"], len(crank), []
+        raw, out = self.m.spec.raw["parts"], []
         shift = {p: self.m.explode_shift(p) if exploded else np.zeros(3) for p in raw}
-        shared = self.m.poses(crank)
+        shared = self.shared_poses(crank)
         for part, info in raw.items():
             if not info.get("shared"):
                 continue
             turn, spot = matrices(shared[part].rotation), shared[part].position + shift[part]
             for piece in self.pieces(part):
                 out.append(Body(
-                    part, piece.shape, piece.shape, piece.cylinders,
+                    part, piece.kind or piece.shape, piece.shape, piece.cylinders,
                     turn @ matrices(piece.rotation), spot + turn @ piece.position, where=piece.where,
                 ))
         for c in self.cylinders:
             q, move = self.frame(c)
             turn, poses = matrices(q)[0], self.local_poses(c, crank)
             for part, info in raw.items():
-                if info.get("shared") or info.get("reference"):
+                if info.get("shared"):
                     continue
                 pose = poses[part]
                 out.append(Body(
@@ -194,21 +256,7 @@ class Engine:
                     turn @ matrices(pose.rotation), (pose.position + shift[part]) @ turn.T + move,
                     None if pose.morph is None else pose.morph * self.m.full_lift,
                 ))
-        if not exploded:
-            out += [self._block(far, n) for far in (False, True)]
         return out
-
-    def _block(self, far: bool, n: int) -> Body:
-        """The shape runs rearward from the first bore, so the far bank starts from its last one."""
-        still = self.m.poses(np.zeros(1))["bore"]
-        first = next(c for c in self.cylinders if c.far == far and c.row == (self.rows - 1 if far else 0))
-        q, move = self.frame(first)
-        turn = matrices(q)[0]
-        return Body(
-            BLOCK, BLOCK, BLOCK, frozenset(c.number for c in self.cylinders if c.far == far),
-            np.repeat(turn @ matrices(still.rotation), n, axis=0),
-            np.repeat(still.position @ turn.T + move, n, axis=0),
-        )
 
 
 def rolled(body: Body, degrees: int) -> Body:

@@ -2,6 +2,8 @@
 
 import json
 import struct
+import subprocess
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -30,6 +32,14 @@ def times(a, b):
     return np.concatenate([s * v + t * u + np.cross(u, v), s * t - (u * v).sum(axis=-1, keepdims=True)], axis=-1)
 
 
+def unpacked(path):
+    """The compressed file as a plain GLB, by way of meshoptimizer's own decoder."""
+    with tempfile.TemporaryDirectory() as folder:
+        plain = Path(folder) / "plain.glb"
+        subprocess.run(["node", str(ROOT / "scripts" / "meshopt.mjs"), "unpack", str(path), str(plain)], check=True, cwd=ROOT)
+        return plain.read_bytes()
+
+
 class Model:
     """Parts are named with the cylinder they belong to, "1" unless told otherwise.
 
@@ -37,7 +47,7 @@ class Model:
     """
 
     def __init__(self, path):
-        data = Path(path).read_bytes()
+        data = unpacked(path)
         size = struct.unpack_from("<I", data, 12)[0]
         self.doc = json.loads(data[20 : 20 + size])
         self.blob = data[28 + size :]

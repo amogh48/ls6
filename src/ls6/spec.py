@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA_FILE = ROOT / "data" / "ls6.toml"
 
 CONFIDENCE = ("published", "calculated", "estimated")
-UNITS = ("in", "deg", "ratio", "count", "text")
+UNITS = ("in", "mm", "cc", "deg", "ratio", "count", "text")
 KINDS = ("length", "diameter", "radius", "thickness", "clearance")
 # Kinds of source that cannot support a "published" value on their own.
 WEAK_SOURCES = ("forum", "model")
@@ -158,7 +158,7 @@ def resolve(raw: dict, options: dict[str, str] | None = None, check: bool = True
             raise SpecError(f"{key}: confidence must be one of {CONFIDENCE}")
         if unit not in UNITS or kind not in KINDS:
             raise SpecError(f"{key}: bad unit {unit!r} or kind {kind!r}")
-        if unit == "in" and kind == "length" and not (e.get("from") and e.get("to")):
+        if unit in ("in", "mm") and kind == "length" and not (e.get("from") and e.get("to")):
             raise SpecError(f"{key}: a length must name its `from` and `to` points")
         for src in [*e.get("source", ()), *(s for a in e.get("alternates", ()) for s in a["source"])]:
             if src not in sources:

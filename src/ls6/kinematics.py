@@ -100,11 +100,12 @@ class Mechanism:
     def explode_shift(self, part: str) -> np.ndarray:
         """How far a part moves at full explode, engine frame, as seen from cylinder 1."""
         info = self.spec.raw["parts"][part]
-        if info.get("shared"):
+        if info.get("shared") and not info.get("side"):
             up, outward, forward = info.get("explode", (0, 0, 0))
             return np.array([outward, up, forward], dtype=float)
         along, inboard, forward = info.get("explode", (0, 0, 0))
-        return self.to_engine([[-inboard, along]], forward)[0]
+        shift = self.to_engine([[-inboard, along]], forward)[0]
+        return shift * (-1, 1, -1) if info.get("side") == "passenger" else shift
 
     def lower_ball(self, lobe_lift) -> np.ndarray:
         lift = np.atleast_1d(np.asarray(lobe_lift, dtype=float))
@@ -214,8 +215,7 @@ class Mechanism:
                     np.clip(lift / self.full_lift, 0, 1),
                 ),
             }
-        still = Pose(self.to_engine(np.zeros((n, 2)), self.bore_z), fixed(-self.bank))
-        return out | {"bore": still, "deck": still}
+        return out
 
     def spring_seat(self, valve: str) -> float:
         """Spring seat above the closed valve face, along the stem."""
