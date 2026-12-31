@@ -57,13 +57,18 @@ SOLID = ("crank", "cam", "cover_driver", "cover_passenger")  # drawn in pieces t
 # Named by role. Every other pair is a gap.
 FIXED = {
     ("rod", "pin"), ("piston", "rings"), ("block", "main_bearing"), ("main_cap", "main_bearing"),
-    ("main_bearing", "main_bearing"), ("block", "cam_bearing"),
+    ("main_bearing", "main_bearing"), ("block", "cam_bearing"), ("throw", "reluctor"),
+    ("crank_end", "crank_sprocket"), ("crank_end", "balancer_hub"), ("crank_sprocket", "balancer_hub"), ("cam_core", "cam_sprocket"),
+    ("balancer_hub", "balancer_rubber"), ("balancer_ring", "balancer_rubber"),
+    ("crank_end", "flywheel"), ("flywheel", "ring_gear"), ("starter", "pinion"),
 } | {(f"valve_{v}", f"retainer_{v}") for v in VALVES}
 FITS = {
     ("throw", "rod"), ("pin", "piston"), ("block", "piston"), ("block", "rings"), ("gasket", "piston"),
     ("throw", "main_bearing"), ("crank_end", "main_bearing"), ("cam_core", "cam_bearing"),
+    ("link_inner", "link_outer"), ("cam_core", "cam_sprocket_bolt"), ("throw", "crank_bolt"), ("crank_end", "crank_bolt"),
+    ("crank_end", "flywheel_bolt"), ("block", "starter_bolt"),
     ("gasket", "head_bolt"), ("block", "head_bolt"), ("block", "cap_bolt"), ("main_cap", "side_bolt"),
-} | {pair for v in VALVES for pair in ((f"rocker_{v}", f"trunnion_{v}"), ("block", f"lifter_{v}"))}
+} | {pair for v in VALVES for pair in ((f"rocker_{v}", f"trunnion_{v}"), ("block", f"lifter_{v}"))} | {(f"{k}_sprocket", f"link_{which}") for k in ("crank", "cam") for which in ("inner", "outer")}
 SEATS = {("head", f"valve_{v}") for v in VALVES}
 # (still, moved): which way along the moved part's own Y axis takes it out of contact.
 CONTACTS = {
@@ -81,6 +86,8 @@ CONTACTS = {
 } | {
     ("head", "head_bolt"): 1, ("gasket", "head"): 1, ("block", "gasket"): 1, ("block", "main_cap"): -1,
     ("main_cap", "cap_bolt"): 1, ("block", "side_bolt"): 1,
+    ("cam_sprocket", "cam_sprocket_bolt"): 1, ("balancer_hub", "crank_bolt"): 1, ("flywheel", "flywheel_bolt"): 1,
+    ("starter", "starter_bolt"): 1, ("block", "starter"): -1,
     ("head", "intake"): 1, ("intake", "fuel_rail"): 1, ("fuel_rail", "cover"): 1,
 }
 WAYS = CONTACTS | dict.fromkeys(SEATS, -1)
@@ -103,7 +110,11 @@ def pair_up(one: Body, two: Body, throws) -> tuple[Body, Body, str] | None:
 
 
 def together(one: Body, two: Body) -> bool:
-    """Whether two pieces could be fitted to each other: same cylinder, or same place along the crank."""
+    """Whether two pieces could be fitted to each other: same cylinder, same place along the crank, or links joined by a pin."""
+    if one.pins and two.pins:
+        return bool(one.pins & two.pins)
+    if one.pins or two.pins:
+        return True
     if one.cylinders or two.cylinders:
         return bool(one.cylinders & two.cylinders) or not (one.cylinders and two.cylinders)
     places = {x.where.partition(".")[0] for x in (one, two)} - {""}
@@ -228,8 +239,8 @@ class Checker:
                 if pair is None:
                     continue
                 a, c, kind = pair
-                # Fully apart, the only question is whether any two parts touch.
-                kind = "fit" if self.exploded else kind
+                # Fully apart, the only question is whether any two parts touch. Pieces joined into one part stay joined.
+                kind = "fit" if self.exploded and not (kind == "fixed" and a.part == c.part) else kind
                 p, q = index[a.name], index[c.name]
                 if kind == "gap" and self.apart(p, q).min() >= FAR:
                     self.never.append((a.name, c.name))

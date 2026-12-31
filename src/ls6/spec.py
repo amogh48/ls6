@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA_FILE = ROOT / "data" / "ls6.toml"
 
 CONFIDENCE = ("published", "calculated", "estimated")
-UNITS = ("in", "mm", "cc", "deg", "ratio", "count", "text")
+UNITS = ("in", "mm", "cc", "lb", "deg", "ratio", "count", "text")
 KINDS = ("length", "diameter", "radius", "thickness", "clearance")
 # Kinds of source that cannot support a "published" value on their own.
 WEAK_SOURCES = ("forum", "model")

@@ -13,7 +13,7 @@ from functools import partial
 import build123d as b
 import numpy as np
 
-from . import block, castings, covers
+from . import block, castings, covers, ends, timing
 from .kinematics import VALVES, Mechanism
 from .solids import Arc, ball_y, box, hex_y, prism, rod_y, rod_z, turned
 
@@ -25,8 +25,9 @@ def throw(m: Mechanism, row: int) -> b.Part:
 
     Rod journal toward +Y, z = 0 at its middle, `row` counted from the front. Throws placed end to
     end share their journals. The webs left without a counterweight are the ones beside the middle
-    main. The center drilling comes in from the rear and stops in the first throw, so the front main
-    stays solid.
+    main. The center drilling comes in from the rear and stops in the first throw, so it never
+    reaches the front main. The crank bolt's hole comes in from the front and ends in the first web.
+    The last web is thinner, to make room for the sensor wheel and the step it is pressed onto.
     """
     s = m.spec
     throws = round(s["block.cylinders"]) // 2
@@ -46,8 +47,11 @@ def throw(m: Mechanism, row: int) -> b.Part:
     outline = [Arc((0, r), small, lean, 180 - lean), Arc((0, 0), big, 180 - lean, 360 + lean)]
     spread, weight = s["crank.counterweight_half_angle"], s["crank.counterweight_radius"]
     sector = [(0, 0), Arc((0, 0), weight, -90 - spread, -90 + spread)]
-    web = end - half - cheek
     for side in (-1, 1):
+        web, wheel = end - half - cheek, s["reluctor.width"] * ((row, side) == (throws, -1))
+        if wheel:
+            web -= wheel
+            shape += rod_z(s["reluctor.bore"] / 2, wheel, z=side * (end - wheel / 2))
         z = side * (half + cheek + web / 2)
         shape += prism(outline, web, z)
         if (row, side) not in ((bare[0], -1), (bare[1], 1)):
@@ -55,15 +59,8 @@ def throw(m: Mechanism, row: int) -> b.Part:
         shape += rod_z(s["crank.main_journal"] / 2, main_w / 2, z=side * (end + main_w / 4))
         shape -= b.Pos(journal / 2 + 0.05, r, side * m.bore_z) * b.Rot(0, 90, 0) * b.Cylinder(s["crank.oil_hole"] / 2, journal + 0.1)
     long = 2 * s["block.bore_spacing"]
-    return shape - rod_z(s["crank.main_drilling"] / 2, long, z=-long / 2 if row == 1 else 0)
-
-
-def crank_end(m: Mechanism, which: str) -> b.Part:
-    """The outer half of the first or last main journal. z = 0 at its middle."""
-    s = m.spec
-    half = s["crank.main_journal_width"] / 2
-    journal = rod_z(s["crank.main_journal"] / 2, half)
-    return journal if which == "front" else journal - rod_z(s["crank.main_drilling"] / 2, 2 * half)
+    shape -= rod_z(s["crank.main_drilling"] / 2, long, z=-long / 2 if row == 1 else 0)
+    return shape - ends.crank_bolt_hole(m) if row == 1 else shape
 
 
 def rod(m: Mechanism) -> b.Part:
@@ -170,7 +167,7 @@ def cam_core(m: Mechanism) -> b.Part:
     shape = rod_z(s["cam.core"] / 2, length, z=middle)
     for k in range(rows + 1):
         shape += rod_z(s["cam.journal"] / 2, width, z=step / 2 - k * step)
-    return shape - rod_z(s["cam.drilling"] / 2, 2 * length, z=middle)
+    return shape - rod_z(s["cam.drilling"] / 2, 2 * length, z=middle) - timing.cam_bolt_holes(m)
 
 
 def lifter(m: Mechanism) -> b.Part:
@@ -360,10 +357,10 @@ def spring(m: Mechanism) -> b.Part:
 
 
 MAKERS = {
-    "crank_front": partial(crank_end, which="front"), "crank_rear": partial(crank_end, which="rear"), "rod": rod, "pin": pin, "piston": piston, "rings": rings,
+    "rod": rod, "pin": pin, "piston": piston, "rings": rings,
     "cam_core": cam_core, "lifter": lifter, "pushrod": pushrod, "rocker": rocker, "trunnion": trunnion,
     "retainer": retainer, "spring": spring,
-} | {f"throw_{row}": partial(throw, row=row) for row in range(1, 5)} | block.MAKERS | castings.MAKERS | covers.MAKERS | {f"lobe_{v}": partial(lobe, valve=v) for v in VALVES} | {f"valve_{v}": partial(valve, which=v) for v in VALVES}
+} | {f"throw_{row}": partial(throw, row=row) for row in range(1, 5)} | block.MAKERS | castings.MAKERS | covers.MAKERS | ends.MAKERS | timing.MAKERS | {f"lobe_{v}": partial(lobe, valve=v) for v in VALVES} | {f"valve_{v}": partial(valve, which=v) for v in VALVES}
 
 
 def make(m: Mechanism, shape: str) -> b.Shape:

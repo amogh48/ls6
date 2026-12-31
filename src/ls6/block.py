@@ -13,6 +13,7 @@ import build123d as b
 import numpy as np
 
 from .castings import MM, between, bolts, rows
+from .ends import starter_pad
 from .kinematics import VALVES, Mechanism
 from .solids import box, hex_y, prism, rod_y, rod_z
 
@@ -36,7 +37,7 @@ def faces(m: Mechanism) -> dict[str, float]:
     """Where the block's flat ends are, along the crank."""
     s, spots = m.spec, mains(m)
     half = s["crank.main_journal_width"] / 2
-    rear = spots[-1] - half - s["crank.flange_reach"]
+    rear = spots[-1] - half - s["block.rear_reach"]
     return {
         "timing": spots[0] + half + s["block.end_gap"], "seal": spots[-1] - half - s["block.end_gap"],
         "rear": rear, "front": rear + s["block.length"],
@@ -99,9 +100,9 @@ def block(m: Mechanism) -> b.Part:
     for side in SIDES:
         x = side * (s["block.skirt_half_width"] + rib / 2)
         add.append(box(min(x, 0), max(x, 0), low, low + rail, long, middle))
-    shape = shape + add
+    pad, cuts = starter_pad(m)
+    shape = shape + add + pad
 
-    cuts = []
     # Crankcase: open below, with a bay for each throw between the bulkheads.
     web, bay = s["block.bulkhead"], s["block.bay"]
     for front, rear in zip(spots, spots[1:]):

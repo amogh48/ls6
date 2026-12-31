@@ -284,20 +284,21 @@ class Writer:
         self.doc["scenes"][0]["nodes"].append(len(self.doc["nodes"]) - 1)
         return node
 
-    def _track(self, node: int, path: str, values: np.ndarray, kind: str, start: int) -> None:
+    def _track(self, node: int, path: str, values: np.ndarray, kind: str, start: int, clock: tuple[int, int] | None = None) -> None:
         """Play `values` from sample `start`. Copies that run late read the same bytes further along."""
+        times, samples = clock or (self.times, self.samples)
         array = np.ascontiguousarray(values, dtype="<f4").reshape(len(values), WIDTH[kind])
-        if start + self.samples > len(array):
+        if start + samples > len(array):
             raise ValueError("the motion is too short to start there")
         view = self._shared(("motion", array.tobytes()), lambda: self._view(array))
-        output = self._shared(("window", view, start), lambda: self._add("accessors", {
+        output = self._shared(("window", view, start, samples), lambda: self._add("accessors", {
             "bufferView": view, "byteOffset": start * array.strides[0], "componentType": FLOAT,
-            "count": self.samples, "type": kind,
+            "count": samples, "type": kind,
         }))
         anim = self.doc["animations"][0]
 
         def sampler():
-            anim["samplers"].append({"input": self.times, "interpolation": "LINEAR", "output": output})
+            anim["samplers"].append({"input": times, "interpolation": "LINEAR", "output": output})
             return len(anim["samplers"]) - 1
 
         anim["channels"].append({"sampler": self._shared(("sampler", output), sampler), "target": {"node": node, "path": path}})
@@ -320,6 +321,18 @@ class Writer:
             self._track(node, "rotation", rotation, "VEC4", start)
         if pose.morph is not None:
             self._track(node, "weights", pose.morph, "SCALAR", start)
+
+    def add_chain(self, part: str, pieces, path: Pose, starts: list[int], seconds: np.ndarray) -> None:
+        """Links that all follow one path, each from its own place on it, on a clock of their own."""
+        clock = self.accessor(seconds, "SCALAR", bounds=True), len(seconds)
+        position, rotation = path.position * METERS, _continuous(path.rotation)
+        links = []
+        for (shape, _, _, trim), start in zip(pieces, starts, strict=True):
+            links.append(self._node(rotation[start], path.position[start], shape, f"{part} trim" if trim else part))
+            self._track(links[-1], "translation", position, "VEC3", start, clock)
+            self._track(links[-1], "rotation", rotation, "VEC4", start, clock)
+        node = self._node(children=links, extras={"part": part})
+        self.doc["scenes"][0]["nodes"].append(self._node(children=[node], extras={"offset": part}))
 
     def tobytes(self) -> bytes:
         self.blob += b"\0" * (-len(self.blob) % 4)

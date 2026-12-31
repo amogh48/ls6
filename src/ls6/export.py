@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import parts
+from . import parts, timing
 from .glb import METERS, Writer, mesh_shape
 from .kinematics import Mechanism, Pose
 from .layout import Engine, shape_of
@@ -20,12 +20,14 @@ from .spec import DATA_FILE, ROOT, Spec, load
 MODELS = ROOT / "viewer" / "public" / "models"
 REPORT = ROOT / "reports" / "rocker.md"
 PACKER = ROOT / "scripts" / "meshopt.mjs"
+CHAIN_STEPS = 8  # samples stored for each link the chain moves
 CYCLE_SECONDS = 4.0  # animation length for one full cycle; the viewer maps the crank to it
 
 # Mesh limits by shape: distance in mm, angle in radians. The lobes set their own detail.
 NORMAL = (0.05, 0.30)
 CAST = (0.50, 0.80)
-MESH = {"spring": (0.10, 0.60), "head": CAST, "gasket": CAST, "block": CAST, "intake": CAST, "cover_driver": (0.20, 0.40), "cover_passenger": (0.20, 0.40), "cover_lettering": (0.20, 0.40)}
+MESH = {"spring": (0.10, 0.60), "head": CAST, "gasket": CAST, "block": CAST, "intake": CAST, "cover_driver": (0.20, 0.40), "cover_passenger": (0.20, 0.40), "cover_lettering": (0.20, 0.40),
+        "balancer_ring": (0.20, 0.40), "balancer_hub": (0.10, 0.40), "flywheel": (0.20, 0.40), "starter": (0.10, 0.40)}
 SIZE_LIMIT = 2_200_000  # bytes; with about 700 KB of viewer this keeps the site under 3 MB
 
 
@@ -94,6 +96,19 @@ def describe(engine: Engine, crank: np.ndarray, read: dict[str, set[str]]) -> di
     }
 
 
+def chain_path(engine: Engine) -> tuple[Pose, list[int], np.ndarray]:
+    """One link's way round the loop and as far again as the chain moves in a cycle, where each link starts on it, and when.
+
+    A cycle moves the chain an even number of links, so at the end every link is where another of
+    its own kind began.
+    """
+    drive = engine.drive
+    moves = round(drive.travel(engine.period)[0])
+    along = np.arange((drive.links + moves) * CHAIN_STEPS + 1) / CHAIN_STEPS
+    path = drive.link(drive.first + along, timing.plane(engine.m))
+    return path, [k * CHAIN_STEPS for k in range(drive.links)], np.linspace(0, CYCLE_SECONDS, moves * CHAIN_STEPS + 1)
+
+
 def build_glb(m: Mechanism) -> bytes:
     engine, crank, info = Engine(m), crank_samples(m.spec), m.spec.raw["parts"]
     uses = {part: shapes_of(engine, part) for part in info}
@@ -113,7 +128,11 @@ def build_glb(m: Mechanism) -> bytes:
 
     shared = engine.shared_poses(crank)
     for part in [part for part, p in info.items() if p.get("shared")]:
-        writer.add_part(part, [(p.shape, p.rotation, p.position, p.trim) for p in engine.pieces(part)], shared[part])
+        pieces = [(p.shape, p.rotation, p.position, p.trim) for p in engine.pieces(part)]
+        if info[part].get("turns") == "chain":
+            writer.add_chain(part, pieces, *chain_path(engine))
+        else:
+            writer.add_part(part, pieces, shared[part])
     # Two cycles of cylinder 1's motion, forward and with the crank reversed. Every cylinder plays
     # one cycle of it, starting where the firing order puts it.
     period = engine.period

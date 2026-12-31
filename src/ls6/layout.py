@@ -13,12 +13,13 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from . import block, castings, covers
+from . import block, castings, covers, ends, timing
 from .kinematics import VALVES, Mechanism, Pose, turn_z
 from .spec import SpecError
 
 HALF_TURN = np.diag([-1.0, 1.0, -1.0])
 HALF_TURN_Q = (0.0, 1.0, 0.0, 0.0)
+FORWARD, REARWARD = (np.array([way * np.sqrt(0.5), 0, 0, np.sqrt(0.5)]) for way in (1, -1))  # where a bolt's head points
 SWINGS_WITH_CRANK = ("rod", "pin")  # lean one way or the other, depending on the crank's direction
 
 
@@ -41,6 +42,7 @@ class Piece:
     where: str = ""  # tells apart copies that serve no cylinder, starting with which main bearing it is at
     kind: str = ""  # what it does, where several shapes do the same job
     trim: bool = False  # drawn in the part's second color
+    pins: frozenset[int] = frozenset()  # the chain pins it turns on
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,7 @@ class Body:
     spot: np.ndarray  # (n, 3) inches
     lift: np.ndarray | None = None  # (n,) inches of spring compression
     where: str = ""
+    pins: frozenset[int] = frozenset()
 
     @property
     def name(self) -> str:
@@ -123,6 +126,7 @@ class Engine:
         self.rows = len(near)
         direction = {"clockwise": 1, "counterclockwise": -1}[s["layout.rotation"]]
         self.throws = throw_angles(self.cylinders, m.bank, direction)
+        self.drive = timing.Drive(m)
         if direction != 1:
             raise SpecError("kinematics.py only solves a crank that turns clockwise")
 
@@ -136,9 +140,10 @@ class Engine:
         return getattr(self, "_" + part)()
 
     def shared_poses(self, crank) -> dict[str, Pose]:
-        """Poses of the shared parts. Those the crank and cam don't turn stay put."""
+        """Poses of the shared parts. Those that don't turn with the crank or cam stay put, and so does the chain as a whole."""
+        moving = self.m.poses(crank)
         still = Pose(np.zeros((len(crank), 3)), np.repeat(turn_z(0), len(crank), axis=0))
-        return {p: still for p, info in self.m.spec.raw["parts"].items() if info.get("shared")} | self.m.poses(crank)
+        return {p: moving.get(info.get("turns"), still) for p, info in self.m.spec.raw["parts"].items() if info.get("shared")} | moving
 
     def _on_bank(self, far: bool, shape: str, spot=(0, 0, 0), where="") -> Piece:
         """`spot` is in the bank frame, along the crank from the bank's first bore in that frame."""
@@ -233,6 +238,65 @@ class Engine:
                 out.append(Piece(f"lobe_{v}", turn, np.array([0, 0, z]), frozenset([c.number])))
         return out
 
+    # ----------------------------------------- timing drive and crank ends
+
+    def _bolted(self, shape: str, spots, z: float, head, **more) -> list[Piece]:
+        return [Piece(shape, head, np.array([x, y, z]), where=f"{more['at']}.{i}", kind=more.get("kind", "")) for i, (x, y) in enumerate(spots, 1)]
+
+    def _on_crank(self, *shapes: str, at: int, trim: str = "") -> list[Piece]:
+        """Shapes drawn where they sit on the crank, named for the main bearing nearby. Straight up is in line with the first throw."""
+        return [Piece(shape, turn_z(0)[0], np.zeros(3), where=str(at), trim=shape == trim) for shape in shapes]
+
+    def _on_throw(self, shape: str, row: int, rotation, z: float) -> Piece:
+        return Piece(shape, rotation, np.array([0, 0, z]), frozenset(c.number for c in self.cylinders if c.row == row))
+
+    def _reluctor(self) -> list[Piece]:
+        last = self.rows - 1
+        face = -(last + 1 / 2) * self.step + self.m.spec["crank.main_journal_width"] / 2
+        return [self._on_throw("reluctor", last, turn_z(0)[0], face)]
+
+    def _crank_sprocket(self) -> list[Piece]:
+        return self._on_crank("crank_sprocket", at=1)
+
+    def _cam_sprocket(self) -> list[Piece]:
+        return self._on_crank("cam_sprocket", at=1)
+
+    def _cam_sprocket_bolts(self) -> list[Piece]:
+        return self._bolted("cam_sprocket_bolt", timing.cam_bolt_spots(self.m), timing.cam_bolt_seat(self.m), FORWARD, at=1)
+
+    def _chain(self) -> list[Piece]:
+        """Every link where it is at crank angle 0. Inner and outer ones take turns."""
+        links = self.drive.links
+        pose = self.drive.link(self.drive.first + np.arange(links), timing.plane(self.m))
+        return [
+            Piece(f"link_{'outer' if k % 2 else 'inner'}", pose.rotation[k], pose.position[k], where=str(k + 1), trim=bool(k % 2), pins=frozenset({k, (k + 1) % links}))
+            for k in range(links)
+        ]
+
+    def _balancer(self) -> list[Piece]:
+        return self._on_crank("balancer_hub", "balancer_rubber", "balancer_ring", at=1, trim="balancer_rubber")
+
+    def _crank_bolt(self) -> list[Piece]:
+        return [self._on_throw("crank_bolt", 0, FORWARD, ends.bolt_face(self.m))]
+
+    def _flywheel(self) -> list[Piece]:
+        return self._on_crank("flywheel", "ring_gear", at=self.rows + 1, trim="ring_gear")
+
+    def _flywheel_bolts(self) -> list[Piece]:
+        seat = ends.flange_face(self.m) - self.m.spec["flywheel.thickness"]
+        return self._bolted("flywheel_bolt", ends.flange_spots(self.m), seat, REARWARD, at=self.rows + 1)
+
+    def _starter(self) -> list[Piece]:
+        spot = np.array([*ends.starter_spot(self.m), 0])
+        return [Piece(shape, turn_z(0)[0], spot, where=str(self.rows + 1), trim=shape == "pinion") for shape in ("starter", "pinion")]
+
+    def _starter_bolts(self) -> list[Piece]:
+        spot = np.array([*ends.starter_spot(self.m), 0])
+        return [
+            Piece(shape, turn_z(180)[0], spot + place, where=f"{self.rows + 1}.{i}", kind="starter_bolt")
+            for i, (shape, place, _) in enumerate(ends.starter_bolts(self.m), 1)
+        ]
+
     # ------------------------------------------------------- cylinder parts
 
     def frame(self, c: Cylinder) -> tuple[tuple, np.ndarray]:
@@ -263,7 +327,11 @@ class Engine:
             if not info.get("shared"):
                 continue
             turn, spot = matrices(shared[part].rotation), shared[part].position + shift[part]
-            for piece in self.pieces(part):
+            for k, piece in enumerate(self.pieces(part)):
+                if piece.pins:  # a chain link, on its own way round
+                    pose = self.drive.link(self.drive.first + k + self.drive.travel(crank), piece.position[2])
+                    out.append(Body(part, piece.shape, piece.shape, piece.cylinders, matrices(pose.rotation), pose.position + shift[part], where=piece.where, pins=piece.pins))
+                    continue
                 out.append(Body(
                     part, piece.kind or piece.shape, piece.shape, piece.cylinders,
                     turn @ matrices(piece.rotation), spot + turn @ piece.position, where=piece.where,

@@ -11,8 +11,10 @@ README = Path(__file__).resolve().parents[1] / "README.md"
 START, END = "<!-- estimates:start -->\n", "<!-- estimates:end -->"
 NAMES = {"pin": "Wrist pin", "cam": "Camshaft", "rod": "Connecting rod",
          "crank": "Crankshaft", "head_bolt": "Head bolts", "gasket": "Head gasket", "head": "Cylinder head", "main_cap": "Main bearing caps and bolts",
-         "main_bearing": "Main bearings", "cam_bearing": "Cam bearings", "spring": "Spring, retainer and locks", "rocker": "Rocker, trunnion and bolt"}
-UNITS = {"in": " in", "mm": " mm", "cc": " cc", "deg": "°", "ratio": "", "count": "", "text": ""}
+         "main_bearing": "Main bearings", "cam_bearing": "Cam bearings", "spring": "Spring, retainer and locks", "rocker": "Rocker, trunnion and bolt",
+         "reluctor": "24x crank sensor wheel", "chain": "Timing chain", "sprocket": "Timing sprockets", "balancer": "Harmonic balancer and crank bolt",
+         "flywheel": "Flywheel and ring gear", "starter": "Starter motor"}
+UNITS = {"in": " in", "mm": " mm", "cc": " cc", "lb": " lb", "deg": "°", "ratio": "", "count": "", "text": ""}
 
 
 def table() -> str:
