@@ -39,7 +39,7 @@ function write(doc, chunks) {
 }
 
 export async function pack(bytes) {
-  await MeshoptEncoder.ready;
+  await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
   const { doc, blob } = read(bytes);
   const { accessors, bufferViews: views } = doc;
   const data = views.map((v) => blob.slice(v.byteOffset, v.byteOffset + v.byteLength));
@@ -71,10 +71,16 @@ export async function pack(bytes) {
 
   // Shapes that differ only in size can end up with the same normals and triangles. Keep one copy.
   // This has to come last: a list shared any earlier would be put in order once for each shape.
+  // Lists are compared as they will be unpacked, since the codec may start a triangle at another
+  // of its corners. It works in steps of four bytes, which one-number tracks and whole-number rows
+  // all are.
+  const packed = plan.map(({ mode, stride, count }, i) => MeshoptEncoder.encodeGltfBuffer(data[i], count, stride, mode, VERSION));
   const kept = new Map();
   const home = views.map((_, i) => {
-    const { mode, stride } = plan[i];
-    const key = `${mode} ${stride} ${Buffer.from(data[i]).toString('latin1')}`;
+    const { mode, stride, count } = plan[i];
+    const seen = new Uint8Array(count * stride);
+    MeshoptDecoder.decodeGltfBuffer(seen, count, stride, packed[i], mode);
+    const key = `${mode} ${stride} ${Buffer.from(seen).toString('latin1')}`;
     if (!kept.has(key)) kept.set(key, { i, at: kept.size });
     return kept.get(key).at;
   });
@@ -86,8 +92,7 @@ export async function pack(bytes) {
   const chunks = unique.map((i) => {
     const v = views[i];
     const { mode, stride, count } = plan[i];
-    // The codec works in steps of four bytes, which one-number tracks and whole-number rows all are.
-    const chunk = MeshoptEncoder.encodeGltfBuffer(data[i], count, stride, mode, VERSION);
+    const chunk = packed[i];
     v.extensions = { [NAME]: { buffer: 0, byteOffset: at, byteLength: chunk.length, byteStride: stride, count, mode } };
     Object.assign(v, { buffer: 1, byteOffset: plain });
     at += padded(chunk.length);

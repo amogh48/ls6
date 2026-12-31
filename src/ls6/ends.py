@@ -89,11 +89,11 @@ def _snout(m: Mechanism, shape: b.Part, half: float) -> b.Part:
 
 
 def _flange(m: Mechanism, shape: b.Part, half: float) -> b.Part:
-    """The flange stands clear of the block's rear web on a neck as wide as the journal."""
+    """The flange stands clear of the block's rear web on a neck just narrower than the journal."""
     s = m.spec
     start, end = -half / 2, flange_face(m) - rear_journal(m) - half / 2
     tip = end - s["crank.pilot_boss_length"]
-    shape += rod_z(s["crank.main_journal"] / 2, start - end, z=(start + end) / 2)
+    shape += rod_z(s["crank.neck"] / 2, start - end, z=(start + end) / 2)
     shape += rod_z(s["crank.flange"] / MM / 2, s["crank.flange_width"], z=end + s["crank.flange_width"] / 2)
     shape += rod_z(s["crank.pilot_boss"] / 2, end - tip, z=(end + tip) / 2)
     cuts = [rod_z(s["crank.main_drilling"] / 2, LONG), rod_z(s["crank.pilot_bore"] / MM / 2, 2 * s["crank.pilot_depth"], z=tip)]

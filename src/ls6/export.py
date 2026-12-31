@@ -26,7 +26,7 @@ CYCLE_SECONDS = 4.0  # animation length for one full cycle; the viewer maps the 
 # Mesh limits by shape: distance in mm, angle in radians. The lobes set their own detail.
 NORMAL = (0.05, 0.30)
 CAST = (0.50, 0.80)
-MESH = {"spring": (0.10, 0.60), "head": CAST, "gasket": CAST, "block": CAST, "intake": CAST, "cover_driver": (0.20, 0.40), "cover_passenger": (0.20, 0.40), "cover_lettering": (0.20, 0.40),
+MESH = {"spring": (0.10, 0.60), "link_inner": (0.10, 0.60), "link_outer": (0.10, 0.60), "head": CAST, "gasket": CAST, "block": CAST, "intake": CAST, "cover_driver": (0.20, 0.40), "cover_passenger": (0.20, 0.40), "cover_lettering": (0.20, 0.40),
         "balancer_ring": (0.20, 0.40), "balancer_hub": (0.10, 0.40), "flywheel": (0.20, 0.40), "starter": (0.10, 0.40)}
 SIZE_LIMIT = 2_200_000  # bytes; with about 700 KB of viewer this keeps the site under 3 MB
 

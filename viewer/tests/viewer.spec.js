@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  copies, eye, filePosition, fingers, info, lookInside, nameOf, offscreen, open, outerNow, pickSet, pointOn, positions, reachable, selected, setIds,
+  copies, eye, filePosition, fingers, info, lookInside, movingInside, nameOf, offscreen, open, outerNow, pickSet, piecePosition, pointOn, positions, reachable, selected, setIds,
   setOuter, setSlider, skipDrawing, tap, visible, visibleCopies, watch,
 } from './helpers.js';
 import * as rig from './two-parts.js';
@@ -43,6 +43,20 @@ test.describe('the site', () => {
     for (const at of [0, 90, 245, 360, 480, 719, 720]) {
       await setSlider(page, '#cycle', at);
       await matchesFile(page, at);
+    }
+  });
+
+  test('pieces that move within a part follow the file too', async ({ page }) => {
+    await skipDrawing(page);
+    expect(movingInside).not.toEqual([]);
+    for (const at of [0, 1, 45, 200, 360, 719, 720]) {
+      await setSlider(page, '#cycle', at);
+      for (const [id, nodes] of movingInside) {
+        const shown = await page.evaluate((id) => window.explorer.model.part(id).copies[0].node.children.map((c) => c.position.toArray()), id);
+        expect(shown.length).toBe(nodes.length);
+        nodes.forEach((node, n) => piecePosition(node, at).forEach((v, k) =>
+          expect(Math.abs(shown[n][k] - v), `${id} ${n} at ${at}`).toBeLessThan(3e-6)));
+      }
     }
   });
 
@@ -209,6 +223,22 @@ test.describe('the site', () => {
     await tap(page, await pointOn(page, 'piston'), isPhone(testInfo));
     await tap(page, await pointOn(page, null), isPhone(testInfo));
     expect(await selected(page)).toBeNull();
+  });
+
+  test('every part has a card that fits the panel', async ({ page }, testInfo) => {
+    await skipDrawing(page);
+    await openParts(page, testInfo);
+    for (const p of info.parts) {
+      await page.locator('#side button.name').evaluateAll((all, i) => all[i].click(), info.parts.indexOf(p));
+      const card = page.locator('#side-detail');
+      await expect(card.getByRole('heading', { name: p.label })).toBeAttached();
+      await card.locator('details').evaluateAll((all) => all.forEach((d) => { d.open = true; }));
+      const bad = await card.locator('.dims .top').evaluateAll((rows) => rows
+        .filter((r) => r.scrollWidth > r.clientWidth || r.firstElementChild.clientWidth < 90 && r.firstElementChild.scrollHeight > 50)
+        .map((r) => r.textContent));
+      expect(bad, p.id).toEqual([]);
+      await card.getByRole('button', { name: '‹ Parts' }).evaluate((b) => b.click());
+    }
   });
 
   test('a tap lights one copy and points the readouts at its set', async ({ page }, testInfo) => {

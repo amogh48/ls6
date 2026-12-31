@@ -100,9 +100,12 @@ Update this after every step.
 - [x] M3 step 5: covers, intake and fuel rails.
 - [x] M3 step 6: Solid / See-through / Off control, phone layout, offline file.
 - [x] M3 step 7: README.
-- [ ] M4: planned and researched above and below. No code yet. Work stopped here at the usage limit.
-
-Still to do before milestone 4: record 1.901 (Motor, between rocker pedestals) and 1.913 (racingcars, between valve guides) as alternates on `valve.spacing`. That changes the data file, so rebuild and recheck after it.
+- [x] M4: planned and researched above and below.
+- [x] 1.901 (Motor, between rocker pedestals) and 1.913 (racingcars, between valve guides) recorded as alternates on `valve.spacing`.
+- [x] M4: crank snout and flange, 24x wheel, timing set with 60 moving links, balancer, flywheel, starter and its mount on the block.
+- [x] Leftover from M3: one triangle list was stored three times. The packer now compares lists as they will be unpacked.
+- [x] M4: exploded view clear, collision rules and tests for the new parts.
+- [x] M4: README.
 
 # Milestone 4 research
 
@@ -127,9 +130,23 @@ The LS6 specification sheet (`ls6_sheet` in the data) backs up several forum fig
 - Head gasket: 0.051 in thick, 3.920 bore (Chevrolet catalog, seen through search), not the 0.054 that would land closer to 10.5:1.
 - Removing the two counterweights beside the center main makes no more room for the block's center web: the crank arms still sweep 3.13 in, against 3.05 for the counterweights.
 - The two short head bolts per head go in holes 9 and 10 (Summit). That those are the outboard ones at each end is my reading.
-- The crank flange is taken as the narrow one, 0.857 in past the rear main (forum), flush with the block's rear face.
+- The crank flange is 98 mm across and 0.857 in wide, and its rear face stands 0.281 in behind the block. This replaces the first version, which had it flush with the block. The 4.527 in the plan calls the seal diameter turned out to be the seal's outside.
 - Cover ribs and "5.7L" raised 0.12 instead of 0.07, so they show.
 - The page subtitle is now "5.7 liter V8, working model".
 - The opening view looks down from higher than before, so the cover lettering can be read. The viewer now frames parts by their real outline, not by a box around them, so they appear larger.
 - Tests that tap a piston first turn the outer parts off and look from the side, because the solid covers hide the pistons. A new check taps the crank through the see-through block.
 - Estimates changed for the covers and seats: head ledge 0.75 to 0.70, valve gap in the chamber 0.124 to 0.168.
+
+Milestone 4:
+
+- **The front main isn't fully solid.** The 24.5 mm drilling stays out of it, as you asked. But the listed crank bolt is 105 mm long, so its hole has to pass through the front main and end inside the first web.
+- The block's rear face didn't move. It is now its own chosen number instead of being tied to the flange.
+- The 24x wheel slides on over the flange and sits against the last crank web, which is thinner to make room. Its outside diameter, 6.76 in, comes from proportions in a photo. The order of its teeth is from the VEMS wiki; where the order starts is a guess.
+- The chain's pitch, 0.3772 in, is whatever makes 60 links close exactly. Rollers are the 0.250 in that aftermarket sets list. No slack, damper or tensioner.
+- The key on the snout holds only the crank sprocket, because the stock balancer has no keyway. The balancer maker's table and the crank bolt fix where everything on the snout sits.
+- The journal behind the rear main ends in a small step, so its published width can still be measured.
+- Flywheel thickness, 0.666 in, was chosen so iron plus a steel ring gear weighs 24.4 lb.
+- Ring gear teeth have straight sides. They needed 0.05 in of backlash to roll past the pinion without touching; 0.02 was my first guess and it failed.
+- The starter sits 26 degrees below level on the passenger side. The distance from the crank follows from the tooth counts. Its body, the pad on the block and the notch beside it are drawn to fit, and the pad stops short of the last side bolt so that bolt can still come out.
+- "Off" hides the starter and its bolts with the block. The chain, balancer and flywheel stay, because they turn.
+- The timing parts, balancer and flywheel are gold and dark gray so they stand out. Those aren't sourced colors.

@@ -24,7 +24,10 @@ def changed(**values):
 
 SHARES = 6
 SOME = np.arange(0, 720, 30)
-PIECES = 6 + 17 + 1 + 5 + 20 + 10 + 10 + 5 + 2 * 17 + 7 + 8 * 18  # crank, cam, block and its fittings, heads, intake and covers, cylinders
+# Crank, cam, block and its fittings, heads, intake and covers, cylinders.
+PIECES = 6 + 17 + 1 + 5 + 20 + 10 + 10 + 5 + 2 * 17 + 7 + 8 * 18
+# Chain, sprockets and bolts, sensor wheel, balancer and bolt, flywheel and bolts, starter and bolts.
+PIECES += 60 + 2 + 3 + 1 + 3 + 1 + 2 + 6 + 2 + 2
 PAIRS = PIECES * (PIECES - 1) // 2 - 6 * 5 // 2 - 17 * 16 // 2 - 2  # the crank, the cam and each cover are single parts
 
 
@@ -54,7 +57,7 @@ def test_every_pair_is_covered_once(checker, mech):
     every = {frozenset((p, q)) for i, p in enumerate(names) for q in names[i + 1 :]}
     every -= {p for p in every if p <= set(whole) and len({whole[n] for n in p}) == 1}  # pieces of one solid part
     covered = [p for p, _, _ in pairs_of(checker)]
-    assert len(covered) == len(set(covered)) == len(every) == PAIRS == 33258
+    assert len(covered) == len(set(covered)) == len(every) == PAIRS == 57817
     assert set(covered) == every
 
 
@@ -62,12 +65,15 @@ def test_every_joint_is_treated_as_one(checker):
     """A contact or running fit in any cylinder must not slip through as an ordinary gap, or the reverse."""
     kinds = [kind for _, kind, _ in pairs_of(checker)]
     # Head bolts, gaskets on both faces, main caps, their bolts from below and from the sides, intake, rails, covers.
-    assert kinds.count("contact") == 8 * 14 + 30 + 4 + 5 + 20 + 10 + 2 + 2 + 2
+    # Bolt heads on the cam sprocket, balancer, flywheel and starter, and the starter against the block.
+    assert kinds.count("contact") == 8 * 14 + 30 + 4 + 5 + 20 + 10 + 2 + 2 + 2 + (3 + 1 + 6 + 2 + 1)
     assert kinds.count("seat") == 16
     # Each main bearing's halves in the block and cap and against each other, and the cam bearings.
-    assert kinds.count("fixed") == 8 * 4 + 10 + 10 + 5 + 5
+    # What is pressed or clamped together: three on the snout, the balancer's rubber, both sprockets, sensor wheel, flywheel, pinion.
+    assert kinds.count("fixed") == 8 * 4 + 10 + 10 + 5 + 5 + (3 + 2 + 1 + 1 + 2 + 1)
     # Two rods side by side on each journal, the crank and cam in their bearings, bolts through holes.
-    assert kinds.count("fit") == 8 * 9 + 4 + (4 * 10 + 4) + 5 + 30 + 30 + 20 + 10
+    # Each link on the next, every link on both sprockets, and bolts in the cam, crank flange, snout, first web and block.
+    assert kinds.count("fit") == 8 * 9 + 4 + (4 * 10 + 4) + 5 + 30 + 30 + 20 + 10 + (60 + 120) + (3 + 6 + 1 + 1 + 2)
 
 
 @pytest.mark.long
@@ -155,12 +161,15 @@ def test_main_bearing_parts_only_join_at_their_own_bearing(mech):
     kinds = {frozenset((g, k)): x for g, k, x in (tuple(p) + (kind,) for p, kind, _ in pairs_of(collide.Checker(mech, [
         ("main_cap.1", "cap_bolt.1.1"), ("main_cap.2", "cap_bolt.1.1"), ("main_bearing.1.upper", "main_bearing.1.lower"),
         ("main_bearing.1.upper", "main_bearing.2.lower"), ("crank_end.1", "main_bearing.1.upper"),
+        ("crank_end.1", "crank_bolt.1.2.1"), ("crank_end.5", "crank_bolt.1.2.1"),
     ])))}
     assert kinds[frozenset(("main_cap.1", "cap_bolt.1.1"))] == "contact"
     assert kinds[frozenset(("main_cap.2", "cap_bolt.1.1"))] in ("gap", "never")
     assert kinds[frozenset(("main_bearing.1.upper", "main_bearing.1.lower"))] == "fixed"
     assert kinds[frozenset(("main_bearing.1.upper", "main_bearing.2.lower"))] in ("gap", "never")
     assert kinds[frozenset(("crank_end.1", "main_bearing.1.upper"))] == "fit"
+    assert kinds[frozenset(("crank_end.1", "crank_bolt.1.2.1"))] == "fit"
+    assert kinds[frozenset(("crank_end.5", "crank_bolt.1.2.1"))] in ("gap", "never")
 
 
 def test_pieces_with_the_same_name_are_refused(mech):

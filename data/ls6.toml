@@ -330,6 +330,7 @@ flange = { label = "Crank flange", value = 98, unit = "mm", kind = "diameter", c
 flange_bolts = { label = "Flywheel bolts", value = 6, unit = "count", confidence = "published", source = ["modern_driveline"] }
 flange_bolt_size = { label = "Flywheel bolt size", value = 11, unit = "mm", kind = "diameter", confidence = "estimated", source = ["racingcars"], note = "M11 x 1.5." }
 flange_bolt_circle = { label = "Flywheel bolt circle", value = 3.110, kind = "diameter", confidence = "estimated", source = ["racingcars"], note = "Drawn evenly spaced." }
+neck = { label = "Crank between rear journal and flange", value = 2.5, kind = "diameter", confidence = "estimated", source = ["model"], note = "Just under the journal, which is ground and ends in a step." }
 pilot_boss = { label = "Crank boss that centers the flywheel", value = 2.06, kind = "diameter", confidence = "estimated", source = ["ls1tech_flange"], note = "From one post about a 2.0625 opening." }
 pilot_boss_length = { label = "Crank boss past the flange", value = 0.3125, from = "rear face of the flange", to = "end of the boss", confidence = "estimated", source = ["ls1tech_flange"], note = "The same owner measured 19/32 from the block." }
 pilot_bore = { label = "Pilot bearing bore", value = 43.3, unit = "mm", kind = "diameter", confidence = "estimated", source = ["ls1tech_flange"], note = "The outside of pilot bearing 12557583." }
@@ -754,7 +755,7 @@ group = "Rotating assembly"
 shared = true
 color = "#8b929c"
 explode = [-6.5, 0.0, 0.0]
-dims = ["layout.firing_order", "layout.rotation", "layout.driver_side", "layout.passenger_side", "crank.stroke", "crank.main_journal", "crank.rod_journal", "crank.rod_journal_width", "crank.counterweights", "crank.counterweight_radius", "crank.main_journal_width", "crank.counterweight_half_angle", "crank.main_drilling", "crank.snout", "crank.snout_length", "crank.flange", "crank.flange_width", "crank.flange_past_block", "crank.flange_bolts", "crank.flange_bolt_circle"]
+dims = ["layout.firing_order", "layout.rotation", "layout.driver_side", "layout.passenger_side", "crank.stroke", "crank.main_journal", "crank.rod_journal", "crank.rod_journal_width", "crank.counterweights", "crank.counterweight_radius", "crank.main_journal_width", "crank.counterweight_half_angle", "crank.main_drilling", "crank.snout", "crank.snout_length", "balancer.nose_gap", "crank.flange", "crank.flange_width", "crank.flange_past_block", "crank.flange_bolts", "crank.flange_bolt_circle"]
 
 [parts.rod]
 label = "Connecting rod"

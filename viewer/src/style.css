@@ -143,9 +143,10 @@ dd { font-variant-numeric: tabular-nums; }
 i.dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
 .dims { font-size: 0.82rem; color: var(--muted); }
 .dims li { padding: 9px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.dims .top { display: flex; justify-content: space-between; gap: 12px; }
+.dims .top { display: flex; flex-wrap: wrap; gap: 2px 12px; } /* a long value gets a line of its own */
+.dims .top > :first-child { flex: 1 1 7em; }
 .dims .top > :first-child, .dims b { font-size: 0.93rem; color: var(--text); }
-.dims .top > :last-child { flex: none; }
+.dims .top > :last-child { max-width: 100%; }
 .dims b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .dims .why { display: flex; gap: 10px; }
 .dims .level { flex: none; color: var(--text); }

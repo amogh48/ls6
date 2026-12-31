@@ -247,8 +247,8 @@ class Engine:
         """Shapes drawn where they sit on the crank, named for the main bearing nearby. Straight up is in line with the first throw."""
         return [Piece(shape, turn_z(0)[0], np.zeros(3), where=str(at), trim=shape == trim) for shape in shapes]
 
-    def _on_throw(self, shape: str, row: int, rotation, z: float) -> Piece:
-        return Piece(shape, rotation, np.array([0, 0, z]), frozenset(c.number for c in self.cylinders if c.row == row))
+    def _on_throw(self, shape: str, row: int, rotation, z: float, at: str = "") -> Piece:
+        return Piece(shape, rotation, np.array([0, 0, z]), frozenset(c.number for c in self.cylinders if c.row == row), at)
 
     def _reluctor(self) -> list[Piece]:
         last = self.rows - 1
@@ -277,7 +277,8 @@ class Engine:
         return self._on_crank("balancer_hub", "balancer_rubber", "balancer_ring", at=1, trim="balancer_rubber")
 
     def _crank_bolt(self) -> list[Piece]:
-        return [self._on_throw("crank_bolt", 0, FORWARD, ends.bolt_face(self.m))]
+        """It runs through the snout into the first throw, so it belongs to both."""
+        return [self._on_throw("crank_bolt", 0, FORWARD, ends.bolt_face(self.m), at="1")]
 
     def _flywheel(self) -> list[Piece]:
         return self._on_crank("flywheel", "ring_gear", at=self.rows + 1, trim="ring_gear")

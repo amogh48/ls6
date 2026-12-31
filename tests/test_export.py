@@ -23,6 +23,8 @@ def test_every_part_has_motion_label_and_dimensions(model):
     assert drawn == set(model.nodes)
     assert {p["id"] for p in model.info["parts"] if p["shared"]} == {
         "crank", "cam", "cam_bearings", "block", "main_caps", "cap_bolts", "upper_bearings", "lower_bearings", "intake",
+        "reluctor", "crank_sprocket", "cam_sprocket", "cam_sprocket_bolts", "chain", "balancer", "crank_bolt", "flywheel", "flywheel_bolts",
+        "starter", "starter_bolts",
         *(f"{p}_{side}" for p in ("side_bolts", "head", "gasket", "head_bolts", "fuel_rail", "cover") for side in ("driver", "passenger")),
     }
     for p in model.info["parts"]:
@@ -52,7 +54,11 @@ def test_exploded_offsets_stack_outside_the_motion(model):
         assert (frame is None) == (cylinder is None)
         assert frame is None or nodes[frame]["name"] == f"Cylinder {cylinder}"
     driven = {c["target"]["node"] for c in model.doc["animations"][0]["channels"]}
-    assert driven <= set(model.nodes.values())
+    # The chain itself stays put. Its links, one level down, are what move.
+    chain = model.nodes["chain", None]
+    links = {i for i, parent in model.parent.items() if parent == chain}
+    assert len(links) == 60 and links <= driven and chain not in driven
+    assert driven - links <= set(model.nodes.values())
 
 
 def test_copies_share_their_shape_and_motion(model):

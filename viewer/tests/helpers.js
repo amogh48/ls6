@@ -43,6 +43,21 @@ export function filePosition(part, set, at, explode = 0) {
   return turn(frame.rotation ?? [0, 0, 0, 1], place).map((v, k) => v + (frame.translation?.[k] ?? 0));
 }
 
+/** Parts whose own pieces move, each with its pieces in order. */
+const driven = new Map(doc.animations[0].channels.filter((c) => c.target.path === 'translation').map((c) => [c.target.node, doc.animations[0].samplers[c.sampler]]));
+export const movingInside = doc.nodes.filter((n) => n.extras?.part && n.children?.some((i) => driven.has(i))).map((n) => [n.extras.part, n.children]);
+/** Where the file puts such a piece within its part. Its motion can have a clock of its own. */
+export function piecePosition(node, at) {
+  const { input, output } = driven.get(node);
+  const last = doc.accessors[input].count - 1;
+  const time = (at / info.cycle.period) * row(input, last, 1)[0];
+  let i = 0;
+  while (i < last - 1 && row(input, i + 1, 1)[0] <= time) i += 1;
+  const [from, to] = [row(input, i, 1)[0], row(input, i + 1, 1)[0]];
+  const [a, b] = [row(output, i, 3), row(output, i + 1, 3)];
+  return a.map((v, k) => v + ((time - from) / (to - from)) * (b[k] - v));
+}
+
 /** Collects console errors, page errors and requests that leave the site. */
 export function watch(page, allowed) {
   const problems = [];
@@ -123,7 +138,7 @@ export async function lookInside(page, how = 'off') {
   await page.evaluate(() => {
     const { camera, controls } = window.explorer;
     const away = camera.position.distanceTo(controls.target);
-    camera.position.set(0.75, 0.25, 1).setLength(away).add(controls.target);
+    camera.position.set(1, 0.25, 0.4).setLength(away).add(controls.target);
   });
   await page.getByRole('button', { name: 'Fit view' }).click();
 }

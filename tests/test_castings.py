@@ -123,7 +123,7 @@ def test_crank_has_six_counterweights(mech):
 
 
 def test_main_drilling_runs_from_the_rear_and_stops_before_the_front_main(mech):
-    """24.5 mm through every main except the first."""
+    """24.5 mm through every main except the first, where the crank bolt's own hole comes in from the front."""
     engine = layout.Engine(mech)
     pieces = [(p, parts.make(mech, p.shape)) for p in engine.pieces("crank")]
 
@@ -131,8 +131,11 @@ def test_main_drilling_runs_from_the_rear_and_stops_before_the_front_main(mech):
         spot = np.array([radius, 0, z])
         return any(s.is_inside(b.Vector(*(layout.matrices(p.rotation)[0].T @ (spot - p.position)))) for p, s in pieces)
 
+    bolt = 16 / 25.4 / 2
     for k, z in enumerate(block.mains(mech)):
         for off in (-0.3, 0.3):
-            assert solid_at(0.01, z + off) == (k == 0), k
+            assert solid_at(bolt + 0.02, z + off) == (k == 0), k
+            assert not solid_at(bolt - 0.01, z + off)
             assert solid_at(24.5 / 25.4 / 2 + 0.01, z + off)
             assert solid_at(24.5 / 25.4 / 2 - 0.01, z + off) == (k == 0)
+    assert any(solid_at(0.01, z) for z in np.linspace(0.5, 1.7, 61))  # and it ends inside the first web

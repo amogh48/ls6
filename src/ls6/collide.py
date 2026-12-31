@@ -115,8 +115,8 @@ def together(one: Body, two: Body) -> bool:
         return bool(one.pins & two.pins)
     if one.pins or two.pins:
         return True
-    if one.cylinders or two.cylinders:
-        return bool(one.cylinders & two.cylinders) or not (one.cylinders and two.cylinders)
+    if one.cylinders and two.cylinders:
+        return bool(one.cylinders & two.cylinders)
     places = {x.where.partition(".")[0] for x in (one, two)} - {""}
     return len(places) < 2
 

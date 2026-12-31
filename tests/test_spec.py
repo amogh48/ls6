@@ -93,9 +93,9 @@ def calculated_chain(confidence):
     raw = copy.deepcopy(RAW)
     raw["dims"]["block"]["bore"]["confidence"] = confidence
     entry = {"label": "Test", "unit": "in", "kind": "thickness", "confidence": "calculated", "source": ["model"]}
-    raw["dims"]["chain"] = {"a": entry | {"expr": "2 * block.bore"}, "b": entry | {"expr": "chain.a + 1"}}
+    raw["dims"]["trial"] = {"a": entry | {"expr": "2 * block.bore"}, "b": entry | {"expr": "trial.a + 1"}}
     dims = S.resolve(raw).dims
-    return dims["chain.a"].confidence, dims["chain.b"].confidence
+    return dims["trial.a"].confidence, dims["trial.b"].confidence
 
 
 def test_a_value_calculated_from_an_estimate_is_an_estimate():
