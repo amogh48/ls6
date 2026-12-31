@@ -54,7 +54,7 @@ async function start() {
   for (const channel of channels) {
     const value = el('dd');
     const key = channel.chart && el('i', { class: 'key', style: `background:${channel.color}` });
-    $('readouts').append(el('div', {}, el('dt', {}, key, channel.label), value));
+    $('readouts').append(el('div', { class: channel.roomy ? 'roomy' : null }, el('dt', {}, key, channel.label), value));
     updates.push(() => (value.textContent = reading(channel, model.read(channel))));
   }
 
@@ -148,7 +148,7 @@ async function start() {
     labels = new Labels($('labels'), stage, model);
     const dress = () => {
       labels.show(lesson.running ? lesson.look.labels : undefined);
-      charts.only(lesson.running ? lesson.chart : null);
+      charts.only(...(lesson.running ? [lesson.chart, lesson.look.lines] : [null]));
     };
     lesson = new Lesson({ model, stage, playback }, {
       arrange: (on) => document.documentElement.classList.toggle('lesson', on),
@@ -175,6 +175,8 @@ async function start() {
     const { backName } = side;
     side.backName = () => (lesson.running ? '‹ Back to lesson' : backName());
     side.addPage((page) => (page === 'learn' ? learn.open() : lesson.pause()));
+    side.follow = (link) => learn.visit(link);
+    side.busy = () => lesson.running;
     $('resume').addEventListener('click', () => {
       side.show('learn');
       learn.open();

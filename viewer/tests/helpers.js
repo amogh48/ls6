@@ -142,7 +142,9 @@ export const offscreen = (page, { clear = false } = {}) =>
     const out = (mesh) => {
       const at = mesh.geometry.attributes.position;
       for (let i = 0; i < at.count; i += 7) {
-        point.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).project(camera);
+        point.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld);
+        if (mesh.material.clippingPlanes?.some((plane) => plane.distanceToPoint(point) < 0)) continue; // cut away
+        point.project(camera);
         if (Math.abs(point.x) > 1 || point.y > top || point.y < low || under(point)) return true;
       }
       return false;

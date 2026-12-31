@@ -24,6 +24,7 @@ export class Stage {
     this.renderer = new WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.toneMapping = NeutralToneMapping;
+    this.renderer.localClippingEnabled = true; // for a part shown as a slice
     this.scene = new Scene();
     this.scene.background = new Color('#0b0d11');
     this.scene.environmentIntensity = 0.6;

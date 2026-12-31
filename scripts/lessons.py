@@ -1,10 +1,11 @@
-"""Checks the lessons in data/lessons against the exported model, then packs them for the viewer.
+"""Checks the lessons in data/lessons and the notes in data/notes.toml against the exported model,
+then packs them for the viewer.
 
 uv run scripts/lessons.py
 
 A lesson can only name parts, cylinders and readouts the model has. Numbers from the model are
 filled in here, never typed, and everything a step lists under `facts` has to be true.
-Run it after changing a lesson, and after `ls6-build`.
+Run it after changing a lesson or a note, and after `ls6-build`.
 """
 
 import json
@@ -16,15 +17,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LESSONS = ROOT / "data" / "lessons"
 MODELS = ROOT / "viewer" / "public" / "models"
+NOTES = ROOT / "data" / "notes.toml"
 OUT = MODELS / "ls6.lessons.json"
+INDEX = MODELS / "index.json"  # says which parts have a note, so the viewer needn't fetch them to know
 SIZE_LIMIT = 120_000  # bytes; the viewer fetches them only when someone opens the lessons
 WORDS = 60  # in one step's text, so a step fits beside the engine without scrolling
+LINE = 32  # words in one line of a note
 OPEN = 0.01  # inches of lift. Less than this looks shut.
 
 LESSON = {"id", "order", "title", "about", "phase", "views", "column", "groups", "step"}
 STEP = {
     "id", "title", "text", "at", "sets", "parts", "lit", "outer", "view", "beside", "apart", "labels", "marks", "compare", "chart",
     "ask", "turn", "flip", "next", "pairs", "names", "deeper", "source", "facts", "column", "layers", "places",
+    "lines", "slice",
 }
 NEEDED = {"id", "title", "text", "at", "sets", "parts", "view"}
 ASK = {"hint", "hidden", "settles", "found", "choices", "after"}
@@ -32,6 +37,7 @@ AFTER = {"lit", "compare", "labels", "view", "column", "parts"}
 TURN = {"by", "seconds", "say", "then", "auto", "times", "again"}  # `times` over, with a `then` for each and `again` on the button
 LAYER = {"say", "then", "sets", "parts", "lit", "outer", "view", "labels"}  # each press of its button changes this much of the scene
 PLACES = {"say", "seconds", "items", "then"}  # crank angles to find, by hand or with the button
+SLICE = {"part", "along", "around", "wide"}  # how much of a part to show: as wide as a dimension, centered on another part
 COLUMN = {"part", "along", "reads", "wide", "travel", "ratio", "label", "say", "note"}  # a block of gas to draw over a piston
 NEXT = {"say", "seconds", "hidden", "then"}
 PAIRS = {"rows", "then"}
@@ -104,6 +110,14 @@ class Checker:
                 # The angle where the readout first shows something, or first shows nothing again.
                 before, now = (round(self.value(fact[kind], cylinder, a % self.period), self.channels[fact[kind]]["decimals"]) > 0 for a in (at - 1, at))
                 return (before, now) == ((False, True) if kind == "opens" else (True, False))
+            case "peak":
+                values = self.channels[fact["peak"]]["values"]
+                return self.value(fact["peak"], cylinder, at) == max(values)
+            case "ratio":
+                # What one readout is to another, to as many digits as the published figure has.
+                over, under = (self.value(channel, cylinder, at) for channel in fact["ratio"])
+                figure = f"{self.dim(fact['is'])['value']:g}"
+                return f"{over / under:.{len(figure.partition('.')[2])}f}" == figure
             case "gone":
                 # How much of its way down a channel has gone, in percent.
                 values = self.channels[fact["gone"]]["values"]
@@ -142,7 +156,7 @@ class Checker:
 
     def size_text(self, key: str) -> str:
         d = self.dim(key)
-        return f"{d['value']:g}" + {"in": " in", "ratio": ""}[d["unit"]]
+        return f"{d['value']:g}" + {"in": " in", "ratio": "", "deg": "°", "cu in": " cubic inches"}[d["unit"]]
 
     def names(self, listed: list, groups: dict) -> list:
         """Part ids, with each group's name swapped for what is in it. Two groups are always there."""
@@ -203,8 +217,11 @@ class Checker:
         shown = set(self.names(given["parts"], groups))
         named = {given["names"]} if "names" in given else set()
         drawn = {m["part"] for m in given.get("marks", [])}
-        used = set(out.get("lit", [])) | set(out["view"]["frame"]) | set(out.get("beside", {}).get("frame", [])) | named | drawn
+        used = set(out.get("lit", [])) | set(out.get("beside", {}).get("frame", [])) | named | drawn
         self.need(used <= shown, "uses a part it does not show")
+        # A view can leave room for the parts that a layer brings in.
+        ever = shown.union(*(self.names(layer["parts"], groups) for layer in given.get("layers", []) if "parts" in layer))
+        self.need(set(out["view"]["frame"]) <= ever, "looks at a part it does not show")
         out |= {k: self.words(given[k]) for k in ("title", "text", "deeper") if k in given}
         self.need(len(out["text"].split()) <= WORDS, f"{len(out['text'].split())} words, over {WORDS}")
         if "ask" in given:
@@ -253,6 +270,14 @@ class Checker:
         self.need("beside" in given or "apart" not in given, "starts side by side but has no `beside` view")
         self.need("beside" not in given or len(sets) > 1, "nothing to show side by side")
         self.need(given.get("chart") in {None, "lines", "strips"}, f"no chart {given.get('chart')!r}")
+        drawable = {c["id"] for c in self.channels.values() if c.get("chart")}
+        self.need("lines" not in given or (given.get("chart") == "lines" and set() < set(given["lines"]) <= drawable), "`lines` picks from the lines of the lift chart")
+        self.need(not {"turn", "layers"} <= set(given), "a step has a turn or layers, not both")
+        if "slice" in given:
+            cut = given["slice"]
+            self.need(set(cut) == SLICE and {cut["part"], cut["around"]} <= shown, f"a slice needs {sorted(SLICE)}, of parts it shows")
+            self.need(cut["wide"] in self.info["dims"], f"no dimension {cut['wide']!r}")
+            out["slice"] = cut | {"wide": self.info["dims"][cut["wide"]]["value"], "unit": INCH}
         for mark in given.get("marks", []):
             self.need(set(mark) == MARK, f"a mark needs {sorted(MARK)}")
             self.need(0 <= mark["from"] < mark["to"] <= 1 and 0 < mark["wide"] < 0.5, "a mark is measured in shares of its part")
@@ -280,18 +305,72 @@ class Checker:
         self.need(len({s["id"] for s in steps}) == len(steps), "two steps share an id")
         return {k: given[k] for k in ("id", "title", "about", "phase", "views") if k in given} | column | {"steps": steps}
 
+    def note(self, given: dict, headings: dict, sources: dict, lessons: dict) -> dict:
+        """What a part does and how it fits in. Every line says where it comes from."""
+        self.where = f"note on {'/'.join(given.get('parts', []))}"
+        self.only(given, {"parts", "lesson", *headings})
+        self.need(bool(given.get("parts")) and set(given["parts"]) <= self.parts, "names a part the model doesn't have")
+        lines, cited = [], []
+        for key, heading in headings.items():
+            if key not in given:
+                continue
+            text, *where = given[key]
+            self.need(bool(where), f"`{key}` doesn't say where it comes from")
+            self.need(set(where) <= {"model", *sources}, f"no source {sorted(set(where) - {'model', *sources})}")
+            self.need(len(text.split()) <= LINE, f"`{key}` is {len(text.split())} words, over {LINE}")
+            lines.append([heading, self.words(text)])
+            cited += [w for w in where if w != "model"]
+        self.need(bool(lines), "says nothing")
+        for source in (sources[c] for c in cited):
+            self.need(source.get("url", "").startswith("https://"), f"a source needs an https address: {source}")
+        out = {"parts": given["parts"], "lines": lines, "sources": [{k: sources[c][k] for k in ("title", "url")} for c in dict.fromkeys(cited)]}
+        if "lesson" in given:
+            link = given["lesson"]
+            self.need(set(link) == {"id", "step", "say"} and link["step"] in lessons.get(link["id"], {}), f"no such step: {link}")
+            shown = lessons[link["id"]][link["step"]]
+            self.need(shown is None or bool(set(given["parts"]) & shown), "links to a step that never shows the part")
+            out["lesson"] = link
+        return out
 
-def pack(info: dict, folder: Path = LESSONS) -> str:
-    """Every lesson, in order, as the text of the file the viewer reads."""
+    def notes(self, given: dict, lessons: list) -> list:
+        steps = {x["id"]: {s["id"]: self.ever(s) for s in x["steps"]} for x in lessons}
+        out = [self.note(n, given["headings"], self.info["sources"] | given["sources"], steps) for n in given["note"]]
+        parts = [part for n in out for part in n["parts"]]
+        self.where = "notes"
+        self.need(len(set(parts)) == len(parts), "a part has two notes")
+        return out
+
+    @staticmethod
+    def ever(step: dict) -> set | None:
+        """The parts a packed step shows at any point, or None for all of them."""
+        scenes = [step, *step.get("layers", []), step.get("ask", {}).get("after", {"parts": []})]
+        return None if any("parts" not in s for s in scenes) else {part for s in scenes for part in s["parts"]}
+
+
+def pack(info: dict, folder: Path = LESSONS, notes: Path = NOTES) -> str:
+    """Every lesson, in order, and every note, as the text of the file the viewer reads."""
     given = sorted(((tomllib.loads(p.read_text(encoding="utf-8")), p.stem) for p in folder.glob("*.toml")), key=lambda g: g[0]["order"])
     checker = Checker(info)
     # The viewer compares the hash, so a page left open never mixes a lesson with another model.
-    text = json.dumps({"sourceHash": info["sourceHash"], "lessons": [checker.lesson(*g) for g in given]}, ensure_ascii=False, separators=(",", ":")) + "\n"
+    lessons = [checker.lesson(*g) for g in given]
+    out = {"sourceHash": info["sourceHash"], "lessons": lessons, "notes": checker.notes(tomllib.loads(notes.read_text(encoding="utf-8")), lessons)}
+    text = json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n"
     if len(text.encode()) > SIZE_LIMIT:
         raise ValueError(f"lessons are {len(text.encode()):,} bytes, over the {SIZE_LIMIT:,} limit")
     return text
 
 
+def listed(index: str, packed: str) -> str:
+    """The index of models, with the parts that have a note filled in."""
+    out = json.loads(index)
+    for model in out["models"]:
+        if model.get("lessons") == OUT.name:
+            model["notes"] = [part for note in json.loads(packed)["notes"] for part in note["parts"]]
+    return json.dumps(out, indent=2) + "\n"
+
+
 if __name__ == "__main__":
-    OUT.write_text(pack(explorer_info()), encoding="utf-8", newline="\n")
+    packed = pack(explorer_info())
+    OUT.write_text(packed, encoding="utf-8", newline="\n")
+    INDEX.write_text(listed(INDEX.read_text(encoding="utf-8"), packed), encoding="utf-8", newline="\n")
     print(f"viewer/public/models/{OUT.name}  {OUT.stat().st_size:,} bytes")

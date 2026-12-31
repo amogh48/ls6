@@ -5,6 +5,7 @@ export class Learn {
   #lessons = null;
   #shown = null; // the step the card was built for
   #latest = null; // the lesson it was part of
+  #visiting = false; // whether it was opened from a part's card
 
   constructor({ model, lesson, side, page, table, restore }) {
     Object.assign(this, { model, lesson, side, page, table, restore });
@@ -37,10 +38,24 @@ export class Learn {
     this.update();
   }
 
+  /** From a part's card into one step of a lesson. Ending it leads back to the card. */
+  async visit({ id, step }) {
+    this.#lessons ??= (await this.model.loadLessons()).lessons;
+    const wanted = this.#lessons.find((l) => l.id === id);
+    this.#visiting = true;
+    this.side.show('learn');
+    this.lesson.begin(wanted, wanted.steps.findIndex((s) => s.id === step));
+  }
+
   /** Match the page to the lesson. Rebuilds only when the step is a new one. */
   update() {
     const { lesson, page } = this;
     if (!this.#lessons) return;
+    if (!lesson.now && this.#visiting) {
+      this.#visiting = false;
+      this.side.show('list');
+      this.side.focusCard();
+    }
     if (!lesson.running) {
       const inside = page.contains(document.activeElement);
       this.#shown = null;
@@ -209,8 +224,10 @@ export class Learn {
     const { model, lesson, table } = this;
     const { sets, compare = [] } = lesson.look;
     this.cells = [];
+    const find = (id) => model.info.channels.find((c) => c.id === id);
+    const named = compare.every((id) => find(id)?.shared) ? [] : sets; // no name over what belongs to no set
     const rows = compare.map((id) => {
-      const channel = model.info.channels.find((c) => c.id === id);
+      const channel = find(id);
       const cells = (channel?.shared ? [null] : sets).map((set) => {
         const cell = el('td', { colspan: set ? null : sets.length }); // a shared value is nobody's in particular
         this.cells.push(() => (cell.textContent = channel ? reading(channel, model.read(channel, model.position, set)) : model.phase(set)));
@@ -220,7 +237,7 @@ export class Learn {
       return el('tr', {}, el('th', { scope: 'row' }, key, channel ? channel.label : lesson.now.phase), cells);
     });
     table.replaceChildren(...[
-      rows.length && el('table', {}, el('thead', {}, el('tr', {}, el('td'), sets.map((set) => el('th', { scope: 'col' }, model.setName(set))))), el('tbody', {}, rows)),
+      rows.length && el('table', {}, el('thead', {}, el('tr', {}, el('td'), named.map((set) => el('th', { scope: 'col' }, model.setName(set))))), el('tbody', {}, rows)),
       lesson.withheld && el('p', { class: 'muted' }, lesson.step.ask.hidden),
       lesson.step.next && !lesson.complete && el('p', { class: 'muted' }, lesson.step.next.hidden),
     ].filter(Boolean));

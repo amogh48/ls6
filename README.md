@@ -6,7 +6,9 @@ The page opens on the complete engine. **Solid**, **See-through** and **Off** de
 
 Two charts follow the crank. One shows valve lift for the cylinder you picked. The other shows which stroke each of the eight is on, in firing order.
 
-The **Learn** tab holds short lessons that use the model itself. The first shows why a four-stroke engine needs two turns of the crank. The second asks which of two cylinders fires next, and ends with the firing order of all eight. Lessons need a window at least 900 pixels wide, so phones only see their titles for now. [More about lessons](#lessons).
+The **Learn** tab holds short lessons that use the model itself. The first shows why a four-stroke engine needs two turns of the crank. The second asks which of two cylinders fires next, and ends with the firing order of all eight. The third starts at one moving valve and follows the push back, part by part, to the camshaft and the crank. Lessons need a window at least 900 pixels wide, so phones only see their titles for now. [More about lessons](#lessons).
+
+The cards of 12 main components also have a **How it works** row: what the part does, what drives it, what it drives, and what would go wrong without it. Most have a button that opens the lesson step where you can see it working.
 
 It's a static page, built for desktop Chrome and iPhone Safari.
 
@@ -49,7 +51,7 @@ Every dimension is in [data/ls6.toml](data/ls6.toml). Edit it, then run these in
 | `uv run ls6-build` | Builds the shapes and motion into `viewer/public/models/ls6.glb`, and writes [reports/rocker.md](reports/rocker.md) |
 | `uv run ls6-check` | Checks every pair of parts at every degree, and writes [reports/clearance.md](reports/clearance.md) |
 | `uv run scripts/estimates.py` | Updates the list of estimates in this file |
-| `uv run scripts/lessons.py` | Checks the lessons against the new model and packs them |
+| `uv run scripts/lessons.py` | Checks the lessons and notes against the new model and packs them. Always run it after `ls6-build` |
 | `npm run build` | Rebuilds the site and the offline file |
 
 Two settings at the top of the data file switch between sources that disagree:
@@ -71,6 +73,10 @@ Each lesson is one file in [data/lessons](data/lessons). To add or change one:
 
 Two rules keep lessons honest. A decimal number can't be typed into the words. Write `{intake_lift 1@360}` and the script fills in cylinder 1's intake lift at 360° from the model, or `{crank.stroke}` for a published dimension. It refuses an estimated one. Everything a step claims about the engine also goes under `facts`, and the script checks each one. A claim the model can't show needs a `source`, which appears under **Go deeper**.
 
+### Notes on parts
+
+The **How it works** rows come from one file, [data/notes.toml](data/notes.toml). Every line names its sources, or says `model` when the model itself shows it. The same script checks and packs them, and refuses a line without a source, an estimated dimension, or a button to a step that never shows the part. A part without a note keeps its card as it was.
+
 ## Test it
 
 ```
@@ -80,7 +86,7 @@ npm run build
 npm test
 ```
 
-The second line downloads the test browsers and is only needed once. `npm test` checks the built site, so build first. On an 8-core PC, `uv run ls6-check` takes about nine minutes, `uv run pytest` about fifteen and `npm test` about three. On a smaller machine, use `uv run pytest -n 2`.
+The second line downloads the test browsers and is only needed once. `npm test` checks the built site, so build first. On an 8-core PC, `uv run ls6-check` takes about nine minutes, `uv run pytest` about fifteen and `npm test` about four. On a smaller machine, use `uv run pytest -n 2`.
 
 | What is tested | How |
 |---|---|
@@ -108,9 +114,11 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | The checks themselves | A mistimed cam, one mistimed cylinder, a tight bearing, loose and tight ball sockets and a misplaced valve must all be caught |
 | Covers | The lettering must read the right way round on both sides, with the fuel line slot on the driver cover and the oil hole on the passenger one |
 | Packing | Every triangle and shading direction in the compressed file must match the shape it was made from |
-| Lessons | The right answer, the swap after one turn, the crank and cam marks, the firing order, the four pairs and the numbers in the words are measured from the exported parts. Which valves are open in each stroke, the angles where they open and shut, and the size of the gas illustration are too. 59 kinds of mistake in a lesson must be refused |
+| Lessons | The right answer, the swap after one turn, the crank and cam marks, the firing order, the four pairs and the numbers in the words are measured from the exported parts. Which valves are open in each stroke, the angles where they open and shut, and the size of the gas illustration are too. So are the camshaft lesson's lifter rise and valve lift, at every degree, and the one lobe in its slice. 87 kinds of mistake in a lesson or a note must be refused |
 | Lessons in the page | Every step's scene and values, what stays hidden before you answer, pausing, resizing, links, the keyboard, and reduced motion. Ending from any step must put back the view, camera and controls exactly |
 | Side by side | Each half must show only its own cylinder, from the same angle and lit the same way. A click must pick the cylinder in that half |
+| A slice of a part | From four directions, whatever is drawn must be what a click there finds, and the cut faces must have the right area |
+| Notes on parts | All 12 open on their cards with their sources, on a computer and on both phone sizes. Nothing is fetched until the first one opens. Each button must open its step, and ending the lesson must bring back the card and the exact view |
 | Next to fire | Eight presses must give the published order, 90° apart, however fast they come |
 | Data rules | Every number has a source and a confidence level, and calculated values are recomputed |
 | Stale files | The model, the lessons, both reports and this file's estimates must match the current data and code |
@@ -135,7 +143,7 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | [src/ls6/export.py](src/ls6/export.py), [glb.py](src/ls6/glb.py) | Writes the GLB |
 | [scripts/meshopt.mjs](scripts/meshopt.mjs) | Compresses the GLB, and undoes it for the tests |
 | [src/ls6/collide.py](src/ls6/collide.py) | The collision check |
-| [data/lessons](data/lessons), [scripts/lessons.py](scripts/lessons.py) | The lessons, and the script that checks and packs them |
+| [data/lessons](data/lessons), [data/notes.toml](data/notes.toml), [scripts/lessons.py](scripts/lessons.py) | The lessons, the notes on parts, and the script that checks and packs both |
 | [viewer/](viewer/) | The Three.js page and its tests |
 | [lesson.js](viewer/src/lesson.js), [learn.js](viewer/src/learn.js), [labels.js](viewer/src/labels.js) | In `viewer/src`: runs a lesson, draws its card, and names parts in the view |
 | [scripts/offline.mjs](scripts/offline.mjs) | Packs the site into one file |
@@ -212,9 +220,15 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **Chalk marks are drawn by the viewer, not modeled.** They follow the surface of the part they are on and disappear when the step ends, so they never count as part of the engine.
 
+**A note can open a lesson in the middle, but a link can't.** Someone reading about the pushrod has just been told what it does, so there's no answer left to give away. A shared link always starts at the first step.
+
+**The slice of the camshaft is cut in the viewer, not modeled.** Seen from the front, the first bearing journal hides the lobe behind it. So one step shows only the piece as wide as that lobe. The flat faces where the cut goes through metal are worked out from the shape itself.
+
+**The lifter rise readout is left out on phones.** It would have added a third row and taken 38 pixels from the engine. The lesson that uses it needs a wide window anyway.
+
 **The GLB is in git and the built site isn't.** The page can then be built without the CAD tools. Each committed version adds about 1.9 MB to the history for good, so commit it at milestones.
 
-**The site must stay under 3 MB, uncompressed.** The model is 1.9 MB of its 2.2 MB limit, and the whole site is 2.6 MB. Lessons have their own limit of 120,000 bytes, and load only when someone opens the Learn tab.
+**The site must stay under 3 MB, uncompressed.** The model is 1.9 MB of its 2.2 MB limit, and the whole site is 2.7 MB. Lessons have their own limit of 120,000 bytes, shared with the notes, and load only when someone opens the Learn tab or a **How it works** row.
 
 ## Known limits
 

@@ -27,10 +27,11 @@ export function buildCharts(host, model, onScrub) {
   return {
     move: () => charts.forEach((c) => c.move()),
     refocus: () => charts.forEach((c) => c.refocus()),
-    /** Keep just the chart of one kind in a crowded panel, or null for the usual ones. */
-    only: (name) => {
+    /** Keep just the chart of one kind in a crowded panel, or null for the usual ones. `ids` keeps just some of its lines. */
+    only: (name, ids = null) => {
       host.classList.toggle('one', Boolean(name));
       charts.forEach((c) => c.node.classList.toggle('wanted', c.name === name));
+      lines.forEach((c) => c.keep(ids));
     },
   };
 }
@@ -122,11 +123,19 @@ class Chart {
 class Lines extends Chart {
   constructor(model, onScrub, channels, unit) {
     super(model, onScrub, 'lines', channels[0].chart, { top: 20, bottom: 18 });
-    Object.assign(this, { channels, unit });
+    Object.assign(this, { channels, unit, every: channels });
     const all = channels.flatMap((c) => c.values);
     this.step = niceStep(Math.max(...all) - Math.min(0, ...all) || 1);
     this.low = Math.floor(Math.min(0, ...all) / this.step + 1e-9) * this.step;
     this.high = Math.ceil(Math.max(...all) / this.step - 1e-9) * this.step;
+  }
+
+  /** Draw only some of the channels, on the same scale as ever, or null for all of them. */
+  keep(ids) {
+    const channels = this.every.filter((c) => !ids || ids.includes(c.id));
+    if (String(channels.map((c) => c.id)) === String(this.channels.map((c) => c.id))) return;
+    this.channels = channels;
+    this.layout();
   }
 
   describe() {

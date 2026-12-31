@@ -113,6 +113,14 @@ test.describe('the site', () => {
     }
   });
 
+  test('phones keep the readouts to two rows', async ({ page }, testInfo) => {
+    const rows = await page.locator('#readouts > div').evaluateAll((all) => all.map((e) => ({ name: e.querySelector('dt').innerText || e.querySelector('dt').textContent, top: Math.round(e.getBoundingClientRect().top), shown: e.checkVisibility() })));
+    const roomy = info.channels.filter((c) => c.roomy).map((c) => c.label);
+    expect(roomy).not.toEqual([]);
+    expect(rows.filter((r) => !r.shown).map((r) => r.name)).toEqual(isPhone(testInfo) ? roomy : []);
+    expect(new Set(rows.filter((r) => r.shown).map((r) => r.top)).size).toBe(2);
+  });
+
   test('the buttons show one set with the parts that serve them all', async ({ page }) => {
     await skipDrawing(page);
     const everything = copies.map(([id, set]) => nameOf(id, set)).sort();

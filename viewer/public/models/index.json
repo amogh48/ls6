@@ -4,7 +4,30 @@
     {
       "id": "ls6",
       "file": "ls6.glb",
-      "lessons": "ls6.lessons.json"
+      "lessons": "ls6.lessons.json",
+      "notes": [
+        "crank",
+        "rod",
+        "piston",
+        "cam",
+        "chain",
+        "crank_sprocket",
+        "cam_sprocket",
+        "lifter_intake",
+        "lifter_exhaust",
+        "pushrod_intake",
+        "pushrod_exhaust",
+        "rocker_intake",
+        "rocker_exhaust",
+        "valve_intake",
+        "valve_exhaust",
+        "spring_intake",
+        "spring_exhaust",
+        "flywheel",
+        "oil_pump",
+        "pump_inner",
+        "pump_ring"
+      ]
     }
   ]
 }

@@ -53,9 +53,12 @@ export const lesson = {
       places: { say: 'Go there', seconds: 0.4, then: 'All of them.', items: [{ at: [50], say: 'Far end', then: 'As far as it goes.' }] },
       ask: { hidden: 'Hidden for now.', found: 'There it is.', choices: [{ say: 'Plate', reply: 'No.', parts: ['base'] }, { say: 'Block', reply: 'Yes.', parts: ['slider'], right: true }], after: { column: true } },
     },
+    { sets: ['east'], parts: ['base', 'slider'], view: both.view, id: 'thin', title: 'Thin', text: 'A slice of the plate.', at: 20, slice: { part: 'base', along: [1, 0, 0], around: 'base', wide: 0.4, unit: 1 } },
     { ...both, id: 'pair', title: 'The pair', text: 'Half a cycle apart.', at: 0, names: 'slider', pairs: { rows: ['One', 'Two'], then: 'Together.' } },
   ],
 };
+
+export const note = { parts: ['base'], lines: [['Purpose', 'Holds <b>still</b>.']], sources: [], lesson: { id: 'lanes', step: 'thin', say: 'See it thin' } };
 
 export function glb({ sets = false } = {}) {
   const chunks = [];

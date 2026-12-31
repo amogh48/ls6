@@ -106,13 +106,14 @@ export class Lesson {
 
   // ------------------------------------------------------- moving through it
 
-  begin(lesson) {
+  begin(lesson, index = 0) {
     const { model, stage, playback } = this;
     this.saved ??= { model: model.capture(), stage: stage.capture(), playback: playback.capture() };
     this.now = lesson;
     this.paused = false;
     this.bare = false; // true leaves the illustration out
-    this.go(0);
+    this.index = index;
+    this.go(index);
   }
 
   go(index) {
@@ -123,14 +124,15 @@ export class Lesson {
     if (this.step.turn?.auto && ahead && !STILL.matches) this.run(PAUSE);
   }
 
-  /** Build the step's scene from nothing, whatever was on screen before. */
-  show() {
+  /** Build the step's scene from nothing, whatever was on screen before. `moving` leaves the position and any motion alone. */
+  show({ moving = false } = {}) {
     const { model, stage, playback, look } = this;
-    this.turned = 0;
+    const { position } = model;
+    if (!moving) this.turned = 0;
     stage.dissolve(() => {
       this.arrange(true);
-      playback.stop();
-      model.restore(this.#picture(look));
+      if (!moving) playback.stop();
+      model.restore({ ...this.#picture(look), ...(moving && { position }) });
       this.last = model.position; // being put here is not turning here
       this.redrawn();
       stage.resize();
@@ -139,13 +141,13 @@ export class Lesson {
     this.changed();
   }
 
-  #picture({ sets, parts, lit = null, marks = null, outer = 'solid', column = false }) {
+  #picture({ sets, parts, lit = null, marks = null, outer = 'solid', column = false, slice = null }) {
     const { model, out } = this;
     const shown = new Set(parts ?? model.parts.map((p) => p.id));
     return {
       shownSets: sets.length < model.sets.length ? sets : null, focus: (out ?? sets)[0],
       hidden: new Set(model.parts.map((p) => p.id).filter((id) => !shown.has(id))), only: null, selected: null,
-      byConfidence: false, style: outer, opened: false, lit, litSets: out, marks, column: column && !this.bare ? { ...this.now.column, set: sets[0] } : null, quiet: this.withheld, position: this.at, exploded: 0,
+      byConfidence: false, style: outer, opened: false, lit, litSets: out, marks, column: column && !this.bare ? { ...this.now.column, set: sets[0] } : null, slice: slice && { ...slice, set: sets[0] }, quiet: this.withheld, position: this.at, exploded: 0,
     };
   }
 
@@ -203,7 +205,7 @@ export class Lesson {
     const release = () => {
       playback.stop();
       this.arrange(false);
-      model.lit = model.litSets = model.marks = model.column = null;
+      model.lit = model.litSets = model.marks = model.column = model.slice = null;
       model.quiet = false;
       model.setPosition(model.position); // glows may show again
       model.refresh();
@@ -277,10 +279,10 @@ export class Lesson {
     this.changed();
   }
 
-  /** Take the next layer off the scene. */
+  /** Take the next layer off the scene. The model carries on with whatever it was doing. */
   peel() {
     this.layer += 1;
-    this.show();
+    this.show({ moving: true });
   }
 
   /** Draw the illustration, or leave it out. */
@@ -404,7 +406,7 @@ export class Lesson {
     if (!this.running || playback.playing) return false;
     const { hidden, only, style } = this.#picture(this.look);
     const rests = [step.at, ...(step.flip ?? []), ...this.legs];
-    const placed = playback.turn || step.next || step.pairs || step.places || rests.includes(model.position); // those three run anywhere
+    const placed = playback.turn || step.next || step.pairs || step.places || step.layers || rests.includes(model.position); // those four run anywhere
     return stage.astray || model.only !== only || model.style !== style || !placed
       || hidden.size !== model.hidden.size || [...hidden].some((id) => !model.hidden.has(id));
   }
