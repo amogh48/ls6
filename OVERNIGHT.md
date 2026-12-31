@@ -174,6 +174,6 @@ Both milestones are finished on `milestone-3`. Nothing was pushed.
 - Tests that tap a part look from further round the side, because the balancer hides the crank from the front.
 - One viewer test ran out of time, so it became two with the same checks.
 
-**Not verified:** a real iPhone, and everything marked estimated.
+**Not verified:** everything marked estimated. A real iPhone was tried the next morning, December 31, 2026, and it ran smoothly.
 
 Pictures are in [reports/screenshots](reports/screenshots).
