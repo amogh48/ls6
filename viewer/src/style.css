@@ -241,13 +241,12 @@ button:disabled, select:disabled { opacity: 0.4; cursor: default; }
 
 /* Phones and small tablets: the parts panel becomes a sheet over the controls. */
 @media (max-width: 899px) {
-  body { grid-template: 'stage' minmax(0, 1fr) 'panel' auto / minmax(0, 1fr); }
+  body { grid-template: var(--arranged, 'stage' minmax(0, 1fr) 'panel' auto / minmax(0, 1fr)); }
   #panel {
     grid-template: 'controls' 'charts' 'readouts' 'note' / minmax(0, 1fr); gap: 4px;
     padding: 8px calc(14px + var(--right)) calc(8px + var(--bottom)) calc(14px + var(--left));
   }
   #open-parts { display: block; }
-  #resume { display: none; } /* lessons need the wide layout */
   /* Over the view, not in the panel, so the 3D view keeps its height. */
   #sets { position: absolute; bottom: 100%; left: calc(14px + var(--left)); right: calc(14px + var(--right)); padding-bottom: 8px; pointer-events: none; }
   #set-buttons { pointer-events: auto; }
@@ -257,7 +256,6 @@ button:disabled, select:disabled { opacity: 0.4; cursor: default; }
   .lines { flex: none; height: 100px; }
   #readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 10px; }
   #readouts .roomy { display: none; }
-  .note .follow { display: none; } /* lessons need the wide layout */
   dt { font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #side {
     position: fixed; z-index: 1; inset: auto 0 0; height: min(58dvh, 560px); border-left: 0; border-top: 1px solid var(--line);
@@ -275,7 +273,7 @@ button:disabled, select:disabled { opacity: 0.4; cursor: default; }
 }
 /* Phone on its side: view on the left, controls on the right. */
 @media (max-width: 899px) and (orientation: landscape) and (max-height: 520px) {
-  body { grid-template: 'stage panel' minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, 46%); }
+  body { grid-template: var(--arranged, 'stage panel' minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, 46%)); }
   dt { white-space: normal; }
   #sets { position: static; padding: 0; }
   #handle { visibility: hidden; height: 8px; }
@@ -293,3 +291,47 @@ button:disabled, select:disabled { opacity: 0.4; cursor: default; }
 }
 @media (max-width: 599px), (max-height: 520px) { #subtitle { display: none; } }
 @media (prefers-reduced-motion: reduce) { #side { transition: none; } }
+
+/* A lesson on a phone: the picture, then the slider and what it changes, then the card, with its buttons always in reach. */
+@media (max-width: 899px) {
+  .lesson { --arranged: 'stage' minmax(0, 1fr) 'panel' auto 'side' 37dvh / minmax(0, 1fr); }
+  .lesson header, .lesson #controls .row:last-child, .lesson .tabs { display: none; }
+  .lesson #panel { grid-template: 'controls' auto 'data' 88px / minmax(0, 1fr); height: auto; padding-top: 4px; padding-bottom: 6px; }
+  .lesson #restore { top: calc(8px + var(--top)); right: calc(108px + var(--right)); padding: 0 10px; font-size: 0.82rem; } /* between the tabs and End lesson */
+  .lesson #side {
+    position: static; height: auto; padding-bottom: 0; border-radius: 0; box-shadow: none;
+    display: flex; flex-direction: column; transform: none; visibility: visible; transition: none; scroll-padding-bottom: calc(64px + var(--bottom));
+  }
+  .lesson #handle, .lesson #side-home :is(#side-title, #show-all), .lesson .close, .lesson .lesson-top span { display: none; }
+  .lesson #side-home { position: fixed; top: calc(8px + var(--top)); left: calc(14px + var(--left)); }
+  .lesson .lesson-top { position: fixed; top: calc(8px + var(--top)); right: calc(14px + var(--right)); min-height: 40px; }
+  .lesson .lesson-top button, .lesson #side-tabs button:not([aria-pressed='true']) { background: #202733e6; }
+  .lesson .lesson-top button { min-height: 44px; }
+  #side-learn .steps { position: sticky; bottom: 0; margin-top: auto; padding: 8px 0 calc(8px + var(--bottom)); background: var(--panel); }
+  .lesson #side-learn { flex: 1 0 auto; display: flex; flex-direction: column; padding: 0; }
+  .lesson #side-learn > :nth-last-child(2) { margin-bottom: 10px; }
+  .lesson #side-learn h2 { margin: 10px 0 4px; }
+  /* Short answers share a line. */
+  .choices, .choices.two { display: flex; flex-wrap: wrap; }
+  .choices button { flex: 1 1 auto; }
+  .choices button, #side-learn .row button, .views button { min-height: 44px; }
+  .lesson .one .chart.wanted { display: flex; flex: 1; height: auto; }
+  .lesson .one .strips .plot { flex: 1; height: auto; }
+  /* The table on its side: a column for each value, a line for each set. */
+  #data table { display: grid; grid: auto 21px / auto-flow minmax(0, 1fr); grid-template-columns: auto minmax(78px, 1fr); }
+  #data :is(thead, tbody, tr) { display: contents; }
+  #data :is(th, td) { display: block; padding-right: 6px; font-size: 0.8rem; line-height: 20px; white-space: nowrap; }
+  #data :is(th, td):nth-child(1) { grid-row: 1; }
+  #data :is(th, td):nth-child(2) { grid-row: 2; }
+  #data :is(th, td):nth-child(3) { grid-row: 3; }
+  #data tbody th { display: flex; align-items: end; font-size: 0.74rem; line-height: 1.2; white-space: normal; }
+  #data tbody .key { flex: none; width: 3px; height: 1.6em; margin-right: 5px; }
+  #data table + p { margin-top: 4px; }
+}
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 520px) {
+  .lesson { --arranged: 'stage panel' auto 'stage side' minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, 46%); }
+  .lesson #panel { grid-template: 'controls' auto 'data' 88px / minmax(0, 1fr); overflow: visible; }
+  #data table + p { margin-top: 2px; font-size: 0.74rem; line-height: 1.2; }
+  .lesson #side { width: auto; border-top: 1px solid var(--line); }
+  .lesson .lesson-top { right: calc(max(300px, 46%) + 10px); }
+}

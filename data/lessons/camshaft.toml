@@ -185,7 +185,7 @@ after.compare = ["cam_angle"]
 [[step]]
 id = "shut"
 title = "What shuts it?"
-text = "The valve is wide open. The lobe can only push, and none of the parts in between are fastened together, so they can't pull either. So what shuts the valve? Click it."
+text = "The valve is wide open. The lobe can only push, and none of the parts in between are fastened together, so they can't pull either. So what shuts the valve? Pick it."
 at = 480
 sets = ["1"]
 parts = ["cam", "intake_chain"]

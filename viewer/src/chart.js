@@ -135,6 +135,7 @@ class Lines extends Chart {
     const channels = this.every.filter((c) => !ids || ids.includes(c.id));
     if (String(channels.map((c) => c.id)) === String(this.channels.map((c) => c.id))) return;
     this.channels = channels;
+    this.dots = null; // the old ones, if the chart is out of sight and can't be drawn yet
     this.layout();
   }
 

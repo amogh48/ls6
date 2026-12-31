@@ -1,13 +1,15 @@
 // Names for a few copies, in the margins on either side of the picture, each with a line to what it
 // names. The name of a set has an arrow too, for the way it is moving. Margins keep them off the parts and off each other.
 // While sets stand side by side, each name sits under its own pane and needs no line.
+// On a small screen they can go in a row under the picture instead, where that leaves it bigger.
 import { Vector3 } from 'three';
 import { el, svg } from './dom.js';
 
 const EDGE = 16; // CSS pixels kept clear at the sides
 const TOP = 70; // room for the title
 const APART = 34; // from one name to the next in the same margin
-const FOOT = 48; // kept clear for the names under panes
+const FOOT = 48; // kept clear for the names under panes, or under the picture
+const GAP = 8; // from one name to the next in a row
 const NONE = [];
 const RESTING = 1e-4; // share of the whole model a copy must move in one unit to count as moving
 
@@ -52,6 +54,11 @@ export class Labels {
     return this.stage.panes ? FOOT : 0;
   }
 
+  /** What they take up in a row under the picture, or null if they can't go there. */
+  get row() {
+    return this.items.length && !this.stage.panes ? FOOT : null;
+  }
+
   /** The part whose name is at a point in the window, or null. */
   at(x, y) {
     const item = this.items.find(({ box }) => {
@@ -73,6 +80,7 @@ export class Labels {
     if (!this.items.length) return;
     if (panes) return this.#underPanes(panes);
     const { clientWidth: w, clientHeight: h } = this.host;
+    const under = Boolean(this.stage.room?.under);
     const reach = Math.min(w / 2 - EDGE, h * 0.8); // near the parts, however wide the window is
     for (const item of this.items) {
       const { copy } = item;
@@ -90,16 +98,29 @@ export class Labels {
       const column = this.items.filter((i) => i.shown && i.left === left).sort((a, b) => a.y - b.y);
       column.forEach((item, i) => (item.y = Math.max(item.y, i ? column[i - 1].y + APART : 0)));
     }
-    for (const { shown, left, wide, at, y, box, line, end } of this.items) {
+    if (under) this.#inRow(w);
+    for (const { shown, left, wide, at, y: beside, row, box, line, end } of this.items) {
       for (const node of [box, line, end]) node.style.display = shown ? '' : 'none';
       if (!shown) continue;
-      const x = left ? w / 2 - reach : w / 2 + reach - wide;
+      const x = under ? row : left ? w / 2 - reach : w / 2 + reach - wide;
+      const y = under ? h - FOOT / 2 : beside;
       box.style.transform = `translate(${x}px, ${y}px) translateY(-50%)`;
-      for (const [name, value] of Object.entries({ x1: left ? x + wide : x, y1: y, x2: at.x, y2: at.y })) line.setAttribute(name, value);
+      const from = under ? { x1: x + wide / 2, y1: y - box.offsetHeight / 2 } : { x1: left ? x + wide : x, y1: y };
+      for (const [name, value] of Object.entries({ ...from, x2: at.x, y2: at.y })) line.setAttribute(name, value);
       end.setAttribute('cx', at.x);
       end.setAttribute('cy', at.y);
     }
     if (!this.stage.queued) this.#fadeCovered();
+  }
+
+  /** Each name as near as it can be to straight under its part, in one row and off the others. */
+  #inRow(w) {
+    const row = this.items.filter((i) => i.shown).sort((a, b) => a.at.x - b.at.x);
+    row.forEach((item, i) => {
+      const before = row[i - 1];
+      item.row = Math.max(item.at.x - item.wide / 2, before ? before.row + before.wide + GAP : EDGE);
+    });
+    row.reduceRight((end, item) => (item.row = Math.min(item.row, end - item.wide)) - GAP, w - EDGE);
   }
 
   /** Turn a name's arrow the way its copy is moving on screen. */

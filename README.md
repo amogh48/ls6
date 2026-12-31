@@ -6,7 +6,7 @@ The page opens on the complete engine. **Solid**, **See-through** and **Off** de
 
 Two charts follow the crank. One shows valve lift for the cylinder you picked. The other shows which stroke each of the eight is on, in firing order.
 
-The **Learn** tab holds short lessons that use the model itself. The first shows why a four-stroke engine needs two turns of the crank. The second asks which of two cylinders fires next, and ends with the firing order of all eight. The third starts at one moving valve and follows the push back, part by part, to the camshaft and the crank. Lessons need a window at least 900 pixels wide, so phones only see their titles for now. [More about lessons](#lessons).
+The **Learn** tab holds short lessons that use the model itself. The first shows why a four-stroke engine needs two turns of the crank. The second asks which of two cylinders fires next, and ends with the firing order of all eight. The third starts at one moving valve and follows the push back, part by part, to the camshaft and the crank. They work on phones too, held upright or sideways. [More about lessons](#lessons).
 
 The cards of 12 main components also have a **How it works** row: what the part does, what drives it, what it drives, and what would go wrong without it. Most have a button that opens the lesson step where you can see it working.
 
@@ -63,7 +63,9 @@ Two settings at the top of the data file switch between sources that disagree:
 
 A lesson is a few steps. Each one sets up the engine, asks or shows something, and leaves every control working. Your own view is saved when a lesson starts and comes back exactly when it ends. The **Parts** tab pauses a lesson.
 
-A lesson has its own link, such as `#learn/fires-next` at the end of the address. It opens at the first step. On a phone it opens the list of lessons.
+A lesson has its own link, such as `#learn/fires-next` at the end of the address. It opens at the first step.
+
+On a phone, the engine stays on top with the crank slider and live values under it, and the lesson card scrolls below. Held sideways, the engine is on the left and the lesson on the right.
 
 Each lesson is one file in [data/lessons](data/lessons). To add or change one:
 
@@ -116,6 +118,7 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | Packing | Every triangle and shading direction in the compressed file must match the shape it was made from |
 | Lessons | The right answer, the swap after one turn, the crank and cam marks, the firing order, the four pairs and the numbers in the words are measured from the exported parts. Which valves are open in each stroke, the angles where they open and shut, and the size of the gas illustration are too. So are the camshaft lesson's lifter rise and valve lift, at every degree, and the one lobe in its slice. 87 kinds of mistake in a lesson or a note must be refused |
 | Lessons in the page | Every step's scene and values, what stays hidden before you answer, pausing, resizing, links, the keyboard, and reduced motion. Ending from any step must put back the view, camera and controls exactly |
+| Lessons on a phone | Every step of every lesson, upright and sideways. Back, Next, Play and the slider must stay in reach, no value may be cut off, and the engine must keep one size of window throughout. Pausing and ending must give back the exact view |
 | Side by side | Each half must show only its own cylinder, from the same angle and lit the same way. A click must pick the cylinder in that half |
 | A slice of a part | From four directions, whatever is drawn must be what a click there finds, and the cut faces must have the right area |
 | Notes on parts | All 12 open on their cards with their sources, on a computer and on both phone sizes. Nothing is fetched until the first one opens. Each button must open its step, and ending the lesson must bring back the card and the exact view |
@@ -224,7 +227,9 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **The slice of the camshaft is cut in the viewer, not modeled.** Seen from the front, the first bearing journal hides the lobe behind it. So one step shows only the piece as wide as that lobe. The flat faces where the cut goes through metal are worked out from the shape itself.
 
-**The lifter rise readout is left out on phones.** It would have added a third row and taken 38 pixels from the engine. The lesson that uses it needs a wide window anyway.
+**The lifter rise readout is left out of the phone's usual readouts.** It would have added a third row and taken 38 pixels from the engine. The lesson that uses it shows it in its own table.
+
+**On a phone, a lesson sits under the engine instead of sliding over it.** The parts list slides up over the controls, but a lesson needs the slider and the card at the same time. Held upright, the engine keeps about 40% of the height, the same at every step, and the buttons stay at the bottom while the card scrolls. Names go in a row under the engine when that lets it be drawn bigger.
 
 **The GLB is in git and the built site isn't.** The page can then be built without the CAD tools. Each committed version adds about 1.9 MB to the history for good, so commit it at milestones.
 
@@ -245,7 +250,7 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 - **Some sizes were only seen in search results,** because the pages refused automated reading. Their entry in the list of sources says so, and each one is marked estimated.
 - **Some parts aren't modeled.** Among them are the exhaust manifolds, water pump, belt, alternator, power steering pump, A/C compressor, clutch, sensors, wiring harness, dipstick and engine mounts. The block has no water jackets or oil passages, and the covers have no gaskets. The rocker rail is drawn as part of the head, though the real one is a separate steel strip.
 - **Lessons show motion, not combustion.** The model has no gas, pressure or force. Lessons explain those in words and never claim the engine shows them. The block of gas in the four-stroke lesson follows the piston and nothing else. Its flat top ignores the shape of the combustion chamber, so the shut valves reach into it slightly.
-- **Lessons need a wide window.** Below 900 pixels, a lesson pauses until there is room again.
+- **Lessons are tighter on a phone.** Longer steps have to be scrolled, and the speed setting is hidden until the lesson is paused or ended. The layout has been tried on one iPhone only.
 - **Parts are rigid.** There's no lifter hydraulics, valvetrain flex or valve float. The lifter rollers don't spin, and the rings stop just short of the bore wall.
 - **Some parts pass through each other partway through the explode**, such as the rod and crank. They are clear when assembled and when fully apart.
 - **Speed has been tried on one iPhone only.** The full engine was smooth there. It draws about 820,000 triangles, or 950,000 in See-through. Older phones may not manage it, and see-through parts take the most work to draw. If a phone struggles, simplify the springs first. They are the largest share.
@@ -261,7 +266,7 @@ At the ends and underneath, the most useful ones are the crank flange's distance
 
 After that, the exhaust manifolds and water pump would fill the largest gaps on the outside.
 
-Lessons are being added now. [MILESTONE-6.md](MILESTONE-6.md) says what is done and what comes next. [MILESTONE-5.md](MILESTONE-5.md) and [OVERNIGHT.md](OVERNIGHT.md) record how the engine itself was finished.
+The three planned lessons are finished. [MILESTONE-6.md](MILESTONE-6.md) records the choices behind them and what is still open. [MILESTONE-5.md](MILESTONE-5.md) and [OVERNIGHT.md](OVERNIGHT.md) record how the engine itself was finished.
 
 ## Estimated items
 

@@ -16,6 +16,7 @@ export class Side {
     this.levels = Object.entries(model.info.confidence);
     this.sheet = matchMedia('(max-width: 899px)');
     this.open = false;
+    this.docked = false; // under the picture and always open, where it would otherwise be a sheet over it
     this.backName = () => (this.#page === 'list' ? '‹ Parts' : '‹ Learn');
     this.follow = null; // opens a lesson at the step a note names
     this.busy = () => false; // whether a lesson has the picture already
@@ -255,8 +256,14 @@ export class Side {
     $('meaning').textContent = `Each part is colored by how many of its dimensions are sourced, meaning ${sourced.join(' or ')}.`;
   }
 
-  /** On wide screens the panel is always there. On phones it slides up over the controls. */
-  setOpen(open) {
+  dock(on) {
+    this.docked = on;
+    this.setOpen(this.open);
+  }
+
+  /** On wide screens the panel is always there. On phones it slides up over the controls, unless it is docked. */
+  setOpen(wanted) {
+    const open = wanted || this.docked;
     const had = this.panel.contains(document.activeElement);
     this.open = open;
     this.panel.classList.toggle('open', open);
