@@ -55,22 +55,29 @@ RUN = 20  # degrees in a row given to one worker
 SOLID = ("crank", "cam", "cover_driver", "cover_passenger")  # drawn in pieces that repeat, but each one is a single part
 # Relationships between pieces that serve the same cylinder, or where one serves none in particular.
 # Named by role. Every other pair is a gap.
+BOLTED = ("cam_plate", "chain_damper", "front_cover", "rear_cover", "valley_cover", "lifter_tray")  # each to the block, by bolts of its own
 FIXED = {
     ("rod", "pin"), ("piston", "rings"), ("block", "main_bearing"), ("main_cap", "main_bearing"),
     ("main_bearing", "main_bearing"), ("block", "cam_bearing"), ("throw", "reluctor"),
     ("crank_end", "crank_sprocket"), ("crank_end", "balancer_hub"), ("crank_sprocket", "balancer_hub"), ("cam_core", "cam_sprocket"),
     ("balancer_hub", "balancer_rubber"), ("balancer_ring", "balancer_rubber"),
-    ("crank_end", "flywheel"), ("flywheel", "ring_gear"), ("starter", "pinion"),
+    ("crank_end", "flywheel"), ("flywheel", "ring_gear"), ("starter", "pinion"), ("pump_housing", "pump_plate"),
+    ("front_cover", "front_seal"), ("rear_cover", "rear_seal"), ("valve_cover", "oil_filler"), ("throttle_body", "throttle_blade"),
 } | {(f"valve_{v}", f"retainer_{v}") for v in VALVES}
 FITS = {
     ("throw", "rod"), ("pin", "piston"), ("block", "piston"), ("block", "rings"), ("gasket", "piston"),
     ("throw", "main_bearing"), ("crank_end", "main_bearing"), ("cam_core", "cam_bearing"),
     ("link_inner", "link_outer"), ("cam_core", "cam_sprocket_bolt"), ("throw", "crank_bolt"), ("crank_end", "crank_bolt"),
     ("crank_end", "flywheel_bolt"), ("block", "starter_bolt"),
-    ("gasket", "head_bolt"), ("block", "head_bolt"), ("block", "cap_bolt"), ("main_cap", "side_bolt"),
-} | {pair for v in VALVES for pair in ((f"rocker_{v}", f"trunnion_{v}"), ("block", f"lifter_{v}"))} | {(f"{k}_sprocket", f"link_{which}") for k in ("crank", "cam") for which in ("inner", "outer")}
+    ("gasket", "head_bolt"), ("block", "head_bolt"), ("block", "cap_bolt"), ("block", "cap_stud"), ("main_cap", "side_bolt"),
+    ("pump_inner", "pump_ring"), ("crank_sprocket", "pump_inner"), ("pump_housing", "pump_inner"), ("pump_housing", "pump_ring"),
+    ("pump_plate", "pump_inner"), ("pump_plate", "pump_ring"), ("pump_housing", "pickup"), ("block", "pump_bolt"),
+    ("cap_stud", "tray_nut"), ("block", "pan_bolt"), ("front_cover", "pan_bolt"), ("rear_cover", "pan_bolt"),
+    ("cam_core", "cam_plate"), ("balancer_hub", "front_seal"), ("crank_end", "rear_seal"),
+    ("head", "valve_cover_bolt"), ("valve_cover", "coil_bracket_bolt"), ("intake", "throttle_bolt"),
+} | {("block", f"{held}_bolt") for held in BOLTED} | {pair for v in VALVES for pair in ((f"rocker_{v}", f"trunnion_{v}"), ("block", f"lifter_{v}"), (f"lifter_{v}", "lifter_tray"))} | {(f"{k}_sprocket", f"link_{which}") for k in ("crank", "cam") for which in ("inner", "outer")}
 SEATS = {("head", f"valve_{v}") for v in VALVES}
-# (still, moved): which way along the moved part's own Y axis takes it out of contact.
+# (still, moved): which way takes the moved part out of contact, along its own Y axis or as a direction in its own frame.
 CONTACTS = {
     pair: way
     for v in VALVES
@@ -83,9 +90,16 @@ CONTACTS = {
         ("head", f"spring_{v}"): 1,
         ("head", f"trunnion_{v}"): 1,
     }.items()
-} | {
+} | {(held, f"{held}_bolt"): 1 for held in BOLTED} | {
     ("head", "head_bolt"): 1, ("gasket", "head"): 1, ("block", "gasket"): 1, ("block", "main_cap"): -1,
-    ("main_cap", "cap_bolt"): 1, ("block", "side_bolt"): 1,
+    ("main_cap", "cap_bolt"): 1, ("main_cap", "cap_stud"): 1, ("block", "side_bolt"): 1,
+    ("block", "pump_housing"): (0, 0, 1), ("pump_housing", "pump_bolt"): 1, ("cap_stud", "tray"): -1, ("tray", "tray_nut"): 1,
+    ("block", "oil_pan"): -1, ("oil_pan", "pan_bolt"): 1, ("oil_pan", "oil_filter"): -1,
+    ("block", "cam_plate"): (0, 0, 1), ("block", "chain_damper"): (0, 0, 1), ("block", "front_cover"): (0, 0, 1), ("block", "rear_cover"): (0, 0, -1),
+    ("front_cover", "oil_pan"): -1, ("rear_cover", "oil_pan"): -1, ("block", "valley_cover"): 1, ("block", "lifter_tray"): 1,
+    ("head", "valve_cover"): 1, ("valve_cover", "valve_cover_bolt"): 1, ("valve_cover", "coil_bracket"): 1, ("coil_bracket", "coil_bracket_bolt"): 1,
+    ("coil_bracket", "coil"): 1, ("head", "plug"): 1, ("plug", "wire"): 1, ("coil", "wire"): 1,
+    ("intake", "throttle_body"): (0, 0, 1), ("throttle_body", "throttle_bolt"): 1,
     ("cam_sprocket", "cam_sprocket_bolt"): 1, ("balancer_hub", "crank_bolt"): 1, ("flywheel", "flywheel_bolt"): 1,
     ("starter", "starter_bolt"): 1, ("block", "starter"): -1,
     ("head", "intake"): 1, ("intake", "fuel_rail"): 1, ("fuel_rail", "cover"): 1,
@@ -305,13 +319,14 @@ class Checker:
                 best[k] = best[k].merge(one)
         return best
 
-    def _put(self, i: int, angle: int, along: float = 0.0) -> fcl.CollisionObject:
+    def _put(self, i: int, angle: int, along=(0, 0, 0)) -> fcl.CollisionObject:
+        """A body at one degree, moved `along` in its own frame."""
         x = self.bodies[i]
         lift = 0.0 if x.lift is None else float(x.lift[angle])
         if self.objects.get(i, (None, None))[0] != lift:
             self.objects[i] = lift, fcl.CollisionObject(self.shapes[x.shape].model(lift))
         found = self.objects[i][1]
-        found.setTransform(fcl.Transform(x.turn[angle], x.spot[angle] + along * x.turn[angle][:, 1]))
+        found.setTransform(fcl.Transform(x.turn[angle], x.spot[angle] + x.turn[angle] @ np.asarray(along, dtype=float)))
         return found
 
     def _moved(self, g: Group, crank: np.ndarray) -> np.ndarray:
@@ -346,16 +361,18 @@ class Checker:
             return out if bound > 0 else replace(out, hits=int(_touching(self._put(g.a, angle), self._put(g.b, angle))))
         if g.kind == "seat":
             shut = np.linalg.norm(self.bodies[g.b].spot[angle] - self.home(g.b)) < CLOSED
-            overlaps = _touching(self._put(g.a, angle), self._put(g.b, angle, -TOUCH))
-            meets = not shut or _touching(self._put(g.a, angle), self._put(g.b, angle, TOUCH))
+            overlaps = _touching(self._put(g.a, angle), self._put(g.b, angle, self._way(g) * TOUCH))
+            meets = not shut or _touching(self._put(g.a, angle), self._put(g.b, angle, -self._way(g) * TOUCH))
             return replace(out, hits=int(overlaps), loose=int(not meets))
         way = self._way(g) * TOUCH
         overlaps = _touching(self._put(g.a, angle), self._put(g.b, angle, way))
         meets = _touching(self._put(g.a, angle), self._put(g.b, angle, -way))
         return replace(out, hits=int(overlaps), loose=int(not meets))
 
-    def _way(self, g: Group) -> int:
-        return WAYS[self.bodies[g.a].role, self.bodies[g.b].role] if g.kind in ("contact", "seat") else 0
+    def _way(self, g: Group) -> np.ndarray:
+        """The direction that takes a contact apart, in the second part's own frame."""
+        way = WAYS[self.bodies[g.a].role, self.bodies[g.b].role] if g.kind in ("contact", "seat") else 0
+        return np.array(way if isinstance(way, tuple) else (0, way, 0), dtype=float)
 
     def home(self, i: int) -> np.ndarray:
         """Where a valve sits when closed: the furthest up its own stem it ever goes."""
@@ -365,12 +382,12 @@ class Checker:
     def _overlap(self, g: Group, angle: int) -> float:
         """Exact CAD overlap. Contacts are moved apart by TOUCH, as in the mesh test."""
         placed = []
-        for i, along in ((g.a, 0.0), (g.b, self._way(g) * TOUCH)):
+        for i, along in ((g.a, np.zeros(3)), (g.b, self._way(g) * TOUCH)):
             x = self.bodies[i]
             if x.lift is not None and x.lift[angle] > 1e-6:
                 return 0.0  # CAD only has the closed spring; the mesh test covers the rest
             turn = x.turn[angle]
-            plane = b.Plane(origin=tuple(x.spot[angle] + along * turn[:, 1]), x_dir=tuple(turn[:, 0]), z_dir=tuple(turn[:, 2]))
+            plane = b.Plane(origin=tuple(x.spot[angle] + turn @ along), x_dir=tuple(turn[:, 0]), z_dir=tuple(turn[:, 2]))
             placed.append(self.shapes[x.shape].solid.moved(plane.location))
         shared = placed[0].intersect(placed[1])
         if shared is None:

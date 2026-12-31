@@ -76,6 +76,14 @@ class Mechanism:
         self.stem = np.array([-_sin(s["valve.angle"]), _cos(s["valve.angle"])])
         deck = s["block.deck_height"]
         self.cam_center = s["cam.cam_to_crank"] * np.array([-_sin(self.bank), _cos(self.bank)])
+        self.pump_center = s["oil_pump.offset"] * np.array([_cos(s["oil_pump.offset_angle"]), _sin(s["oil_pump.offset_angle"])])
+        # In the bank frame: where a plug seats and which way it points, and the middle of the bracket under its coil.
+        lean = s["head.plug_angle"]
+        self.plug_way = np.array([_cos(lean), _sin(lean)])
+        self.plug_seat = np.array([s["head.plug_x"], deck + s["head.plug_height"]]) + s["head.plug_reach"] * self.plug_way
+        top = deck + s["gasket.thickness"] + s["head.height"] + s["valve_cover.inside_height"] + s["valve_cover.wall"]
+        self.coil_seat = np.array([-s["coil_bracket.bolt_x"], top + s["coil_bracket.thickness"]])
+        self.wire_pull = lean / 2  # degrees above the bank's own X: halfway between the ways its two ends pull off
         self.pivot = np.array([-s["rocker.pivot_inboard"], deck + s["rocker.pivot_above_deck"]])
         self.pad = np.array([-s["rocker.pad_inboard"], deck + s["rocker.pad_above_deck"]])
         self.valve_face = {
@@ -155,6 +163,12 @@ class Mechanism:
 
     # ---------------------------------------------------------------- motion
 
+    def pump_ring_turn(self, crank) -> np.ndarray:
+        """The oil pump's outer ring, turned round its own center by an inner gear with one tooth fewer."""
+        s = self.spec
+        seen = s["oil_pump.offset_angle"] + self.bank + np.asarray(crank, dtype=float)  # its center, from the inner gear
+        return (seen - 180) / s["oil_pump.outer_teeth"] - self.bank - crank
+
     def lobe_lift(self, valve: str, crank) -> np.ndarray:
         return self.lobes[valve].lift((np.asarray(crank, dtype=float) - self.peak_at[valve]) / 2)
 
@@ -185,7 +199,11 @@ class Mechanism:
                 np.repeat(self.to_engine(self.cam_center, 0.0), n, axis=0),
                 turn_z(-self.bank - crank / 2),
             ),
+            "pump_ring": Pose(np.repeat([[*self.pump_center, 0.0]], n, axis=0), turn_z(self.pump_ring_turn(crank))),
         }
+        plug_z = self.bore_z + s["head.plug_z"]
+        for part, spot, turn in (("plug", self.plug_seat, s["head.plug_angle"] - 90), ("coil", self.coil_seat, 0), ("wire", self.plug_seat, self.wire_pull - 90)):
+            out[part] = Pose(np.repeat(self.to_engine(spot, plug_z), n, axis=0), fixed(turn - self.bank))
         for v in VALVES:
             lobe = self.lobe_lift(v, crank)
             lift = self.valve_lift(lobe)

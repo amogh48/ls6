@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  copies, eye, filePosition, fingers, info, lookInside, movingInside, nameOf, offscreen, open, outerNow, pickSet, piecePosition, pointOn, positions, reachable, selected, setIds,
+  copies, eye, filePosition, fingers, glows, info, lookInside, movingInside, nameOf, offscreen, open, outerNow, pickSet, piecePosition, pointOn, positions, reachable, selected, setIds,
   setOuter, setSlider, skipDrawing, tap, visible, visibleCopies, watch,
 } from './helpers.js';
 import * as rig from './two-parts.js';
@@ -57,6 +57,27 @@ test.describe('the site', () => {
         nodes.forEach((node, n) => piecePosition(node, at).forEach((v, k) =>
           expect(Math.abs(shown[n][k] - v), `${id} ${n} at ${at}`).toBeLessThan(3e-6)));
       }
+    }
+  });
+
+  test('each set lights up at the start of its own cycle and at no other time', async ({ page }) => {
+    await skipDrawing(page);
+    const [part] = info.parts.filter((p) => p.lights);
+    const { from, to, at, size } = part.lights;
+    for (const set of setIds) {
+      const turn = (own) => (shift(set) + own) % period;
+      for (const [own, strength] of [[from, 1], [from + 6, 1 - 6 / (to - from)], [to - 1, 1 / (to - from)]]) {
+        await setSlider(page, '#cycle', turn(own));
+        const lit = await glows(page);
+        expect(Object.keys(lit), `set ${set} at ${own}`).toEqual([`${part.id}.${set}`]);
+        const [glow] = Object.values(lit);
+        expect(glow.strength).toBeCloseTo(strength, 5);
+        // At its true size and place, though the file stores shapes small and scales them up.
+        expect(glow.wide).toBeCloseTo(size, 5);
+        expect(Math.hypot(...glow.at.map((v, k) => v - filePosition(part.id, set, turn(own))[k]))).toBeCloseTo(Math.hypot(...at), 5);
+      }
+      await setSlider(page, '#cycle', turn(to));
+      expect(await glows(page)).toEqual({});
     }
   });
 
@@ -228,8 +249,13 @@ test.describe('the site', () => {
   test('every part has a card that fits the panel', async ({ page }, testInfo) => {
     await skipDrawing(page);
     await openParts(page, testInfo);
-    for (const p of info.parts) {
-      await page.locator('#side button.name').evaluateAll((all, i) => all[i].click(), info.parts.indexOf(p));
+    const names = page.locator('#side button.name');
+    const seen = new Set();
+    for (let i = 0; i < await names.count(); i++) { // the list is in groups, so its order isn't the file's
+      await names.nth(i).evaluate((b) => b.click());
+      const { id } = await selected(page);
+      const p = info.parts.find((q) => q.id === id);
+      seen.add(id);
       const card = page.locator('#side-detail');
       await expect(card.getByRole('heading', { name: p.label })).toBeAttached();
       await card.locator('details').evaluateAll((all) => all.forEach((d) => { d.open = true; }));
@@ -239,6 +265,7 @@ test.describe('the site', () => {
       expect(bad, p.id).toEqual([]);
       await card.getByRole('button', { name: '‹ Parts' }).evaluate((b) => b.click());
     }
+    expect([...seen].sort()).toEqual(info.parts.map((p) => p.id).sort());
   });
 
   test('a tap lights one copy and points the readouts at its set', async ({ page }, testInfo) => {
@@ -618,6 +645,7 @@ test('runs a made-up assembly it has never seen', async ({ page }, testInfo) => 
   await expect(page.locator('#readouts')).toContainText('5.0 mm');
   expect((await positions(page)).slider).toEqual([1.5, 1, 0].map((v) => expect.closeTo(v, 5)));
   await expect(page.locator('#sets')).toBeHidden(); // nothing repeats, so there is nothing to pick
+  expect(await page.evaluate(() => window.explorer.model.parts.some((p) => p.copies.some((c) => c.glow)))).toBe(false); // and nothing lights up
   await setSlider(page, '#explode', 100);
   expect((await positions(page)).slider).toEqual([1.5, 3, 0].map((v) => expect.closeTo(v, 5)));
   await expect(page.locator('.chart')).toHaveCount(0);
@@ -644,6 +672,15 @@ test('runs a made-up assembly with repeated sets', async ({ page }, testInfo) =>
     expect(shown['slider.east'], `east at ${at}`).toEqual([east, 1, 2].map((v) => expect.closeTo(v, 5)));
     expect(shown['slider.west'], `west at ${at}`).toEqual([-west, 1, -2].map((v) => expect.closeTo(v, 5)));
   }
+  // Each glows above its own slider for the first fifth of its own cycle, and follows it.
+  for (const [at, name, spot] of [[10, 'slider.east', [0.6, 1.5, 2]], [60, 'slider.west', [-0.6, 1.5, -2]]]) {
+    await setSlider(page, '#cycle', at);
+    const lit = await glows(page);
+    expect(Object.keys(lit)).toEqual([name]);
+    expect(lit[name]).toEqual({ strength: expect.closeTo(0.5, 5), at: spot.map((v) => expect.closeTo(v, 5)), wide: expect.closeTo(0.3, 5) });
+  }
+  await setSlider(page, '#cycle', 20);
+  expect(await glows(page)).toEqual({});
   await setSlider(page, '#cycle', 10);
   await expect(page.locator('#readouts')).toContainText('Lane eastOut');
   await expect(page.locator('#readouts')).toContainText('Travel0.6 mm');
@@ -695,8 +732,10 @@ test.describe('files', () => {
     const split = (text) => new Set(text.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/));
     expect([...split('const camAngle = pistons[0]')]).toEqual(expect.arrayContaining(['cam', 'pistons']));
     // HTML, CSS and JavaScript have words of their own that also name parts. Only these exact uses are skipped.
-    const syntax = /<\/?(head|main)\b|\/src\/main\.js|viewport-fit=cover|display: (inline-)?block|\.toLowerCase\(/g;
+    const syntax = /<\/?(head|main|body)\b|^( *|html, )body \{|\/src\/main\.js|viewport-fit=cover|display: (inline-)?block|touch-action: pan-y|\.toLowerCase\(|\.filter\(/gm;
     expect([...split('<head> head display: block; block'.replace(syntax, ' '))]).toEqual(expect.arrayContaining(['head', 'block']));
+    expect([...split('<body> .filter( touch-action: pan-y'.replace(syntax, ' '))]).toEqual(['']);
+    expect([...split('body filter pan'.replace(syntax, ' '))]).toEqual(['body', 'filter', 'pan']);
     const found = sources.flatMap((path) => {
       const used = split(readFileSync(path, 'utf8').replace(syntax, ' '));
       return words.filter((w) => used.has(w) || used.has(`${w}s`)).map((w) => `${path}: ${w}`);

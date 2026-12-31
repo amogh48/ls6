@@ -25,7 +25,11 @@ def test_every_part_has_motion_label_and_dimensions(model):
         "crank", "cam", "cam_bearings", "block", "main_caps", "cap_bolts", "upper_bearings", "lower_bearings", "intake",
         "reluctor", "crank_sprocket", "cam_sprocket", "cam_sprocket_bolts", "chain", "balancer", "crank_bolt", "flywheel", "flywheel_bolts",
         "starter", "starter_bolts",
-        *(f"{p}_{side}" for p in ("side_bolts", "head", "gasket", "head_bolts", "fuel_rail", "cover") for side in ("driver", "passenger")),
+        "oil_pump", "pump_inner", "pump_ring", "pump_bolts", "pickup", "windage_tray", "tray_nuts", "oil_pan", "oil_pan_bolts", "oil_filter",
+        *(f"{p}{more}" for p in ("chain_damper", "front_cover", "rear_cover", "valley_cover") for more in ("", "_bolts")),
+        "cam_plate", "cam_plate_bolts", "throttle_body", "throttle_bolts",
+        *(f"{p}_{side}" for p in ("side_bolts", "head", "gasket", "head_bolts", "fuel_rail", "cover", "lifter_trays", "lifter_tray_bolts",
+                                   "valve_cover", "valve_cover_bolts", "coil_bracket", "coil_bracket_bolts") for side in ("driver", "passenger")),
     }
     for p in model.info["parts"]:
         assert p["label"] and p["group"] and re.fullmatch(r"#[0-9a-f]{6}", p["color"])

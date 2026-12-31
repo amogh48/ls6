@@ -26,8 +26,12 @@ CYCLE_SECONDS = 4.0  # animation length for one full cycle; the viewer maps the 
 # Mesh limits by shape: distance in mm, angle in radians. The lobes set their own detail.
 NORMAL = (0.05, 0.30)
 CAST = (0.50, 0.80)
-MESH = {"spring": (0.10, 0.60), "link_inner": (0.10, 0.60), "link_outer": (0.10, 0.60), "head": CAST, "gasket": CAST, "block": CAST, "intake": CAST, "cover_driver": (0.20, 0.40), "cover_passenger": (0.20, 0.40), "cover_lettering": (0.20, 0.40),
-        "balancer_ring": (0.20, 0.40), "balancer_hub": (0.10, 0.40), "flywheel": (0.20, 0.40), "starter": (0.10, 0.40)}
+FAIR, ROUGH = (0.10, 0.60), (0.20, 0.60)
+MESH = {"spring": FAIR, "link_inner": FAIR, "link_outer": FAIR, "head": CAST, "gasket": CAST, "block": CAST, "intake": CAST,
+        "cover_driver": (0.20, 0.40), "cover_passenger": (0.20, 0.40), "cover_lettering": (0.20, 0.40),
+        "balancer_ring": (0.20, 0.40), "balancer_hub": (0.10, 0.40), "flywheel": (0.20, 0.40), "starter": (0.10, 0.40),
+        "pump_inner": ROUGH, "wire": ROUGH, "coil": ROUGH, "plug": FAIR,
+        **dict.fromkeys(("pump_housing", "pickup", "oil_pan", "front_cover", "rear_cover", "rear_seal", "front_seal", "valley_cover", "valve_cover", "oil_filler", "throttle_body"), FAIR)}
 SIZE_LIMIT = 2_200_000  # bytes; with about 700 KB of viewer this keeps the site under 3 MB
 
 
@@ -60,7 +64,8 @@ def describe(engine: Engine, crank: np.ndarray, read: dict[str, set[str]]) -> di
     m = engine.m
     spec, raw = m.spec, m.spec.raw
     values = m.channels(crank)
-    shape = {n: [k for k in spec.dims if k in read[n] and k not in p["dims"]] for n, p in raw["parts"].items()}
+    glow = {n: {k: v for k, v in p.get("lights", {}).items() if v in spec.dims} for n, p in raw["parts"].items()}
+    shape = {n: [k for k in spec.dims if k in read[n] | set(glow[n].values()) and k not in p["dims"]] for n, p in raw["parts"].items()}
     used = {k for n, p in raw["parts"].items() for k in [*p["dims"], *shape[n]]}
     dims = {}
     for key in used:
@@ -81,6 +86,10 @@ def describe(engine: Engine, crank: np.ndarray, read: dict[str, set[str]]) -> di
             "shade": p.get("shade", 1), "outer": p.get("outer", ""), "explode": np.round(shift, 6).tolist(), "dims": p["dims"],
             "shape": shape[key],
         })
+        if "lights" in p:
+            at = parts.LIGHTS[key](m)
+            listed[-1]["lights"] = p["lights"] | {k: spec[v] for k, v in glow[key].items()}
+            listed[-1]["lights"] |= {"at": np.round(at * METERS, 6).tolist(), "size": round(spec[glow[key]["size"]] * METERS, 6)}
     return {
         "assembly": raw["assembly"],
         "sets": {"label": raw["assembly"]["set"], "items": [{"id": str(c.number), "shift": c.fires} for c in engine.cylinders]},

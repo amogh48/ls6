@@ -173,10 +173,25 @@ def bolts(m: Mechanism) -> list[tuple[str, tuple[float, float, float]]]:
     return main + [("head_bolt_edge", (-s["head.edge_bolt_row"], deck + s["head.ledge"], z)) for z in between(m)]
 
 
-def _rounded(x0: float, x1: float, long: float, middle: float, corner: float, y0: float, y1: float) -> b.Part:
+def rounded(x0: float, x1: float, long: float, middle: float, corner: float, y0: float, y1: float) -> b.Part:
     """A box with its upright edges rounded."""
     outline = b.Pos((x0 + x1) / 2, middle) * b.RectangleRounded(x1 - x0, long, corner)
     return b.Pos(0, y0, 0) * b.extrude(b.Plane.XZ * outline, y0 - y1)
+
+
+def cover_face(m: Mechanism) -> float:
+    """The top of the head, where the valve cover sits, in the bank frame."""
+    return m.spec["block.deck_height"] + m.spec["gasket.thickness"] + m.spec["head.height"]
+
+
+def valve_cover_top(m: Mechanism) -> float:
+    return cover_face(m) + m.spec["valve_cover.inside_height"] + m.spec["valve_cover.wall"]
+
+
+def valve_cover_spots(m: Mechanism) -> list[tuple[float, float, float]]:
+    """Under the head of each valve cover bolt: down the middle, between the two rockers of each cylinder."""
+    s = m.spec
+    return [(-s["valve_cover.bolt_x"], valve_cover_top(m) - s["valve_cover.bolt_well_depth"], z + sum(m.valve_z.values()) / 2 - m.bore_z) for z in rows(m)]
 
 
 def head(m: Mechanism) -> b.Part:
@@ -192,8 +207,8 @@ def head(m: Mechanism) -> b.Part:
         (-face, top), (-face, ledge), (-edge, ledge),
     ], long, middle)
     corner = s["head.cover_corner"]
-    shape -= box(-face, rail, s["head.exhaust_face_top"] + wall, top + 1, long, middle) - _rounded(-face, rail, long, middle, corner, -1, top + 2)
-    shape -= _rounded(wall - face, rail - wall, long - 2 * wall, middle, corner - wall / 2, floor, top + 1)
+    shape -= box(-face, rail, s["head.exhaust_face_top"] + wall, top + 1, long, middle) - rounded(-face, rail, long, middle, corner, -1, top + 2)
+    shape -= rounded(wall - face, rail - wall, long - 2 * wall, middle, corner - wall / 2, floor, top + 1)
     seat, tower = s["head.bolt_seat"], s["head.bolt_boss"] / 2
     for x, z, _ in bolt_spots(m):
         if x > 0:
@@ -222,6 +237,12 @@ def head(m: Mechanism) -> b.Part:
         cuts.append(b.Pos(x, 0, z) * rod_y(s["head.bolt_access"] / 2, seat, top + 1))
     for z in spots:
         cuts.append(b.Pos(-s["head.edge_bolt_row"], 0, z) * rod_y(s["head.edge_bolt_hole"] / 2, -1, top))
+    # A post for each valve cover bolt.
+    size, reach = s["valve_cover.bolt_size"] / MM / 2 + s["head.thread_gap"], s["valve_cover.bolt_length"] / MM + s["block.hole_end"]
+    for x, y, z in valve_cover_spots(m):
+        y -= s["block.deck_height"]
+        more.append(b.Pos(x, 0, z) * rod_y(s["valve_cover.post"] / 2, floor - 0.05, top + s["valve_cover.post_above"]))
+        cuts.append(b.Pos(x, 0, z) * rod_y(size, y - reach, y))
     shape = shape + more - cuts
     # Guides stand proud of the spring seat above and reach into the port below.
     for z in rows(m):

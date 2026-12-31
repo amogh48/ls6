@@ -28,6 +28,12 @@ SOME = np.arange(0, 720, 30)
 PIECES = 6 + 17 + 1 + 5 + 20 + 10 + 10 + 5 + 2 * 17 + 7 + 8 * 18
 # Chain, sprockets and bolts, sensor wheel, balancer and bolt, flywheel and bolts, starter and bolts.
 PIECES += 60 + 2 + 3 + 1 + 3 + 1 + 2 + 6 + 2 + 2
+# Pump body, gears and bolts, pickup, tray and nuts, pan and bolts, filter.
+PIECES += 2 + 2 + 4 + 1 + 1 + 10 + 1 + 12 + 1
+# With their bolts: cam plate, chain damper, front and rear covers with a seal each, valley cover, lifter trays, valve covers with one filler.
+PIECES += (1 + 4) + (1 + 2) + (2 + 8) + (2 + 8) + (1 + 10) + (4 + 4) + (2 + 1 + 8)
+# Coil brackets and bolts, throttle body with its blade and bolts, and a plug, coil and wire for each cylinder.
+PIECES += (2 + 10) + (2 + 3) + 3 * 8
 PAIRS = PIECES * (PIECES - 1) // 2 - 6 * 5 // 2 - 17 * 16 // 2 - 2  # the crank, the cam and each cover are single parts
 
 
@@ -57,7 +63,7 @@ def test_every_pair_is_covered_once(checker, mech):
     every = {frozenset((p, q)) for i, p in enumerate(names) for q in names[i + 1 :]}
     every -= {p for p in every if p <= set(whole) and len({whole[n] for n in p}) == 1}  # pieces of one solid part
     covered = [p for p, _, _ in pairs_of(checker)]
-    assert len(covered) == len(set(covered)) == len(every) == PAIRS == 57817
+    assert len(covered) == len(set(covered)) == len(every) == PAIRS == 111948
     assert set(covered) == every
 
 
@@ -66,14 +72,30 @@ def test_every_joint_is_treated_as_one(checker):
     kinds = [kind for _, kind, _ in pairs_of(checker)]
     # Head bolts, gaskets on both faces, main caps, their bolts from below and from the sides, intake, rails, covers.
     # Bolt heads on the cam sprocket, balancer, flywheel and starter, and the starter against the block.
-    assert kinds.count("contact") == 8 * 14 + 30 + 4 + 5 + 20 + 10 + 2 + 2 + 2 + (3 + 1 + 6 + 2 + 1)
+    before = 8 * 14 + 30 + 4 + 5 + 20 + 10 + 2 + 2 + 2 + (3 + 1 + 6 + 2 + 1)
+    # Pump on the block and its bolts, tray on ten studs under ten nuts, pan and its bolts, filter.
+    oil = (1 + 4) + (10 + 10) + (1 + 12) + 1
+    # What is bolted to the block, on its face and under its bolts, and the pan against the front and rear covers.
+    covers = (1 + 4) + (1 + 2) + (1 + 8) + (1 + 8) + (1 + 10) + (4 + 4) + 2
+    # Valve covers and brackets with their bolts. Each coil on a bracket, plug in a head, and wire on both. The throttle body.
+    top = (2 + 8) + (2 + 10) + 8 * 4 + (1 + 3)
+    assert kinds.count("contact") == before + oil + covers + top
     assert kinds.count("seat") == 16
     # Each main bearing's halves in the block and cap and against each other, and the cam bearings.
     # What is pressed or clamped together: three on the snout, the balancer's rubber, both sprockets, sensor wheel, flywheel, pinion.
-    assert kinds.count("fixed") == 8 * 4 + 10 + 10 + 5 + 5 + (3 + 2 + 1 + 1 + 2 + 1)
+    # The pump's back plate, two seals, the oil filler and the throttle blade.
+    assert kinds.count("fixed") == 8 * 4 + 10 + 10 + 5 + 5 + (3 + 2 + 1 + 1 + 2 + 1) + (1 + 2 + 1 + 1)
     # Two rods side by side on each journal, the crank and cam in their bearings, bolts through holes.
     # Each link on the next, every link on both sprockets, and bolts in the cam, crank flange, snout, first web and block.
-    assert kinds.count("fit") == 8 * 9 + 4 + (4 * 10 + 4) + 5 + 30 + 30 + 20 + 10 + (60 + 120) + (3 + 6 + 1 + 1 + 2)
+    before = 8 * 9 + 4 + (4 * 10 + 4) + 5 + 30 + 30 + 20 + 10 + (60 + 120) + (3 + 6 + 1 + 1 + 2)
+    # Pump gears on each other, on the crank sprocket and in the body and plate, the pickup, and the pump's bolts.
+    oil = 1 + 1 + 4 + 1 + 4
+    # Two studs and two nuts at each main bearing. Pan bolts in the block, and in the covers at each end.
+    oil += 5 * 2 * 2 + 12 + (4 + 2)
+    # The cam's nose in its plate, both seals, bolts in the block, and sixteen lifters in their trays.
+    covers = 1 + 2 + (4 + 2 + 8 + 8 + 10 + 4) + 16
+    # Bolts from the valve covers into the heads, from the brackets into the covers, and in the manifold.
+    assert kinds.count("fit") == before + oil + covers + (8 + 10 + 3)
 
 
 @pytest.mark.long

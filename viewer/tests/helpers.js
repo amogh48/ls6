@@ -97,6 +97,16 @@ export const positions = (page) =>
     model.root.updateMatrixWorld(true);
     return Object.fromEntries(model.parts.flatMap((p) => p.copies.map((c) => [c.set ? `${p.id}.${c.set}` : p.id, c.node.matrixWorld.elements.slice(12, 15)])));
   });
+/** Every glow that is lit, by copy: how strong, where in the scene, and how wide. */
+export const glows = (page) =>
+  page.evaluate(() => {
+    const { model } = window.explorer;
+    model.root.updateMatrixWorld(true);
+    return Object.fromEntries(model.parts.flatMap((p) => p.copies.filter((c) => c.glow?.visible).map((c) => {
+      const m = c.glow.matrixWorld.elements;
+      return [c.set ? `${p.id}.${c.set}` : p.id, { strength: c.glow.material.opacity, at: m.slice(12, 15), wide: Math.hypot(m[0], m[1], m[2]) }];
+    })));
+  });
 /** Names of the copies on screen, and of the parts with any. */
 export const visibleCopies = (page) => page.evaluate(() =>
   window.explorer.model.parts.flatMap((p) => p.copies.filter((c) => c.offsetNode.visible).map((c) => (c.set ? `${p.id}.${c.set}` : p.id))));
@@ -152,10 +162,12 @@ export async function pointOn(page, name) {
       const hit = window.explorer.partAt(x, y);
       return name ? hit?.id === id && (!set || hit.set === set) : !hit;
     };
-    for (let y = box.top + 60; y < box.bottom - 10; y += 6) {
-      for (let x = box.left + 10; x < box.right - 10; x += 6) {
-        const near = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [4, 4]];
-        if (near.every(([dx, dy]) => fits(x + dx, y + dy)) && document.elementFromPoint(x, y).id === 'view') return { x, y };
+    const near = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [4, 4]];
+    for (const step of [30, 6]) { // a coarse look first: a fine one alone takes seconds
+      for (let y = box.top + 60; y < box.bottom - 10; y += step) {
+        for (let x = box.left + 10; x < box.right - 10; x += step) {
+          if (near.every(([dx, dy]) => fits(x + dx, y + dy)) && document.elementFromPoint(x, y).id === 'view') return { x, y };
+        }
       }
     }
     return null;

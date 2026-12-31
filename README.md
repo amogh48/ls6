@@ -1,19 +1,19 @@
 # LS6 explorer
 
-An interactive 3D model of the 2002 Corvette Z06's LS6 engine: the block, heads, intake and red engine covers, with the crankshaft, camshaft, pistons, rods and valvetrain working inside. The timing chain runs on its sprockets at the front, beside the harmonic balancer, and the flywheel and starter are at the back. One crank angle drives every part. Turn it through the full 720° cycle, pull the parts away from each other while they keep moving, or show one cylinder at a time. Tap any part to see its dimensions and where each number came from.
+An interactive 3D model of the 2002 Corvette Z06's LS6 engine, from the oil pan to the red engine covers, with the crankshaft, camshaft, pistons, rods and valvetrain working inside. The timing chain and oil pump turn behind the front cover, and the flywheel and starter are at the back. Each spark plug flashes as its cylinder fires. One crank angle drives every part. Turn it through the full 720° cycle, pull the parts away from each other while they keep moving, or show one cylinder at a time. Tap any part to see its dimensions and where each number came from.
 
-The page opens on the complete engine. **Solid**, **See-through** and **Off** decide how the block, heads and covers are drawn, so you can watch what happens inside.
+The page opens on the complete engine. **Solid**, **See-through** and **Off** decide how the block, heads and covers are drawn, so you can watch what happens inside. The flashes show in the last two.
 
 Two charts follow the crank. One shows valve lift for the cylinder you picked. The other shows which stroke each of the eight is on, in firing order.
 
 It's a static page, built for desktop Chrome and iPhone Safari.
 
 > [!IMPORTANT]
-> **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, compression ratio and head volumes match the published ones, the cylinders fire in the right order, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 503 of the 573 dimensions are estimates, and [every one is listed below](#estimated-items).
+> **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, compression ratio and head volumes match the published ones, the cylinders fire in the right order, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 775 of the 865 dimensions are estimates, and [every one is listed below](#estimated-items).
 
 **See it live:** <https://amogh48.github.io/ls6/>
 
-**Status:** everything described above is finished and on the live site. It runs smoothly on a real iPhone. The front cover, oil pump, oil pan and clutch aren't modeled.
+**Status:** everything described above is finished. The exhaust manifolds, water pump, belt-driven accessories and clutch aren't modeled.
 
 This is an unofficial, personal project. Corvette and Z06 are trademarks of General Motors, which has no part in it.
 
@@ -63,7 +63,7 @@ npm run build
 npm test
 ```
 
-The second line downloads the test browsers and is only needed once. `npm test` checks the built site, so build first. On an 8-core PC, `uv run ls6-check` takes about seven minutes, `uv run pytest` about ten and `npm test` about two. On a smaller machine, use `uv run pytest -n 2`.
+The second line downloads the test browsers and is only needed once. `npm test` checks the built site, so build first. On an 8-core PC, `uv run ls6-check` takes about nine minutes, `uv run pytest` about fifteen and `npm test` about two. On a smaller machine, use `uv run pytest -n 2`.
 
 | What is tested | How |
 |---|---|
@@ -79,10 +79,15 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | Valve lift and timing | A roller is run around all 16 exported cam lobes and then through the linkage. All three lift sets are tested |
 | Rocker and pushrod | The linkage is rebuilt from the printed numbers in `reports/rocker.md` and must close within 0.002 in |
 | Timing chain | The teeth on the finished sprockets are counted, 22 and 44, and the crank must turn exactly twice for each turn of the cam. All 60 links must stay one length and joined, with every pin on a sprocket sitting in a tooth gap |
+| Oil pump | The spaces between the finished gears must open and close by 0.95 cubic inches a turn, within 2%. The outer gear must turn exactly 8/9 as fast as the crank |
+| Oil pan | Its lengths and depths are measured on the exported shape, and it must sit flush with the back of the block |
+| Cover bolts | Every bolt with a published length must reach thread without touching the bottom of its hole |
+| Spark plugs and wires | The gap must measure 0.040 in, and each wire must join its own cylinder's plug and coil |
+| Spark flash | Each plug may light only in the first 30° of its own power stroke, in firing order, with its piston at the top |
 | Balancer, crank ends, flywheel | The published sizes and positions are measured from the finished shapes. The flywheel's volume must come to the listed 24.4 lb |
 | 24x sensor wheel | Scanned a quarter of a degree at a time, the way a sensor sees it. Its two rows must fill each other's gaps |
 | Starter | The pinion must rest clear of the ring gear, roll through a whole tooth freely if slid back, and jam if moved closer |
-| No collisions | All 57,817 pairs of pieces, every degree, assembled. All drawn parts again, fully exploded |
+| No collisions | All 111,948 pairs of pieces, every degree, assembled. All drawn parts again, fully exploded |
 | The checks themselves | A mistimed cam, one mistimed cylinder, a tight bearing, loose and tight ball sockets and a misplaced valve must all be caught |
 | Covers | The lettering must read the right way round on both sides, with the fuel line slot on the driver cover and the oil hole on the passenger one |
 | Packing | Every triangle and shading direction in the compressed file must match the shape it was made from |
@@ -102,6 +107,8 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | [src/ls6/layout.py](src/ls6/layout.py) | Where each cylinder sits, when it fires, and the angles of the crank's journals |
 | [src/ls6/parts.py](src/ls6/parts.py) | The moving parts' shapes, in build123d |
 | [src/ls6/block.py](src/ls6/block.py), [castings.py](src/ls6/castings.py), [covers.py](src/ls6/covers.py) | The block and its caps, the heads and gaskets, and the intake, fuel rails and covers |
+| [src/ls6/oiling.py](src/ls6/oiling.py) | The oil pump, pickup tube, windage tray, pan and filter |
+| [src/ls6/closeout.py](src/ls6/closeout.py) | The front, rear, valley and valve covers and what they hide, the ignition parts and the throttle body |
 | [src/ls6/timing.py](src/ls6/timing.py) | The chain's path, its links and both sprockets |
 | [src/ls6/ends.py](src/ls6/ends.py) | The crank's snout and flange, balancer, sensor wheel, flywheel and starter |
 | [src/ls6/export.py](src/ls6/export.py), [glb.py](src/ls6/glb.py) | Writes the GLB |
@@ -126,7 +133,7 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **Each shape is stored once, then compressed.** Every cylinder points to the same shapes and the same motion. [meshoptimizer](https://github.com/zeux/meshoptimizer) then packs the file without rounding anything, and the browser unpacks it. Corner positions are stored in steps of at most 0.0006 in.
 
-**Collision results are reused only when the motion matches.** Many of the 57,817 pairs repeat, such as each cylinder's piston and valve. Pairs with the same shapes and the same relative motion at all 720 degrees are tested once. Any pair that moves differently gets its own test.
+**Collision results are reused only when the motion matches.** Many of the 111,948 pairs repeat, such as each cylinder's piston and valve. Pairs with the same shapes and the same relative motion at all 720 degrees are tested once. Any pair that moves differently gets its own test.
 
 **A real linkage.** Lift travels from lobe to roller, lifter, pushrod, rocker and valve. It isn't lobe lift times 1.7. The ratio does come out flat at 1.700, but only because the rocker estimates were chosen that way. It says nothing about a real rocker.
 
@@ -144,7 +151,7 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **The crank has six counterweights.** The two beside the center main are left off, as on a stock crank. Its center drilling runs from the rear and stops before the front main. The long crank bolt's hole does pass through that main, from the front.
 
-**The chain's pitch was solved, not looked up.** At the published 4.914 in between crank and cam, a loop of 60 links on 22 and 44 teeth closes only at 0.3772 in. A common 3/8 in chain would need 60.15 links. No slack, tensioner or damper is drawn, so both runs are straight.
+**The chain's pitch was solved, not looked up.** At the published 4.914 in between crank and cam, a loop of 60 links on 22 and 44 teeth closes only at 0.3772 in. A common 3/8 in chain would need 60.15 links. No slack is drawn, so both runs are straight.
 
 **Every chain link plays the same path.** It is one trip around the sprockets, stored once, and each link starts one place further along. A full cycle moves the chain 44 links, an even number, so inner and outer links land on their own kind and the loop repeats without a jump.
 
@@ -156,15 +163,23 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **The starter's place comes from its gears.** 11 and 168 teeth fix how far it sits from the crank. Its angle and body are estimates. The pinion is drawn at rest, 0.12 in ahead of the ring gear.
 
-**The covers are drawn from photos.** Their sizes and lettering are estimates. The valve covers are left out so you can see the rockers working below the red covers.
+**The chain damper is drawn, with a doubt.** GM listed one for the LS1 and LS6, but owners disagree on which blocks had it from the factory. Its card says so.
+
+**The oil pump's gears were solved from its listed volume.** A seller lists 0.95 cubic inches a turn and a 10.7 mm gear. The distance between the two gears' centers follows from those. The usual shortcut formula comes out 1.7% low, so the volume is worked out from the spaces themselves. The tooth counts, 8 and 9, are listed only for the same maker's larger pump. The outer gear finishes each cycle 16 teeth on from where it began, so it looks the same and the loop repeats without a jump.
+
+**The block's front and rear faces were placed to fit the oil pan.** A drawing gives a 21.66 in pan that ends flush with the back of the block. The block's own listed length stayed the same.
+
+**The spark is drawn later than a real one, and lasts longer.** A real plug fires a little before its piston reaches the top, by an amount that changes with speed and load. The flash starts at the top and fades over 30° so that you can see it.
+
+**The covers are drawn from photos.** Their sizes and lettering are estimates. The metal covers, coils and wires go clear in See-through, because they sit in front of the rockers. The spark plugs stay.
 
 **The piston rings are a separate part.** Their 0.002 in gaps are thinner than a pixel, so they showed as dashed lines when the rings matched the piston. Dark rings fix that without changing a dimension. "Color by confidence" darkens them too.
 
 **The viewer knows nothing about engines.** Every name, color, range, cylinder number and stroke comes from the GLB, so another assembly needs no viewer changes. The `/ls6/` address is set only in [viewer/vite.config.js](viewer/vite.config.js).
 
-**The GLB is in git and the built site isn't.** The page can then be built without the CAD tools. Each committed version adds about 1.5 MB to the history for good, so commit it at milestones.
+**The GLB is in git and the built site isn't.** The page can then be built without the CAD tools. Each committed version adds about 1.9 MB to the history for good, so commit it at milestones.
 
-**The site must stay under 3 MB, uncompressed.** The model is 1.5 MB of its 2.2 MB limit, and the whole site is 2.2 MB.
+**The site must stay under 3 MB, uncompressed.** The model is 1.9 MB of its 2.2 MB limit, and the whole site is 2.6 MB.
 
 ## Known limits
 
@@ -174,13 +189,15 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 - **The main journal width was only seen in search results.** The forum page with the 0.905 figure refused automated reading, so open it by hand to confirm.
 - **Lifter seat height absorbs other errors.** It is set to whatever closes the linkage, so a mistake in any other valvetrain estimate ends up there.
 - **The outsides of the castings are drawn, not measured.** The block, heads, intake and covers should look like an LS6, but only their working surfaces have sources: bores, decks, bearing housings, ports, chambers and bolts.
+- **The oil pan may not be the LS6's own.** Its drawing is labeled "Corvette LS1". Nothing found proves the 2002 LS6 pan matches it, so its figures are marked estimated.
+- **The throttle doesn't move.** Its blade is drawn nearly shut.
 - **The crank is simplified.** No source gave the real counterweight shapes, or the lengths of the snout and its key.
 - **The sensor wheel's starting position is a guess.** The order of its wide and narrow teeth has a source, but which tooth passes the sensor at top dead center doesn't. No source gave its diameter either.
 - **Some sizes were only seen in search results,** because the pages refused automated reading. Their entry in the list of sources says so, and each one is marked estimated.
-- **Some parts aren't modeled.** Among them are the valve covers, coils, spark plugs, front cover, chain damper, cam retainer plate, oil pump, clutch, crank sensor, oil pan, water pump, exhaust manifolds and throttle body. The block has no water jackets or oil passages. The rocker rail is drawn as part of the head, though the real one is a separate steel strip.
+- **Some parts aren't modeled.** Among them are the exhaust manifolds, water pump, belt, alternator, power steering pump, A/C compressor, clutch, sensors, wiring harness, dipstick and engine mounts. The block has no water jackets or oil passages, and the covers have no gaskets. The rocker rail is drawn as part of the head, though the real one is a separate steel strip.
 - **Parts are rigid.** There's no lifter hydraulics, valvetrain flex or valve float. The lifter rollers don't spin, and the rings stop just short of the bore wall.
 - **Some parts pass through each other partway through the explode**, such as the rod and crank. They are clear when assembled and when fully apart.
-- **Speed has been tried on one iPhone only.** The full engine, about 720,000 triangles, was smooth there. Older phones may not manage it, and see-through parts take the most work to draw. If a phone struggles, simplify the springs first. They are the largest share.
+- **Speed has been tried on one iPhone only.** It was smooth with about 720,000 triangles, before the covers, oil system and ignition were added. The engine now draws about 820,000, or 950,000 in See-through, and hasn't been tried on a phone since. Older phones may not manage it, and see-through parts take the most work to draw. If a phone struggles, simplify the springs first. They are the largest share.
 - **The automated iPhone tests are simulated.** They use WebKit on Windows with made-up touches, which isn't Safari on a phone. After changing the viewer, try it by hand: drag, pinch, tap a part, pick a cylinder, switch charts, rotate the phone, and switch apps and back.
 - **A browser test hung once.** A click on a cylinder button timed out in the sideways phone tests. It hasn't happened again, including in 12 repeats, and the cause is unknown.
 - **On a phone held sideways, the panel scrolls.** The whole firing-order chart doesn't fit under the lift chart.
@@ -189,9 +206,9 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 Measurements from a real LS6 would improve the model most. The ones that matter are the rocker's two arm lengths and pivot height, valve position along the crank, how far the pushrod sits up inside the lifter, and the valve order on each side.
 
-For the new parts, the most useful ones are the crank flange's distance behind the block, the sensor wheel's diameter, the chain's roller size, and where the starter sits.
+At the ends and underneath, the most useful ones are the crank flange's distance behind the block, the oil pan's width and side pockets, the sensor wheel's diameter, and where the front cover's bolts sit.
 
-After that, the front cover, oil pump and oil pan would close up the bottom and front of the engine. [OVERNIGHT.md](OVERNIGHT.md) records how this milestone was built and what was chosen along the way.
+After that, the exhaust manifolds and water pump would fill the largest gaps on the outside. [MILESTONE-5.md](MILESTONE-5.md) and [OVERNIGHT.md](OVERNIGHT.md) record how the last two milestones were built and what was chosen along the way.
 
 ## Estimated items
 
@@ -208,7 +225,7 @@ A few estimates aren't numbers:
 
 <!-- estimates:start -->
 
-**503 of the 573 dimensions are estimates.**
+**775 of the 865 dimensions are estimates.**
 
 **Layout**
 
@@ -283,6 +300,9 @@ A few estimates aren't numbers:
 | Side bolt flange | 0.66 in | Chosen. |
 | Side bolt hex, across corners | 0.51 in | Chosen. |
 | Side bolt hex height | 0.3 in | Chosen. |
+| Outer main cap bolt stud tips | 8 mm | Chosen. The windage tray hangs on them. |
+| Outer main cap bolt stud tip length | 0.55 in | Chosen. |
+| Outer main cap bolt hex height | 0.62 in | Chosen. Taller than the inner ones, to hold the windage tray clear of the rods. |
 
 **Main bearings**
 
@@ -373,7 +393,7 @@ A few estimates aren't numbers:
 | Small head bolt hole | 0.35 in | Chosen. |
 | Spark plug thread | 0.551 in | Chosen. M14. |
 | Spark plug seat | 0.86 in | Chosen. |
-| Spark plug seat from the chamber | 0.75 in | Chosen. |
+| Spark plug seat from the chamber | 0.708 in | Chosen. The length of the plug thread. Listings run from 0.69 to 0.71. |
 | Spark plug above the deck | 35° | Chosen. |
 | Spark plug tip outboard | 1.45 in | Chosen. |
 | Spark plug tip above deck | 0.65 in | Chosen. |
@@ -682,6 +702,11 @@ A few estimates aren't numbers:
 | Item | Value | Basis |
 |---|---|---|
 | Front seal, inside | 54.1 mm | Chosen. Seen only in search results. |
+| Front seal, outside | 71.7 mm | Chosen. Listings run from 71.7 to 72.3. |
+| Front seal width | 8.46 mm | Chosen. |
+| Front seal ahead of the block | 1.58 in | Chosen. |
+| Seal edges on the crank | 0.0015 in | Chosen. |
+| Front seal channel, half width | 0.07 in | Chosen. |
 
 **Harmonic balancer and crank bolt**
 
@@ -763,6 +788,372 @@ A few estimates aren't numbers:
 | Starter nose around the pinion | 0.15 in | Chosen. |
 | Block notch beside the starter | 0.06 in | Chosen. |
 
+**Small bolts**
+
+| Item | Value | Basis |
+|---|---|---|
+| Small bolts, M8 flange | 0.6 in | Chosen. |
+| Small bolts, M8 flange thickness | 0.09 in | Chosen. |
+| Small bolts, M8 hex across corners | 0.45 in | Chosen. |
+| Small bolts, M8 hex height | 0.22 in | Chosen. |
+| Small bolts, M6 flange | 0.48 in | Chosen. |
+| Small bolts, M6 flange thickness | 0.07 in | Chosen. |
+| Small bolts, M6 hex across corners | 0.36 in | Chosen. |
+| Small bolts, M6 hex height | 0.18 in | Chosen. |
+
+**Oil pump**
+
+| Item | Value | Basis |
+|---|---|---|
+| Pump inner gear teeth | 8 | From [Lingenfelter, high volume oil pump kit L200315297](https://lingenfelter.com/product/L200315297.html). Listed only for the same maker's high volume gears. |
+| Pump outer ring teeth | 9 | From [Lingenfelter, high volume oil pump kit L200315297](https://lingenfelter.com/product/L200315297.html). Listed only for the same maker's high volume gears. |
+| Pump inner gear, bottom of the teeth | 1.27 in | Chosen. |
+| Pump outer ring, roundness of the teeth | 0.35 in | Chosen. |
+| Pump gear centers | 0.1303 in | Chosen. Solved so the gears move the listed volume in one turn. |
+| Direction of the outer ring's center | 135° | Chosen. From the driver side, counterclockwise. Set so the gaps open on the side the pickup tube is on. |
+| Pump gear teeth | 0.003 in | Chosen. |
+| Pump gears in the body, each side | 0.0015 in | Chosen. |
+| Outer ring in the body | 0.003 in | Chosen. |
+| Pump inner gear on the crank sprocket | 0.0015 in | Chosen. The real ones have splines, not drawn. |
+| Pump outer ring | 3.72 in | Chosen. |
+| Pump body | 4.17 in | Chosen. |
+| Oil pump ahead of the block | 0.74 in | Chosen. Just clear of the timing chain. |
+| Pump back plate | 0.12 in | Chosen. |
+| Pump front wall | 0.16 in | Chosen. |
+| Pump body around the crank, each side | 0.05 in | Chosen. |
+| Pump legs | 0.6 in | Chosen. |
+| Pump legs, where they meet the body | 0.8 in | Chosen. |
+| Lower pump bolts from center | 3.05 in | Chosen. Outside the outer main cap bolts. |
+| Lower pump bolts height | 0.45 in | Chosen. |
+| Upper pump bolts from center | 2.4 in | Chosen. |
+| Upper pump bolts height | 1.7 in | Chosen. |
+| Pump bolt seats | 0.95 in | Chosen. |
+| Oil pump bolts | 8 mm | From [LS Torque Values and OE Block Fastener Sizes, pages 189 and 190 of an LS engine book, hosted by a parts seller](https://cdn.shopify.com/s/files/1/2588/6562/files/bolt-torque-specs.pdf). The table gives only their torque, which matches the other M8 bolts. |
+| Oil pump bolt length | 40 mm | Chosen. |
+| Pump inlet from center | 2.1 in | Chosen. |
+| Pump inlet below center | 1.55 in | Chosen. |
+| Pump inlet boss | 0.95 in | Chosen. |
+| Pickup tube in the pump | 0.45 in | Chosen. |
+| Pump relief valve housing | 0.6 in | Chosen. |
+| Pump relief valve below center | 1.95 in | Chosen. |
+| Pump relief valve, passenger end | 0.4 in | Chosen. |
+| Pump relief valve, driver end | 1.7 in | Chosen. |
+
+**Oil pickup tube**
+
+| Item | Value | Basis |
+|---|---|---|
+| Pickup tube | 0.625 in | Chosen. |
+| Pickup tube in the pump, each side | 0.002 in | Chosen. |
+| Pickup tube bends | 0.6 in | Chosen. |
+| Pickup tube drop | 0.6 in | Chosen. |
+| Pickup tube under the tray | 3.75 in | Chosen. |
+| Pickup screen ahead of the block rear | 8 in | Chosen. |
+| Pickup screen depth | 4.35 in | Chosen. |
+| Pickup screen | 2.6 in | Chosen. |
+| Pickup screen housing height | 0.5 in | Chosen. |
+| Pickup screen rim | 0.14 in | Chosen. |
+
+**Windage tray**
+
+| Item | Value | Basis |
+|---|---|---|
+| Windage tray | 0.06 in | Chosen. |
+| Windage tray past the end main caps | 0.35 in | Chosen. |
+| Windage tray depth | 3.44 in | Chosen. Just below the lowest the crank and rods reach. |
+| Windage tray bottom, half width | 1.45 in | Chosen. |
+| Windage tray side height | 3.02 in | Chosen. |
+| Windage tray side | 2.2 in | Chosen. |
+| Windage tray edge, inside | 2.33 in | Chosen. |
+| Windage tray edge, outside | 3.04 in | Chosen. |
+| Windage tray lip | 0.2 in | Chosen. |
+| Windage tray nut, across corners | 0.51 in | Chosen. |
+| Windage tray nut height | 0.3 in | Chosen. |
+| Windage tray nut flange | 0.54 in | Chosen. |
+
+**Oil pan**
+
+| Item | Value | Basis |
+|---|---|---|
+| Oil pan length | 21.66 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). The drawing is labeled Corvette LS1. Nothing found proves the 2002 LS6 pan matches it. |
+| Oil pan body length | 21.03 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). |
+| Oil pan depth at the front | 1.88 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). |
+| Oil pan shallow part, level to | 15.97 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). |
+| Oil pan depth ahead of the sump | 2.71 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). |
+| Oil pan sump length | 13.37 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). |
+| Oil pan depth | 4.89 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). |
+| Oil pan depth at the rear | 4.65 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). |
+| Oil pan depth at the front of the sump | 4.5 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). Scaled from the drawing. |
+| Oil pan deepest part, front | 10.2 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). Scaled from the drawing. |
+| Oil pan deepest part, rear | 6.2 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). Scaled from the drawing. |
+| Oil pan half width | 4.15 in | Chosen. |
+| Oil pan rail half width | 4.97 in | Chosen. |
+| Oil pan rail thickness | 0.35 in | Chosen. |
+| Oil pan wall | 0.18 in | Chosen. |
+| Oil pan ledge under the rear cover | 0.85 in | Chosen. |
+| Oil pan wings from center | 7 in | Chosen. |
+| Oil pan wing top, inboard | 1.7 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). Scaled from the drawing. |
+| Oil pan wing slope | 0.9 in | Chosen. |
+| Oil pan wing bottom | 3.9 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). Scaled from the drawing. |
+| Driver side wing, rear | 6.3 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). Scaled from the drawing. |
+| Driver side wing, front | 11.1 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). Scaled from the drawing. |
+| Passenger side wing, rear | 9.4 in | Chosen. Just ahead of the starter. |
+| Passenger side wing, front | 13 in | Chosen. |
+| Oil filter mount past the filter | 0.1 in | Chosen. |
+| Oil filter mount | 0.6 in | Chosen. |
+| Oil pan ribs | 0.18 in | Chosen. |
+| Oil pan ribs stand out | 0.55 in | Chosen. |
+| Oil pan ribs depth | 1.6 in | Chosen. |
+| Oil pan side bolts from center | 4.55 in | Chosen. |
+| Oil pan bolt length | 25 mm | Chosen. |
+| Oil pan front bolts from center | 3.1 in | Chosen. |
+| Oil pan rear bolts from center | 3.2 in | Chosen. |
+| Oil pan rear bolts ahead of the block rear | 0.5 in | Chosen. |
+| Oil pan rear bolt length | 20 mm | Chosen. |
+| Oil pan rear bolt shafts | 0.6 in | Chosen. |
+| Oil drain plug | 0.9 in | Chosen. |
+| Oil drain plug hex, across corners | 0.66 in | Chosen. |
+| Oil drain plug depth | 4.1 in | Chosen. |
+| Oil drain plug flange | 0.12 in | Chosen. |
+
+**Oil filter**
+
+| Item | Value | Basis |
+|---|---|---|
+| Oil filter | 2.92 in | Chosen. |
+| Oil filter height | 3.4 in | Chosen. Listed for the UPF44. The outside size is chosen. |
+| Oil filter from center | 5.8 in | Chosen. |
+| Oil filter ahead of the block rear | 2.8 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). Scaled from the drawing. |
+| Oil filter top | 1.5 in | From [ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1](https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide). Scaled from the drawing. |
+| Oil filter rim | 0.1 in | Chosen. |
+| Oil filter bottom corner | 0.35 in | Chosen. |
+
+**Cam retainer plate**
+
+| Item | Value | Basis |
+|---|---|---|
+| Cam retainer plate | 0.12 in | Chosen. |
+| Cam retainer plate hole | 1.9 in | Chosen. Smaller than the cam's journal, so it holds the cam in. |
+| Cam retainer plate corners | 0.3 in | Chosen. |
+| Cam retainer plate bolt circle | 3 in | Chosen. |
+| Cam retainer plate bolt heads | 0.55 in | Chosen. |
+| Cam retainer plate bolt head height | 0.15 in | Chosen. Low enough to pass behind the cam sprocket. |
+
+**Timing chain damper**
+
+| Item | Value | Basis |
+|---|---|---|
+| Chain damper bottom | 1.5 in | Chosen. |
+| Chain damper top | 2.05 in | Chosen. GM listed a damper for the LS1 and LS6. Owners disagree on which blocks had one from the factory, and nothing found settles it for 2002. |
+| Chain damper half width | 1.55 in | Chosen. |
+| Chain damper bar | 0.35 in | Chosen. |
+| Chain damper pads | 0.25 in | Chosen. |
+| Chain damper pads ahead of the block | 0.65 in | Chosen. |
+| Chain damper bolts from center | 0.9 in | Chosen. |
+| Chain damper bolt seats | 0.2 in | Chosen. |
+| Chain damper bolt recesses | 0.66 in | Chosen. |
+
+**Front cover**
+
+| Item | Value | Basis |
+|---|---|---|
+| Front cover inside, around the cam sprocket | 2.87 in | Chosen. |
+| Front cover inside half width at the pan | 3.95 in | Chosen. |
+| Front cover wall | 0.15 in | Chosen. |
+| Front cover flange | 0.45 in | Chosen. |
+| Front cover flange past the space inside | 0.38 in | Chosen. |
+| Front cover bolt lugs | 0.66 in | Chosen. |
+| Front cover depth | 1.68 in | Chosen. |
+| Front cover depth over the cam | 1.2 in | Chosen. |
+| Front cover step height | 2.9 in | Chosen. |
+| Front cover bottom bar | 0.25 in | Chosen. |
+| Front cover bottom bar width | 0.6 in | Chosen. |
+| Front cover bosses for the pan bolts | 0.6 in | Chosen. |
+| Front cover bosses for the pan bolts, height | 1 in | Chosen. |
+| Front cover seal boss | 3.24 in | Chosen. |
+| Front cover seal boss, front | 1.95 in | Chosen. |
+| Front cover top bolts from center | 0.95 in | Chosen. |
+| Front cover top bolts height | 8.16 in | Chosen. |
+| Front cover upper bolts from center | 3.4 in | Chosen. |
+| Front cover upper bolts height | 5.2 in | Chosen. |
+| Front cover lower bolts from center | 4 in | Chosen. |
+| Front cover lower bolts height | 1 in | Chosen. |
+| Front cover bottom bolts from center | 4.42 in | Chosen. |
+| Front cover bottom bolts height | -1.9 in | Chosen. |
+
+**Rear cover**
+
+| Item | Value | Basis |
+|---|---|---|
+| Rear cover inside the block rear | 0.25 in | Chosen. |
+| Rear cover | 0.5 in | Chosen. |
+| Rear cover in its recess | 0.06 in | Chosen. |
+| Rear cover half width at the pan | 4.4 in | Chosen. |
+| Rear cover lower corner from center | 4.4 in | Chosen. |
+| Rear cover lower corner height | -1.4 in | Chosen. |
+| Rear cover side from center | 3.55 in | Chosen. |
+| Rear cover side height | 0.6 in | Chosen. |
+| Rear cover shoulder from center | 2.95 in | Chosen. |
+| Rear cover shoulder height | 2.2 in | Chosen. |
+| Rear cover top corner from center | 1.35 in | Chosen. |
+| Rear cover top corner height | 3.3 in | Chosen. |
+| Rear cover top bolts from center | 1 in | Chosen. |
+| Rear cover top bolts height | 2.9 in | Chosen. |
+| Rear cover upper bolts from center | 2.6 in | Chosen. |
+| Rear cover upper bolts height | 1.9 in | Chosen. |
+| Rear cover lower bolts from center | 3.2 in | Chosen. |
+| Rear cover lower bolts height | 0.35 in | Chosen. |
+| Rear cover bottom bolts from center | 4.05 in | Chosen. |
+| Rear cover bottom bolts height | -1.8 in | Chosen. |
+
+**Rear crank seal**
+
+| Item | Value | Basis |
+|---|---|---|
+| Rear seal, outside | 115 mm | From [Autodoc, crankshaft seals for the 1997 to 2004 Corvette 5.7, seen only in search results](https://www.autodoc.co.uk/car-parts/crankshaft-seal-10889/chevrolet/corvette/corvette-1997/8365-5-7). Listed with an inside of 98 mm, the size of the crank flange. |
+| Rear seal width | 0.33 in | Chosen. |
+| Rear seal inside its cover | 0.05 in | Chosen. |
+| Rear seal channel, half width | 0.08 in | Chosen. |
+
+**Valley cover**
+
+| Item | Value | Basis |
+|---|---|---|
+| Valley cover | 0.2 in | Chosen. |
+| Valley cover half width | 2.82 in | Chosen. |
+| Valley cover past its end bolts | 0.4 in | Chosen. |
+| Valley cover raised panel, half width | 1.6 in | Chosen. |
+| Valley cover raised panel | 0.1 in | Chosen. |
+| Valley floor half width | 1.2 in | Chosen. |
+| Valley bottom | 7.4 in | Chosen. |
+| Valley opening half width | 2.2 in | Chosen. |
+| Valley opening inside the end main bearings | 0.45 in | Chosen. |
+| Valley cover bolts from center | 2.5 in | Chosen. |
+
+**Lifter trays**
+
+| Item | Value | Basis |
+|---|---|---|
+| Lifter tray in its pocket | 0.02 in | Chosen. |
+| Lifter tray guide height | 0.31 in | Chosen. Above where the lifters' round part reaches at full lift. |
+| Lifter tray height | 0.85 in | Chosen. |
+| Lifter tray around the lifter body | 0.05 in | Chosen. |
+| Lifter tray on the lifter flats, each side | 0.006 in | Chosen. |
+| Lifter tray bolt seat | 0.25 in | Chosen. |
+| Lifter tray bolt recess | 0.6 in | Chosen. |
+
+**Valve covers**
+
+| Item | Value | Basis |
+|---|---|---|
+| Valve cover inside height | 1.085 in | Chosen. Worked back from a tall cover listed as 1.625, 0.54 more than stock. |
+| Valve cover wall | 0.13 in | Chosen. |
+| Valve cover flange | 0.2 in | Chosen. |
+| Valve cover flange past its side | 0.15 in | Chosen. |
+| Valve cover top edge | 0.25 in | Chosen. |
+| Valve cover bolts inboard | 1.7 in | Chosen. |
+| Valve cover bolt recesses | 0.6 in | Chosen. |
+| Valve cover bolt recess depth | 0.25 in | Chosen. |
+| Valve cover bolt posts | 0.42 in | Chosen. |
+| Head posts above the valve cover surface | 0.25 in | Chosen. |
+| Valve cover above the head posts | 0.03 in | Chosen. |
+| Valve cover bolts | 6 mm | From [LS Torque Values and OE Block Fastener Sizes, pages 189 and 190 of an LS engine book, hosted by a parts seller](https://cdn.shopify.com/s/files/1/2588/6562/files/bolt-torque-specs.pdf). The table gives only their torque, which matches the other M6 bolts. |
+| Valve cover bolt length | 40 mm | Chosen. |
+
+**Oil filler**
+
+| Item | Value | Basis |
+|---|---|---|
+| Oil filler tube | 0.7 in | Chosen. |
+| Oil filler start inboard | 3.4 in | Chosen. |
+| Oil filler start below the valve cover top | 0.36 in | Chosen. |
+| Oil filler bend height | 15.9 in | Chosen. |
+| Oil filler bend | 0.6 in | Chosen. |
+| Oil filler cap height | 16.6 in | Chosen. |
+| Oil filler cap | 1.24 in | Chosen. |
+| Oil filler cap thickness | 0.3 in | Chosen. |
+| Oil filler cap grip | 0.22 in | Chosen. |
+
+**Coil brackets**
+
+| Item | Value | Basis |
+|---|---|---|
+| Coil bracket inboard | 3 in | Chosen. |
+| Coil bracket width | 1.8 in | Chosen. |
+| Coil bracket | 0.1 in | Chosen. |
+| Coil bracket past its end bolts | 0.35 in | Chosen. |
+| Coil bracket bolts | 6 mm | From [LS Torque Values and OE Block Fastener Sizes, pages 189 and 190 of an LS engine book, hosted by a parts seller](https://cdn.shopify.com/s/files/1/2588/6562/files/bolt-torque-specs.pdf). The table gives only their torque, which matches the other M6 bolts. |
+| Coil bracket bolt length | 16 mm | Chosen. |
+
+**Ignition coils**
+
+| Item | Value | Basis |
+|---|---|---|
+| Coil width | 1.3 in | Chosen. |
+| Coil length | 1.9 in | Chosen. |
+| Coil height | 0.9 in | Chosen. |
+| Coil corners | 0.2 in | Chosen. |
+| Coil feet | 0.15 in | Chosen. |
+| Coil feet width | 0.5 in | Chosen. |
+| Coil tower | 0.5 in | Chosen. |
+| Coil tower above the bracket | 0.42 in | Chosen. |
+| Coil tower length | 0.75 in | Chosen. |
+| Coil connector | 0.3 in | Chosen. |
+
+**Spark plugs**
+
+| Item | Value | Basis |
+|---|---|---|
+| Spark plug gap | 0.04 in | From [Engine Mechanical Specifications LS6, a sheet hosted by a Corvette club that names no publisher](https://www.vetteclub.org/warehouse/tech/C5%20&%20C6/LS6Specs.pdf). |
+| Spark plug hex, across flats | 0.625 in | Chosen. |
+| Spark plug seat | 0.76 in | Chosen. |
+| Spark plug seat height | 0.12 in | Chosen. |
+| Spark plug hex, top | 0.45 in | Chosen. |
+| Spark plug insulator | 0.4 in | Chosen. |
+| Spark plug insulator, top | 0.95 in | Chosen. |
+| Spark plug terminal | 0.25 in | Chosen. |
+| Spark plug height | 1.25 in | Chosen. |
+| Spark plug center electrode | 0.1 in | Chosen. |
+| Spark plug center electrode past the threads | 0.11 in | Chosen. |
+| Spark plug ground strap | 0.05 in | Chosen. |
+| Flash starts | 0° | Chosen. With the piston at the top. The real spark comes a little earlier, by an amount that changes with engine speed and load, so it is not shown. |
+| Flash has faded by | 30° | Chosen. Chosen to be easy to see. The real spark lasts a fraction of this. |
+| Flash size | 3 in | Chosen. |
+
+**Spark plug wires**
+
+| Item | Value | Basis |
+|---|---|---|
+| Spark plug wire boots | 0.68 in | Chosen. |
+| Spark plug wire boots on their posts, each side | 0.01 in | Chosen. |
+| Boot over the coil tower | 0.6 in | Chosen. |
+| Boot over the plug | 0.75 in | Chosen. |
+| Boots past their posts | 0.45 in | Chosen. |
+| Spark plug wire bend outboard | 2.6 in | Chosen. |
+| Spark plug wire bend height | 2.7 in | Chosen. |
+
+**Throttle body**
+
+| Item | Value | Basis |
+|---|---|---|
+| Throttle body wall | 0.17 in | Chosen. |
+| Throttle body length | 2.3 in | Chosen. |
+| Throttle body flange | 0.35 in | Chosen. |
+| Throttle body lip | 0.12 in | Chosen. |
+| Throttle body bolt circle | 4.1 in | Chosen. |
+| Throttle body flange corners | 0.76 in | Chosen. |
+| Throttle body bolts, size | 6 mm | From [LS Torque Values and OE Block Fastener Sizes, pages 189 and 190 of an LS engine book, hosted by a parts seller](https://cdn.shopify.com/s/files/1/2588/6562/files/bolt-torque-specs.pdf). The table gives only their torque, which matches the other M6 bolts. |
+| Throttle body bolt length | 20 mm | Chosen. |
+| Throttle shaft ahead of the manifold | 1.2 in | Chosen. |
+| Throttle shaft | 0.35 in | Chosen. |
+| Throttle blade | 0.08 in | Chosen. |
+| Throttle blade angle | 8° | Chosen. Nearly shut. It does not move in this model. |
+| Throttle blade in its bore | 0.006 in | Chosen. |
+| Throttle motor housing height | 1.1 in | Chosen. |
+| Throttle position sensor | 0.55 in | Chosen. |
+| Throttle motor housing past the body | 1 in | Chosen. |
+| Throttle motor below the shaft | 0.9 in | Chosen. |
+
 **Intake**
 
 | Item | Value | Basis |
@@ -773,7 +1164,7 @@ A few estimates aren't numbers:
 | Intake plenum rear | -14.9 in | Chosen. |
 | Intake plenum half width | 3.1 in | Chosen. |
 | Intake plenum side slope | 0.9 in | Chosen. |
-| Intake plenum bottom | 10.1 in | Chosen. |
+| Intake plenum bottom | 10.25 in | Chosen. |
 | Intake plenum top | 14.6 in | Chosen. |
 | Intake plenum shoulder | 0.8 in | Chosen. |
 | Intake runner end from center | 0.6 in | Chosen. |
@@ -791,8 +1182,6 @@ A few estimates aren't numbers:
 | Intake runner above the head's ledge | 0.03 in | Chosen. |
 | Throttle neck | 3.7 in | Chosen. |
 | Throttle mount face | 3.3 in | Chosen. |
-| Throttle mount | 4.1 in | Chosen. |
-| Throttle mount corners | 0.7 in | Chosen. |
 
 **Fuel_rail**
 
