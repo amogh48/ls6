@@ -13,7 +13,7 @@ It's a static page, built for desktop Chrome and iPhone Safari.
 
 **See it live:** <https://amogh48.github.io/ls6/>
 
-**Status:** everything described above is finished. The exhaust manifolds, water pump, belt-driven accessories and clutch aren't modeled.
+**Status:** everything described above is finished, and runs smoothly on a real iPhone. The exhaust manifolds, water pump, belt-driven accessories and clutch aren't modeled.
 
 This is an unofficial, personal project. Corvette and Z06 are trademarks of General Motors, which has no part in it.
 
@@ -197,7 +197,7 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 - **Some parts aren't modeled.** Among them are the exhaust manifolds, water pump, belt, alternator, power steering pump, A/C compressor, clutch, sensors, wiring harness, dipstick and engine mounts. The block has no water jackets or oil passages, and the covers have no gaskets. The rocker rail is drawn as part of the head, though the real one is a separate steel strip.
 - **Parts are rigid.** There's no lifter hydraulics, valvetrain flex or valve float. The lifter rollers don't spin, and the rings stop just short of the bore wall.
 - **Some parts pass through each other partway through the explode**, such as the rod and crank. They are clear when assembled and when fully apart.
-- **Speed has been tried on one iPhone only.** It was smooth with about 720,000 triangles, before the covers, oil system and ignition were added. The engine now draws about 820,000, or 950,000 in See-through, and hasn't been tried on a phone since. Older phones may not manage it, and see-through parts take the most work to draw. If a phone struggles, simplify the springs first. They are the largest share.
+- **Speed has been tried on one iPhone only.** The full engine was smooth there. It draws about 820,000 triangles, or 950,000 in See-through. Older phones may not manage it, and see-through parts take the most work to draw. If a phone struggles, simplify the springs first. They are the largest share.
 - **The automated iPhone tests are simulated.** They use WebKit on Windows with made-up touches, which isn't Safari on a phone. After changing the viewer, try it by hand: drag, pinch, tap a part, pick a cylinder, switch charts, rotate the phone, and switch apps and back.
 - **A browser test hung once.** A click on a cylinder button timed out in the sideways phone tests. It hasn't happened again, including in 12 repeats, and the cause is unknown.
 - **On a phone held sideways, the panel scrolls.** The whole firing-order chart doesn't fit under the lift chart.
