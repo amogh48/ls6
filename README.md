@@ -110,7 +110,7 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **The GLB is in git and the built site isn't.** The page can then be built without the CAD tools. Each committed version adds about 2 MB to the history for good, so commit it at milestones.
 
-**The site must stay under 3 MB, uncompressed.** GitHub Pages reportedly doesn't compress GLB files.
+**The site must stay under 3 MB, uncompressed.** The real download is smaller: GitHub Pages compresses the files, so a first visit fetches about 1.1 MB.
 
 ## Known limits
 
@@ -121,7 +121,7 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 - **Parts are rigid.** There's no lifter hydraulics, valvetrain flex or valve float. The lifter rollers don't spin, and the rings stop just short of the bore wall.
 - **Some parts pass through each other partway through the explode**, such as the rod and crank. They are clear when assembled and when fully apart.
 - **The automated iPhone tests are simulated.** They use WebKit on Windows with made-up touches, which isn't Safari on a phone. It has been tried by hand on one iPhone, so try it again after changing the viewer: drag, pinch, tap a part, rotate the phone, and switch apps and back.
-- **There's little room left.** The site is 2.8 MB against its 3 MB limit.
+- **There's little room left.** The site is 2.8 MB uncompressed, against its 3 MB limit.
 
 ## Next step
 
