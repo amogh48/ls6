@@ -198,10 +198,7 @@ class Writer:
         return self._once[key]
 
     def _view(self, array: np.ndarray, target=None, stride=None) -> int:
-        """Where some numbers are stored. The same numbers for the same use are stored once."""
-        return self._shared(("view", array.tobytes(), target, stride), lambda: self._store(array, target, stride))
-
-    def _store(self, array: np.ndarray, target, stride) -> int:
+        """Where some numbers are stored. Shapes never share: the packer puts each in its own order first."""
         self.blob += b"\0" * (-len(self.blob) % 4)
         view = {"buffer": 0, "byteOffset": len(self.blob), "byteLength": array.nbytes}
         if target:

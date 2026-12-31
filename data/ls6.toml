@@ -17,7 +17,7 @@ pushrod_length = "gauge"       # gauge | overall
 
 [assembly]
 title = "2002 Corvette Z06 LS6"
-subtitle = "Rotating assembly and valvetrain"
+subtitle = "5.7 liter V8, working model"
 set = "Cylinder"                # what the viewer calls each repeated set of parts
 note = "Shapes marked estimated are not measured from a real engine."
 
@@ -95,6 +95,7 @@ ls1tech_crank = { kind = "forum", title = "LS1Tech, Gen III GM Small Block, a re
 ls_fasteners = { kind = "book", title = "LS Torque Values and OE Block Fastener Sizes, pages 189 and 190 of an LS engine book, hosted by a parts seller", url = "https://cdn.shopify.com/s/files/1/2588/6562/files/bolt-torque-specs.pdf" }
 summit_heads = { kind = "retailer", title = "Summit Racing, How do I install my LS cylinder heads?", url = "https://help.summitracing.com/knowledgebase/article/SR-05187/en-us" }
 chevrolet_gasket = { kind = "manufacturer", title = "Chevrolet Performance head gaskets, 12498544", url = "https://chevrolet.com/performance-parts/components/engine/ls-lt-lsx-series-blocks/cylinder-head-gaskets-and-bolt-kits" }
+ls6_sheet = { kind = "forum", title = "Engine Mechanical Specifications LS6, a sheet hosted by a Corvette club that names no publisher", url = "https://www.vetteclub.org/warehouse/tech/C5%20&%20C6/LS6Specs.pdf" }
 model = { kind = "model", title = "Chosen for this model, no source found" }
 
 # --------------------------------------------------------------- dimensions
@@ -183,7 +184,7 @@ side_hex_height = { label = "Side bolt hex height", value = 0.3, kind = "thickne
 
 [dims.main_bearing]
 width = { label = "Main bearing width", value = 0.76, kind = "thickness", confidence = "estimated", source = ["model"] }
-clearance = { label = "Main bearing clearance, on diameter", value = 0.0015, kind = "clearance", confidence = "estimated", source = ["model"], note = "Chosen to match the rod bearings." }
+clearance = { label = "Main bearing clearance, on diameter", value = 0.0015, kind = "clearance", confidence = "estimated", source = ["model"], note = "Chosen to match the rod bearings. The LS6 sheet allows 0.0008 to 0.0021." }
 
 [dims.cam_bearing]
 width = { label = "Cam bearing width", value = 0.74, kind = "thickness", confidence = "estimated", source = ["model"] }
@@ -194,7 +195,7 @@ compression_ratio = { label = "Compression ratio", value = 10.5, unit = "ratio",
 chamber_volume = { label = "Combustion chamber", value = 65, unit = "cc", confidence = "published", source = ["summit"], note = "The chamber's outline is chosen to reach this.", alternates = [{ value = 64.45, source = ["sloppy"] }] }
 intake_runner = { label = "Intake runner", value = 210, unit = "cc", confidence = "published", source = ["summit"], note = "The runner's shape is chosen to reach this." }
 exhaust_runner = { label = "Exhaust runner", value = 75, unit = "cc", confidence = "published", source = ["summit"], note = "The runner's shape is chosen to reach this." }
-height = { label = "Head height", value = 4.732, from = "head deck face", to = "valve cover surface", confidence = "estimated", source = ["racingcars"] }
+height = { label = "Head height", value = 4.732, from = "head deck face", to = "valve cover surface", confidence = "estimated", source = ["racingcars", "ls6_sheet"] }
 end_wall = { label = "Head past its end bolts", value = 0.62, from = "last head bolt", to = "end of the head", confidence = "estimated", source = ["model"] }
 deck_inboard = { label = "Deck face, inboard edge", value = 4.9, from = "bore center", to = "inboard edge of the head", confidence = "estimated", source = ["model"] }
 intake_face = { label = "Intake face inboard", value = 4.35, from = "bore center", to = "intake manifold face", confidence = "estimated", source = ["model"] }
@@ -214,8 +215,8 @@ chamber_edge = { label = "Chamber inside the gasket bore", value = 0.005, kind =
 chamber_recess = { label = "Valve face below the chamber roof", value = 0.042, kind = "thickness", confidence = "estimated", source = ["model"] }
 seat_inset = { label = "Valve seat in from the valve's edge", value = 0.015, kind = "thickness", confidence = "estimated", source = ["model"] }
 seat_relief = { label = "Clearance around the closed valve's edge", value = 0.03, kind = "clearance", confidence = "estimated", source = ["model"] }
-intake_seat_width = { label = "Intake valve seat width", value = 0.04, kind = "thickness", confidence = "estimated", source = ["racingcars"] }
-exhaust_seat_width = { label = "Exhaust valve seat width", value = 0.07, kind = "thickness", confidence = "estimated", source = ["racingcars"] }
+intake_seat_width = { label = "Intake valve seat width", value = 0.04, kind = "thickness", confidence = "estimated", source = ["racingcars", "ls6_sheet"] }
+exhaust_seat_width = { label = "Exhaust valve seat width", value = 0.07, kind = "thickness", confidence = "estimated", source = ["racingcars", "ls6_sheet"] }
 seat_top_angle = { label = "Valve seat top cut", value = 30, unit = "deg", confidence = "estimated", source = ["ls1tech_dims"], note = "Seen only as quoted in search results." }
 seat_throat_angle = { label = "Valve seat throat cut", value = 60, unit = "deg", confidence = "estimated", source = ["ls1tech_dims"], note = "Seen only as quoted in search results." }
 intake_throat = { label = "Intake throat, as a share of the valve head", value = 0.88, unit = "ratio", confidence = "estimated", source = ["model"] }
@@ -308,7 +309,7 @@ web_at_main = { label = "Web radius around main journal", value = 1.6, kind = "r
 counterweight_half_angle = { label = "Counterweight half angle", value = 62, unit = "deg", confidence = "estimated", source = ["model"] }
 counterweights = { label = "Counterweights", value = 6, unit = "count", confidence = "published", source = ["enginelabs_crank", "engine_builder_blocks", "enginelabs_dart"], note = "Written about standard LS cranks, not the LS6 by name. The two webs beside the middle main have none." }
 main_drilling = { label = "Main journal drilling", value = 0.965, kind = "diameter", confidence = "published", source = ["engine_builder_crank", "ls1tech_crank"], note = "Listed as 24.5 mm, through every main but the first, which is solid. Drilled from the rear." }
-flange_reach = { label = "Crank flange past the rear main", value = 0.857, from = "rear main journal", to = "rear face of the flange", confidence = "estimated", source = ["ls1tech_crank"], note = "Listed as the narrow flange, 0.857. Where that is measured from is assumed." }
+flange_reach = { label = "Crank flange past the rear main", value = 0.857, from = "rear main journal", to = "rear face of the flange", confidence = "estimated", source = ["ls1tech_crank", "summit"], note = "Listed as the narrow flange, 0.857. Where that is measured from is assumed." }
 oil_hole = { label = "Rod journal oil hole", value = 0.19, kind = "diameter", confidence = "estimated", source = ["model"] }
 
 [dims.rod]
@@ -363,7 +364,7 @@ chamfer = { label = "Wrist pin end chamfer", value = 0.03, kind = "thickness", c
 
 [dims.cam]
 cam_to_crank = { label = "Cam to crank", value = 4.914, from = "crank axis", to = "cam axis", confidence = "published", source = ["summit"] }
-journal = { label = "Cam journal", value = 2.165, kind = "diameter", confidence = "estimated", source = ["ls1tech_dims"], note = "The lobe tip must pass through this bearing." }
+journal = { label = "Cam journal", value = 2.165, kind = "diameter", confidence = "estimated", source = ["ls1tech_dims", "ls6_sheet"], note = "The lobe tip must pass through this bearing." }
 base_radius = { label = "Lobe base circle", value = 0.748, kind = "radius", confidence = "estimated", source = ["ls1tech_dims"], note = "The source calls it base circle. It only fits the cam journal if it is a radius." }
 journal_width = { label = "Cam journal width", value = 0.9, kind = "thickness", confidence = "estimated", source = ["model"] }
 lobe_width = { label = "Lobe width", value = 0.47, kind = "thickness", confidence = "estimated", source = ["model"], note = "Covers the 0.44 roller and clears the lifter of the opposite bank." }
@@ -454,7 +455,7 @@ intake_diameter = { label = "Intake valve head", value = 2.000, kind = "diameter
 exhaust_diameter = { label = "Exhaust valve head", value = 1.550, kind = "diameter", confidence = "published", source = ["summit"] }
 intake_length = { label = "Intake valve length", value = 4.874, from = "center of valve face", to = "stem tip", confidence = "published", source = ["manley_intake"] }
 exhaust_length = { label = "Exhaust valve length", value = 4.923, from = "center of valve face", to = "stem tip", confidence = "published", source = ["manley_exhaust"] }
-stem = { label = "Valve stem", value = 0.3135, kind = "diameter", confidence = "estimated", source = ["ls1tech_dims"], note = "Listed as 7.955 to 7.976 mm." }
+stem = { label = "Valve stem", value = 0.3135, kind = "diameter", confidence = "estimated", source = ["ls1tech_dims", "ls6_sheet"], note = "Listed as 7.955 to 7.976 mm." }
 margin = { label = "Valve head edge thickness", value = 0.050, kind = "thickness", confidence = "estimated", source = ["model"] }
 spacing = { label = "Valve spacing", value = 1.910, from = "intake valve axis", to = "exhaust valve axis, along the crank", confidence = "estimated", source = ["ls1tech_valves"] }
 intake_forward = { label = "Intake valve forward of bore", value = 0.830, from = "bore axis", to = "intake valve axis, toward the front", confidence = "estimated", source = ["ls1tech_valves", "ls1tech_order"], note = "A forum reading of an aftermarket cathedral casting. An even 0.955 split would cut 0.035 into the bore.", alternates = [{ value = 0.850, source = ["model"], note = "Suggested in review. Also clears." }] }
@@ -562,7 +563,7 @@ letters_x = { label = "Name position", value = 4.6, from = "crank axis", to = "b
 letters_in = { label = "Name from the front edge", value = 0.9, from = "end the name starts from", to = "its first letter", confidence = "estimated", source = ["model"] }
 recess = { label = "Name recess", value = 0.05, kind = "thickness", confidence = "estimated", source = ["model"] }
 inlay = { label = "Name inlay", value = 0.02, kind = "thickness", confidence = "estimated", source = ["model"] }
-relief = { label = "Rib and engine size relief", value = 0.07, kind = "thickness", confidence = "estimated", source = ["model"] }
+relief = { label = "Rib and engine size relief", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
 ribs = { label = "Ribs in each set", value = 4, unit = "count", confidence = "estimated", source = ["model"] }
 rib_x = { label = "First rib", value = 6.4, from = "crank axis", to = "first rib, sideways", confidence = "estimated", source = ["model"] }
 rib_step = { label = "Rib spacing", value = 0.62, kind = "thickness", confidence = "estimated", source = ["model"] }

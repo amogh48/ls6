@@ -153,7 +153,7 @@ async function start() {
   stage.covered = () => {
     const [view, title, bar, outer] = ['view', 'title', 'sets', 'outer'].map((id) => $(id).getBoundingClientRect());
     const top = outer.width > view.width / 3 ? outer.bottom : title.bottom; // on a wide screen it only takes a corner
-    return { top: top - view.top, bottom: bar.height && bar.left < view.right ? Math.max(0, view.bottom - bar.top) : 0 };
+    return { top: top - view.top + 8, bottom: bar.height && bar.left < view.right ? Math.max(0, view.bottom - bar.top) : 0 };
   };
   setPosition(0); // fills the panel first, so the view is framed at its final size
   stage.show(model);

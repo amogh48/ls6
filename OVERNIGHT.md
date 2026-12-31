@@ -63,6 +63,30 @@ of the engine.
 
 The approved milestone 3 plan is in Claude Code's plan file, outside the repo.
 
+# Milestone 4 plan
+
+All for a 2002 Z06 with the 6-speed manual. Everything here gets its own part, source and confidence like the rest.
+
+| Part | What is known | What has to be estimated |
+|---|---|---|
+| Crank snout | 1.480 in across (balancer maker's sheet). It ends 0.094 to 0.176 in inside the balancer | Its length, worked out from where the balancer's bolt face sits |
+| Rear flange | 0.857 in (Summit), six bolts (Modern Driveline), M11 | Seal diameter 4.527 and bolt circle 3.110 (forum and search results), pilot hole |
+| 24x wheel | 24 teeth, two rows out of step, pulses of 3 and 12 degrees every 15, pressed on just ahead of the rear main | Diameter, width, and the order of wide and narrow teeth |
+| Timing set | Cam to crank 4.914, three-bolt cam sprocket with round lightening holes (photo of GM 12552953) | 22 and 44 teeth and 60 links (seller listings), and a pitch that closes the loop exactly |
+| Balancer | Corvette type, GM 12560115. 7.33 in six-rib and 7.07 in four-rib pulleys, 1.93 and 3.27 in ahead of the block, bolt face 1.40 in behind the front edge (ICT Billet) | Hub, rubber ring and web |
+| Flywheel | 168 teeth, 14.125 in ring gear, 24.4 lb iron | Thickness, chosen so the weight comes out right |
+| Starter | GM 9000854: 11 teeth, 237 mm long, two bolts, passenger side low at the rear | Position from the gear pitch, body sizes, mounting pad |
+
+A check on the balancer figures: the same table gives the Corvette, Camaro and truck balancers different depths, yet all three put the crank bolt's face 2.67 in ahead of the block. That's what one shared crank should do.
+
+**Motion.** Parts that turn with the crank or cam borrow its motion. The chain is solved as a loop: straight runs between the sprockets and one tooth per link around them. Every link plays the same stored path, starting one link further along, so 60 links cost about as much as one. A full cycle moves the chain 44 links, an even number, so inner and outer links swap places cleanly and the loop has no jump.
+
+**Checks.** New running fits: link to link, and rollers on both sprockets. New gap: starter pinion to ring gear. New tests: exactly 2:1, every link the same length at every degree, links moving with the teeth, the pinion meshing if slid back, and all the published sizes measured from the finished shapes.
+
+**Order.** Crank ends, timing set and balancer first. Then flywheel, ring gear and starter, with a pad and a notch in the block for it. Then the full check, exploded view, README and report.
+
+**Left out:** clutch, front cover, oil pump, cam retainer plate, chain damper and crank sensor.
+
 # Progress
 
 Update this after every step.
@@ -73,7 +97,27 @@ Update this after every step.
 - [x] Crank fixes: six counterweights, main drilling 24.5 mm from the rear, front main solid.
 - [x] M3 step 3: block, main caps, main and cam bearings.
 - [x] M3 step 4: full collision check, 31,475 pairs at every degree, no parts intersect. Exploded offsets set.
-- [ ] M3 step 5: covers, intake and fuel rails. Drafted outside the repo.
+- [x] M3 step 5: covers, intake and fuel rails.
+- [x] M3 step 6: Solid / See-through / Off control, phone layout, offline file.
+- [x] M3 step 7: README.
+- [ ] M4: planned and researched above and below. No code yet. Work stopped here at the usage limit.
+
+Still to do before milestone 4: record 1.901 (Motor, between rocker pedestals) and 1.913 (racingcars, between valve guides) as alternates on `valve.spacing`. That changes the data file, so rebuild and recheck after it.
+
+# Milestone 4 research
+
+- Balancer: GM 12560115. ICT Billet swap guide (https://ictbillet.com/pages/auto-parts/ls-crank-pulley-harmonic-balancer-swap-guide), measured from the front face of the block to the rib nearest it: four-rib 1.93, six-rib 3.27. Diameters 7.07 and 7.33. Bolt face to outermost pulley edge 1.40 (wet sump). Listed order suggests, and a forum thread agrees, that the four-rib A/C pulley is the inner one.
+- Belt grooves: 3.56 mm pitch, 40 degrees (ISO 9981).
+- Crank bolt M16 x 2.0 x 105 (`ls_fasteners`). With the bolt face 2.67 ahead of the block, the bolt reaches 4.0 in into the crank, through the front main. That clashes with "the front main is solid" in the crank test, which looks at the center of the front main. Unresolved: the main drilling still stops short of it, but the bolt hole would not.
+- Snout: 1.480 to 1.481 (Professional Products LS-1 sheet). A 2002 owner measured 1.4821. No length found.
+- Flange: Summit lists 0.857 and "24x"; Modern Driveline (https://www.moderndriveline.com/choosing-a-gm-flywheel/) says six bolts and 168 teeth for every LS. Bolt circle 3.110 and seal 4.527 are from the racingcars list. One forum measurement puts the flange 0.281 and the pilot boss 0.594 past the block. Pilot bearing 12557583 is 43.3 mm across and 13 mm thick (forum).
+- 24x wheel: two rows out of step, teeth of 12 and 3 degrees every 15 (https://www.lsenginediy.com/crankshaft-camshaft-signals-guide/). Order, each number one 15 degree slot, from the VEMS wiki (http://www.vems.hu/wiki/index.php?page=MembersPage%2FJorgenKarlsson%2FTwentyFourX): 12,3,3,3,3,3, 12,3,3,3,12,12, 3,3,12,12,12,3, 12,3,12,12,12,12. The page doesn't say that its 0 is cylinder 1 at top center. Lingenfelter's photo of the wheel (GM 12559353) puts the hole at about 0.58 of the outside diameter. No diameter found.
+- Cam sprocket: Lingenfelter's photo of GM 12552953 (1997-2004) shows three bolts and nine round holes. (https://www.lingenfelter.com/PDFdownloads/Engine%20Crankshaft%20Reluctor%20Wheel%20and%20Camshaft%20Gear%20Tooth%20Count%20Information.pdf)
+- Chain: 22 and 44 teeth, 60 links (seller listings). At 4.914 in between centers, 60 links close at a pitch of about 0.3772.
+- Flywheel: 14.125 in ring gear (BluePrint BPPLS1611), 24.4 lb (JEGS 555-601260, seen through search). No thickness found.
+- Starter: GM 9000854, 11 teeth, 237 mm, two M10 x 1.5 bolts, 46.5 and 120 mm (forum). The crank sensor's hole is in the side of the block above it.
+
+The LS6 specification sheet (`ls6_sheet` in the data) backs up several forum figures. It looks like GM's own service data but names no publisher, so those numbers stay estimated. If Amogh accepts it as GM's, head height, both seat widths, the cam journal and the valve stem could become published.
 
 # Choices made for Amogh
 
@@ -84,3 +128,8 @@ Update this after every step.
 - Removing the two counterweights beside the center main makes no more room for the block's center web: the crank arms still sweep 3.13 in, against 3.05 for the counterweights.
 - The two short head bolts per head go in holes 9 and 10 (Summit). That those are the outboard ones at each end is my reading.
 - The crank flange is taken as the narrow one, 0.857 in past the rear main (forum), flush with the block's rear face.
+- Cover ribs and "5.7L" raised 0.12 instead of 0.07, so they show.
+- The page subtitle is now "5.7 liter V8, working model".
+- The opening view looks down from higher than before, so the cover lettering can be read. The viewer now frames parts by their real outline, not by a box around them, so they appear larger.
+- Tests that tap a piston first turn the outer parts off and look from the side, because the solid covers hide the pistons. A new check taps the crank through the see-through block.
+- Estimates changed for the covers and seats: head ledge 0.75 to 0.70, valve gap in the chamber 0.124 to 0.168.

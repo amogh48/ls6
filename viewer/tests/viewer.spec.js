@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  copies, eye, filePosition, fingers, info, nameOf, offscreen, open, outerNow, pickSet, pointOn, positions, reachable, selected, setIds,
+  copies, eye, filePosition, fingers, info, lookInside, nameOf, offscreen, open, outerNow, pickSet, pointOn, positions, reachable, selected, setIds,
   setOuter, setSlider, skipDrawing, tap, visible, visibleCopies, watch,
 } from './helpers.js';
 import * as rig from './two-parts.js';
@@ -162,7 +162,7 @@ test.describe('the site', () => {
     await page.getByRole('button', { name: 'Fit view' }).click();
     expect(await offscreen(page, { clear: true }), 'under the title or the buttons').toEqual([]);
     // The check itself must notice when parts leave the view.
-    await page.evaluate(() => window.explorer.camera.position.lerp(window.explorer.controls.target, 0.5));
+    await page.evaluate(() => window.explorer.camera.position.lerp(window.explorer.controls.target, 0.75));
     expect((await offscreen(page)).length).toBeGreaterThan(0);
     const layout = await page.evaluate(() => {
       const { renderer } = window.explorer;
@@ -183,7 +183,7 @@ test.describe('the site', () => {
 
   test('a tap selects the part under it and shows every dimension with its source', async ({ page }, testInfo) => {
     await skipDrawing(page);
-    await setOuter(page, 'clear');
+    await lookInside(page); // the solid covers would hide most pistons
     await setSlider(page, '#cycle', 440);
     for (const [id, set] of [['piston', '3'], ['crank', null]]) {
       await tap(page, await pointOn(page, nameOf(id, set)), isPhone(testInfo));
@@ -213,11 +213,13 @@ test.describe('the site', () => {
 
   test('a tap lights one copy and points the readouts at its set', async ({ page }, testInfo) => {
     await skipDrawing(page);
-    await setOuter(page, 'clear');
+    await lookInside(page); // the solid covers would hide piston 5
     const lit = () => page.evaluate(() => window.explorer.model.parts.flatMap((p) => p.copies.filter((c) => c.material.emissiveIntensity > 0).map((c) => (c.set ? `${p.id}.${c.set}` : p.id))));
     const whose = () => page.locator('#focus').textContent();
     expect(await lit()).toEqual([]);
     await tap(page, await pointOn(page, 'piston.5'), isPhone(testInfo));
+    expect(await lit()).toEqual(['piston.5']);
+    await setOuter(page, 'clear');
     expect(await lit()).toEqual(['piston.5']);
     expect(await whose()).toBe(`${info.sets.label} 5`);
     expect(await page.evaluate(() => window.explorer.model.shownSet)).toBeNull(); // the rest stay on screen
@@ -232,6 +234,7 @@ test.describe('the site', () => {
     // A part that serves every set leaves the readouts alone.
     await page.keyboard.press('Escape');
     if (isPhone(testInfo)) await page.getByRole('button', { name: 'Close parts' }).click();
+    await setOuter(page, 'off');
     await tap(page, await pointOn(page, 'crank'), isPhone(testInfo));
     expect(await lit()).toEqual(['crank']);
     expect(await whose()).toBe(`${info.sets.label} 5`);
@@ -334,7 +337,7 @@ test.describe('the site', () => {
     await pointOn(page, null);
   });
 
-  test('what surrounds the rest is solid, clear or off', async ({ page }) => {
+  test('what surrounds the rest is solid, clear or off', async ({ page }, testInfo) => {
     await skipDrawing(page);
     const ids = (test) => info.parts.filter(test).map((p) => p.id);
     const [clears, solids, inside] = [ids((p) => p.outer === 'clear'), ids((p) => p.outer === 'solid'), ids((p) => !p.outer)];
@@ -354,6 +357,11 @@ test.describe('the site', () => {
     const open = await reachable(page);
     expect(open).toEqual(expect.arrayContaining(['piston', 'crank', 'valve_intake', 'cover_driver'])); // straight through to the parts inside
     expect(open.filter((id) => clears.includes(id))).toEqual([]);
+    await lookInside(page, 'clear');
+    await tap(page, await pointOn(page, 'crank'), isPhone(testInfo));
+    expect(await selected(page)).toEqual({ id: 'crank', set: null });
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Close parts' }).click({ timeout: 500 }).catch(() => {}); // phones only
 
     await setOuter(page, 'off');
     expect(await visible(page)).toEqual(inside);

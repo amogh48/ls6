@@ -7,7 +7,8 @@ import pytest
 from scipy.spatial import cKDTree
 
 from ls6 import export, parts
-from ls6.glb import METERS, mesh_shape
+from ls6.glb import METERS, mesh_shape, pack
+from ls6.layout import Engine, shape_of
 from ls6.spec import CONFIDENCE
 
 
@@ -63,6 +64,29 @@ def test_copies_share_their_shape_and_motion(model):
     blobs = [model.blob[v["byteOffset"] : v["byteOffset"] + v["byteLength"]] for v in views]
     large = [x for x in blobs if len(x) > 1000]
     assert len(set(large)) == len(large)  # nothing is stored twice
+
+
+@pytest.mark.long
+def test_packing_keeps_every_triangle(model, mech):
+    """Packing renumbers each shape's corners. Every triangle must still join the same three, facing the same way."""
+    engine, seen = Engine(mech), set()
+
+    def triangles(points, normals, corners):
+        at = np.round(np.hstack([points, normals])).astype(np.int64)[corners.reshape(-1, 3).astype(np.int64)]
+        turns = np.stack([np.roll(at, k, axis=1).reshape(len(at), -1) for k in range(3)])  # may start at any corner
+        first = [min(range(3), key=lambda k: tuple(turns[k, i])) for i in range(len(at))]
+        return sorted(map(tuple, turns[first, range(len(at))]))
+
+    for part, info in mech.spec.raw["parts"].items():
+        shapes = [p.shape for p in engine.pieces(part)] if info.get("shared") else [shape_of(part)]
+        for shape, (node, _, _) in zip(shapes, model.pieces(part), strict=True):
+            if shape in seen:
+                continue
+            seen.add(shape)
+            made = pack(mesh_shape(parts.make(mech, shape), *export.MESH.get(shape, export.NORMAL)))
+            prim = model.doc["meshes"][model.mesh_of(node)]["primitives"][0]
+            stored = [model.read(prim["attributes"][k]) * full for k, full in (("POSITION", 32767), ("NORMAL", 127))]
+            assert triangles(made.points, made.normals, made.triangles) == triangles(*stored, model.read(prim["indices"])), shape
 
 
 def test_glb_fits_the_download_budget():

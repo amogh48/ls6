@@ -43,6 +43,28 @@ export async function loadModel(folder) {
   return new Model(await loader.parseAsync(await from.file(entry.file), ''));
 }
 
+/** Every direction from the middle of a cube to a grid of points on its surface, 98 in all. */
+const WAYS = [-2, -1, 0, 1, 2].flatMap((x) => [-2, -1, 0, 1, 2].flatMap((y) => [-2, -1, 0, 1, 2].map((z) => new Vector3(x, y, z))))
+  .filter((v) => Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) === 2);
+const outlines = new WeakMap();
+
+/** A shape's furthest points each way. They hug it better than the corners of its box. */
+function furthest(geometry) {
+  if (!outlines.has(geometry)) {
+    const at = geometry.attributes.position;
+    const [best, most, p] = [new Int32Array(WAYS.length), new Float64Array(WAYS.length).fill(-Infinity), new Vector3()];
+    for (let i = 0; i < at.count; i++) {
+      p.fromBufferAttribute(at, i);
+      WAYS.forEach((way, k) => {
+        const reach = p.dot(way);
+        if (reach > most[k]) [most[k], best[k]] = [reach, i];
+      });
+    }
+    outlines.set(geometry, [...new Set(best)].map((i) => new Vector3().fromBufferAttribute(at, i)));
+  }
+  return outlines.get(geometry);
+}
+
 export class Model {
   constructor(gltf) {
     this.info = gltf.asset.extras.explorer;
@@ -280,16 +302,12 @@ export class Model {
     return raycaster.intersectObjects(this.#meshes('visible', (p) => !this.isClear(p)), false)[0]?.object.userData.owner ?? null;
   }
 
-  /** Corners of a box around each part, in world space. */
+  /** The points that reach furthest out of each part, in world space. */
   corners(scope = 'all') {
     this.root.updateMatrixWorld(true);
     const choices = [this.#meshes(scope), this.#meshes('visible'), this.#meshes('all')];
-    return choices.find((meshes) => meshes.length).flatMap((mesh) => {
-      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-      const { min, max } = mesh.geometry.boundingBox;
-      return Array.from({ length: 8 }, (_, i) =>
-        new Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(mesh.matrixWorld));
-    });
+    return choices.find((meshes) => meshes.length)
+      .flatMap((mesh) => furthest(mesh.geometry).map((p) => p.clone().applyMatrix4(mesh.matrixWorld)));
   }
 
   radius() {

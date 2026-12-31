@@ -117,6 +117,17 @@ export const offscreen = (page, { clear = false } = {}) =>
     return model.parts.flatMap((p) => p.copies.filter((c) => c.offsetNode.visible && c.meshes.some(out)).map((c) => (c.set ? `${p.id}.${c.set}` : p.id)));
   }, clear);
 
+/** What surrounds the moving parts out of the way, then seen from the side and as large as they fit. */
+export async function lookInside(page, how = 'off') {
+  await setOuter(page, how);
+  await page.evaluate(() => {
+    const { camera, controls } = window.explorer;
+    const away = camera.position.distanceTo(controls.target);
+    camera.position.set(0.75, 0.25, 1).setLength(away).add(controls.target);
+  });
+  await page.getByRole('button', { name: 'Fit view' }).click();
+}
+
 /** A window point showing 'part' or 'part.set', away from its edges. Null finds empty background. */
 export async function pointOn(page, name) {
   const spot = await page.evaluate((name) => {

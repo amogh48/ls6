@@ -23,7 +23,7 @@ def test_every_shape_is_sound(shapes, mech):
     assert set(shapes) == used
     for name, shape in shapes.items():
         assert shape.is_valid, name
-        assert len(shape.solids()) == (3 if name == "rings" else 1), name
+        assert len(shape.solids()) == {"rings": 3, "cover_lettering": len("CORVETTE")}.get(name, 1), name
         assert shape.volume > 0.05, name
 
 

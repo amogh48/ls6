@@ -69,8 +69,22 @@ export async function pack(bytes) {
     }
   }
 
+  // Shapes that differ only in size can end up with the same normals and triangles. Keep one copy.
+  // This has to come last: a list shared any earlier would be put in order once for each shape.
+  const kept = new Map();
+  const home = views.map((_, i) => {
+    const { mode, stride } = plan[i];
+    const key = `${mode} ${stride} ${Buffer.from(data[i]).toString('latin1')}`;
+    if (!kept.has(key)) kept.set(key, { i, at: kept.size });
+    return kept.get(key).at;
+  });
+  for (const a of accessors) a.bufferView = home[a.bufferView];
+  const unique = [...kept.values()].map(({ i }) => i);
+  doc.bufferViews = unique.map((i) => views[i]);
+
   let [at, plain] = [0, 0];
-  const chunks = views.map((v, i) => {
+  const chunks = unique.map((i) => {
+    const v = views[i];
     const { mode, stride, count } = plan[i];
     // The codec works in steps of four bytes, which one-number tracks and whole-number rows all are.
     const chunk = MeshoptEncoder.encodeGltfBuffer(data[i], count, stride, mode, VERSION);
