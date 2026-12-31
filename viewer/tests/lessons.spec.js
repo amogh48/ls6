@@ -74,7 +74,7 @@ const everything = (page) => page.evaluate(() => {
 
 test.describe('on a computer', () => {
   test.beforeEach(async ({ page, baseURL }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop-chromium', 'lessons need a wide screen');
+    test.skip(testInfo.project.name !== 'desktop-chromium', 'phones have their own tests below');
     page.problems = watch(page, baseURL);
     page.lessonRequests = [];
     page.on('request', (r) => r.url().includes('lessons') && page.lessonRequests.push(r.url()));
@@ -1318,7 +1318,7 @@ test.describe('on a computer', () => {
     await expect(card(page).locator('h2')).toHaveCount(0);
   });
 
-  test('resizing keeps the view, and a window too narrow for the lesson pauses it', async ({ page }) => {
+  test('resizing keeps the view, and the lesson carries on in a narrow window', async ({ page }) => {
     await skipDrawing(page);
     await setSlider(page, '#explode', 25);
     const before = await everything(page);
@@ -1328,10 +1328,11 @@ test.describe('on a computer', () => {
     await expect(page.locator('#restore')).toBeHidden();
     expect((await offscreen(page)).filter((name) => !name.startsWith('crank'))).toEqual([]);
     await page.setViewportSize({ width: 800, height: 900 });
-    await expect(page.locator('#sets')).toBeVisible();
-    await expect(page.locator('#labels span')).toHaveCount(0);
+    await expect(page.locator('#sets')).toBeHidden();
+    await expect(card(page).locator('h2')).toBeInViewport();
+    await expect(page.locator('#play')).toBeInViewport();
+    expect((await offscreen(page)).filter((name) => !name.startsWith('crank'))).toEqual([]);
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.locator('#resume').click();
     await expect(card(page).locator('h2')).toHaveText(lesson.steps[index('predict')].title);
     await button(page, 'End lesson').click();
     expect(await everything(page)).toEqual(before);
@@ -1447,7 +1448,7 @@ test('twelve notes stay shut, and unfetched, until one is opened', async ({ page
     await expect(row.locator('dt')).toHaveText(lines.map(([heading]) => heading));
     await expect(row.locator('dd')).toHaveText(lines.map(([, text]) => text));
     expect(await row.locator('a').evaluateAll((all) => all.map((a) => ({ title: a.textContent, url: a.getAttribute('href') })))).toEqual(sources);
-    await expect(row.locator('.follow').filter({ visible: true })).toHaveCount(wide && link ? 1 : 0); // lessons need a wide screen
+    await expect(row.locator('.follow').filter({ visible: true })).toHaveCount(link ? 1 : 0);
     expect(await page.locator('#side').evaluate((e) => e.scrollWidth - e.clientWidth), part).toBe(0);
     await expect(row.locator('dl')).toBeInViewport();
   }
@@ -1455,8 +1456,7 @@ test('twelve notes stay shut, and unfetched, until one is opened', async ({ page
   expect(problems).toEqual([]);
 });
 
-test('a link opens the page on the first step of its lesson', async ({ page, baseURL }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop-chromium', 'lessons need a wide screen');
+test('a link opens the page on the first step of its lesson', async ({ page, baseURL }) => {
   const problems = watch(page, baseURL);
   await open(page, `./#learn/${lesson.id}`);
   await skipDrawing(page);
@@ -1474,24 +1474,89 @@ test('a link opens the page on the first step of its lesson', async ({ page, bas
   expect(problems).toEqual([]);
 });
 
-test('phones say what lessons need, and keep the explorer', async ({ page, baseURL }, testInfo) => {
+for (const { id, title, steps } of packed.lessons) {
+  test(`${id} fits a phone at every step`, async ({ page, baseURL }, testInfo) => {
+    test.skip(testInfo.project.name === 'desktop-chromium', 'phones only');
+    const problems = watch(page, baseURL);
+    await open(page, `./#learn/${id}`);
+    await skipDrawing(page);
+    const upright = testInfo.project.name === 'iphone-webkit';
+    const heights = new Set();
+    /** Readings too wide for their column, or a table or note too tall for its place. */
+    const cut = () => page.locator('#data').evaluate((data) => [
+      ...[...data.querySelectorAll('th, td')].filter((c) => c.scrollWidth > c.clientWidth).map((c) => c.textContent),
+      ...(data.scrollHeight > data.clientHeight ? ['too tall'] : []),
+    ]);
+    for (const [i, step] of steps.entries()) {
+      await test.step(step.title, async () => {
+        await expect(card(page).locator('h2')).toHaveText(step.title);
+        await expect(card(page).locator('h2')).toBeInViewport({ ratio: 1 });
+        const reach = async () => {
+          for (const control of [button(page, 'Back'), button(page, i < steps.length - 1 ? 'Next' : 'Finish'), page.locator('#play'), page.locator('#cycle'), button(page, 'End lesson')]) await expect(control).toBeInViewport({ ratio: 1 });
+          expect(await page.locator('#side').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+          expect(await cut()).toEqual([]);
+          heights.add(await page.locator('#stage').evaluate((e) => e.clientHeight));
+        };
+        await reach();
+        await doAll(page, step);
+        await reach();
+        const said = card(page).locator('.reply, .then').filter({ hasText: /./ });
+        if (await said.count()) await expect(said.last()).toBeInViewport({ ratio: 0.9 });
+        const chart = page.locator('#charts .wanted .plot');
+        if (step.chart) expect(await chart.evaluate((e) => e.clientHeight)).toBeGreaterThan(55);
+      });
+      if (i < steps.length - 1) await button(page, 'Next').click();
+    }
+    // One height all the way through, or the engine would jump from step to step.
+    expect(heights.size).toBe(1);
+    const share = [...heights][0] / page.viewportSize().height;
+    expect(share).toBeGreaterThan(upright ? 0.38 : 0.99);
+    expect(problems).toEqual([]);
+  });
+}
+
+test('a phone can leave a lesson, come back, and get its own view back', async ({ page, baseURL }, testInfo) => {
   test.skip(testInfo.project.name === 'desktop-chromium', 'phones only');
   const problems = watch(page, baseURL);
   await open(page);
+  await skipDrawing(page);
+  await setSlider(page, '#cycle', 123);
+  await setSlider(page, '#explode', 30);
+  const before = await everything(page);
   await page.getByRole('button', { name: 'Parts', exact: true }).click();
-  await tab(page, 'Learn');
-  await expect(card(page)).toContainText('wider screen');
-  await expect(card(page)).toContainText(lesson.title);
-  await expect(card(page).getByRole('button')).toHaveCount(0);
+  await begin(page);
+  await button(page, 'Next').click();
+  await settled(page);
+  await expect(page.locator('#open-parts')).toBeHidden();
+  // Looking around brings up Restore view, clear of the buttons on either side of it.
+  await page.evaluate(() => {
+    const { camera, controls, stage } = window.explorer;
+    camera.position.applyAxisAngle(camera.up, 0.7);
+    controls.update();
+    stage.draw();
+  });
+  const [tabs, restore, end] = await Promise.all([page.locator('#side-tabs'), page.locator('#restore'), button(page, 'End lesson')].map((b) => b.boundingBox()));
+  expect(tabs.x + tabs.width).toBeLessThan(restore.x);
+  expect(restore.x + restore.width).toBeLessThan(end.x);
+  await page.locator('#restore').click();
+  await expect(page.locator('#restore')).toBeHidden();
+  // A part's card takes the place of the step, and leads back to it.
+  await pick(page, 'piston');
+  await expect(detail(page)).toBeVisible();
+  await expect(detail(page).locator('.close')).toBeHidden();
+  await detail(page).getByRole('button', { name: 'Back to lesson' }).click();
+  await expect(card(page).locator('h2')).toHaveText(lesson.steps[1].title);
+  // Pausing gives the explorer back, with the parts in their sheet.
   await tab(page, 'Parts');
-  await expect(page.locator('#groups')).toBeVisible();
-  // A shared link leads to the same line, not to a page that seems to ignore it.
-  await page.goto(`./#learn/${lesson.id}`);
-  await page.reload();
-  await page.waitForFunction(() => window.explorer);
-  await expect(card(page)).toContainText('wider screen');
-  await expect(card(page)).toBeInViewport();
-  expect(await page.evaluate(() => window.explorer.lesson.now)).toBeNull();
+  await expect(page.locator('#paused')).toBeVisible();
+  await page.getByRole('button', { name: 'Close parts' }).click();
+  await expect(page.locator('#sets')).toBeVisible();
+  await page.locator('#open-parts').click();
+  await page.locator('#resume').click();
+  await expect(card(page).locator('h2')).toHaveText(lesson.steps[1].title);
+  await button(page, 'End lesson').click();
+  await page.getByRole('button', { name: 'Close parts' }).click();
+  expect(await everything(page)).toEqual(before);
   expect(problems).toEqual([]);
 });
 

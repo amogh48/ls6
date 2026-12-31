@@ -151,7 +151,10 @@ async function start() {
       charts.only(...(lesson.running ? [lesson.chart, lesson.look.lines] : [null]));
     };
     lesson = new Lesson({ model, stage, playback }, {
-      arrange: (on) => document.documentElement.classList.toggle('lesson', on),
+      arrange: (on) => {
+        document.documentElement.classList.toggle('lesson', on);
+        side.dock(on);
+      },
       redrawn: () => {
         dress(); // first, since the view keeps clear of the names
         side.sync();
@@ -204,9 +207,12 @@ async function start() {
   stage.covered = () => {
     const [view, title, bar, outer] = ['view', 'title', 'sets', 'outer'].map((id) => $(id).getBoundingClientRect());
     // On a wide screen the title only takes a corner, unless a pane puts something right under it.
-    const top = outer.width > view.width / 3 ? outer.bottom : stage.panes ? $('subtitle').getBoundingClientRect().bottom : title.bottom;
+    // On a phone, a lesson has the tabs up there instead.
+    const tabs = lesson?.running && side.sheet.matches && $('side-tabs').getBoundingClientRect();
+    const top = tabs ? tabs.bottom : outer.width > view.width / 3 ? outer.bottom : stage.panes ? $('subtitle').getBoundingClientRect().bottom : title.bottom;
     const bottom = bar.height && bar.left < view.right ? Math.max(0, view.bottom - bar.top) : 0;
-    return { top: top - view.top + 8, bottom: bottom + (labels?.foot ?? 0), sides: labels?.margin ?? 0 };
+    const usual = { top: top - view.top + 8, bottom: bottom + (labels?.foot ?? 0), sides: labels?.margin ?? 0 };
+    return tabs && labels.row ? [usual, { ...usual, bottom: bottom + labels.row, sides: 0, under: true }] : usual;
   };
   playback.set(0); // fills the panel first, so the view is framed at its final size
   stage.show(model);

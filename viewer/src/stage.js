@@ -11,6 +11,7 @@ const UP = new Vector3(0, 1, 0);
 const NEAR = [0, 5, 10, 15]; // CSS pixels a tap can miss a thin part by, when only a few parts are asked about
 const LENS = 35; // degrees from the top of the view to the bottom
 const FILL = 0.88; // share of the view the parts take up, leaving room for motion
+const BETTER = 0.9; // how much nearer another way to lay out the names must bring the parts to be worth it
 const TAP_SLOP = 8; // CSS pixels a finger may wander and still count as a tap
 const FLIGHT = 700; // milliseconds the camera takes to a new view
 const FADE = 350; // milliseconds one picture takes to fade into the next
@@ -50,7 +51,10 @@ export class Stage {
     this.queued = false;
     this.beforeDraw = () => false; // returns true to keep drawing
     this.afterDraw = () => {}; // for anything that follows the picture
-    this.covered = () => ({ top: 0, bottom: 0, sides: 0 }); // CSS pixels of the view that a title, controls or names lie over
+    // CSS pixels of the view that a title, controls or names lie over. Can be a list of ways to lay them out,
+    // the usual one first. `room` is then the one that leaves the parts biggest.
+    this.covered = () => ({ top: 0, bottom: 0, sides: 0 });
+    this.room = null;
     this.onLost = () => {};
     canvas.addEventListener('webglcontextlost', () => this.onLost(true));
     canvas.addEventListener('webglcontextrestored', () => {
@@ -138,18 +142,22 @@ export class Stage {
     const points = panes ? model.alone(panes[0], panes[0], () => model.corners(scope, room)) : model.corners(scope, room);
     quaternion.copy(now);
     const half = spread(lens);
-    const { top, bottom, sides } = this.covered();
     const share = (pixels) => (2 * pixels) / this.canvas.clientHeight;
-    const above = half * Math.min(FILL, 1 - share(top));
-    const below = half * (FILL - share(bottom));
     const side = (axis, plus, minus) => {
       const reach = (sign, slope) => points.reduce((most, p) => Math.max(most, sign * p.dot(axis) + slope * p.dot(back)), -Infinity);
       const [high, low] = [reach(1, plus), reach(-1, minus)];
       return { needs: (high + low) / (plus + minus), middle: (distance) => (high - low + (minus - plus) * distance) / 2 };
     };
-    const wide = half * Math.min(FILL, 1 - (2 * sides) / this.canvas.clientWidth) * this.camera.aspect;
-    const [x, y] = [side(right, wide, wide), side(up, above, below)];
-    const distance = Math.max(x.needs, y.needs);
+    const ways = [this.covered()].flat().map((covered) => {
+      const { top, bottom, sides } = covered;
+      const above = half * Math.min(FILL, 1 - share(top));
+      const below = half * (FILL - share(bottom));
+      const wide = half * Math.min(FILL, 1 - (2 * sides) / this.canvas.clientWidth) * this.camera.aspect;
+      const [x, y] = [side(right, wide, wide), side(up, above, below)];
+      return { covered, x, y, distance: Math.max(x.needs, y.needs) };
+    });
+    const { covered, x, y, distance } = ways.reduce((best, way) => (way.distance < best.distance * BETTER ? way : best));
+    this.room = covered;
     // The target sits at the parts' own depth, so turning the view pivots around them.
     const depth = points.reduce((sum, p) => sum + p.dot(back), 0) / points.length;
     const target = new Vector3().addScaledVector(right, x.middle(distance)).addScaledVector(up, y.middle(distance)).addScaledVector(back, depth);

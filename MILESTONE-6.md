@@ -14,8 +14,9 @@ An optional Learn tab in the same viewer. Lessons ask first, then let the real m
 | | **First release** | Published, as pull request 5 |
 | 6.4 Camshaft | "How does the camshaft open a valve?" | Built |
 | 6.5 Component notes | A closed "How it works" row on 12 part cards | Built |
-| | **Second release** | Next, once Amogh says so |
-| 6.6 Phones | A compact version for small screens | |
+| | **Second release** | Published, as pull request 6 |
+| 6.6 Phones | All three lessons on small screens, upright and sideways | Built |
+| | **Third release** | Next, once Amogh says so |
 
 In the list of lessons, the four-stroke one comes first, then "Which cylinder fires next?", then the camshaft.
 
@@ -84,15 +85,27 @@ Trying both lessons through the same checks turned up three faults from 6.2, now
 4. **The buttons open a step, not a lesson.** Links still start at step 1. Ending the lesson leads back to the card. Two steps leaned on the one before, so their first lines were reworded.
 5. **The flywheel and oil pump have no button.** No lesson is about them. The script caught the flywheel's first link, which led to a step that never shows it.
 6. **During a lesson, a card's note has no button.** It would throw away your place. It's there while the lesson is paused.
-7. **On phones the notes open, without the button.** Lessons still need a wide screen.
+7. **On phones the notes open, without the button.** Lessons still needed a wide screen then. 6.6 added the button.
+
+## Choices in 6.6
+
+1. **The lesson sits under the engine, not over it.** The sheet that holds the parts list covers the slider, and a lesson needs both.
+2. **The engine gets about 40% of an upright screen, at every step.** Amogh tried it on an iPhone and found it big enough. One fixed height keeps the engine from jumping between steps.
+3. **Back and Next stay at the bottom.** Only the card's text scrolls, and a new reply scrolls into view.
+4. **Names can go in a row under the engine.** Beside it, they shrank the two cylinders of "Which cylinder fires next?" to about two thirds of the size. The view tries both ways and uses the row only when the parts come at least 10% closer.
+5. **The table of values lies on its side.** Each value has a column and each cylinder a row, so four values for two cylinders fit in the height of the chart.
+6. **"Click it" became "Pick it"** in three questions, on every screen, since phones have nothing to click with.
+7. **Narrowing a computer's window no longer pauses a lesson.** It switches to the phone layout and carries on.
+
+A hidden chart kept the dots of curves it no longer had, which stopped a lesson from opening. Only the phone layout could cause that. It's fixed.
 
 ## Sizes
 
-| | Before | After 6.1 | After 6.2 | After 6.3 | After 6.4 | After 6.5 | Limit |
-|---|---|---|---|---|---|---|---|
-| Model | 1,858,756 | 1,858,756 | 1,858,756 | 1,858,756 | 1,862,148 | 1,862,148 | 2,200,000 |
-| Site | 2,593,407 | 2,618,855 | 2,632,619 | 2,659,478 | 2,689,976 | 2,702,692 | 3,000,000 |
-| Lessons | | 5,858 | 10,038 | 27,462 | 43,568 | 54,084 | 120,000 |
+| | Before | After 6.1 | After 6.2 | After 6.3 | After 6.4 | After 6.5 | After 6.6 | Limit |
+|---|---|---|---|---|---|---|---|---|
+| Model | 1,858,756 | 1,858,756 | 1,858,756 | 1,858,756 | 1,862,148 | 1,862,148 | 1,862,148 | 2,200,000 |
+| Site | 2,593,407 | 2,618,855 | 2,632,619 | 2,659,478 | 2,689,976 | 2,702,692 | 2,706,220 | 3,000,000 |
+| Lessons | | 5,858 | 10,038 | 27,462 | 43,568 | 54,084 | 54,081 | 120,000 |
 
 ## Progress
 
@@ -107,6 +120,10 @@ Trying both lessons through the same checks turned up three faults from 6.2, now
 - [x] Tests: 349 in Python and 156 in the browsers pass (132 more are skipped, each meant for another screen size).
 - [x] 6.5 built. Explore's layout matches the published site exactly at seven window sizes, three of them phones held upright.
 - [x] Tests: 367 in Python and 162 in the browsers pass (138 more are skipped, each meant for another screen size).
-- [ ] 6.4 and 6.5 tried by Amogh.
+- [x] 6.4 and 6.5 tried by Amogh.
+- [x] Second release merged and checked on the live site.
+- [x] 6.6 built. Explore matches the published site exactly at seven window sizes, and so do the lesson steps compared at three computer sizes.
+- [x] Tests: 170 in the browsers pass (139 more are skipped, each meant for another screen size). The model and the Python code didn't change, so in Python only the lesson and README tests were run again.
+- [x] The phone layout tried by Amogh on an iPhone.
 - [ ] 6.1, 6.2 and 6.3 tried by Amogh.
 - [ ] The four-stroke lesson tried by someone new to engines. Can they say why it takes two turns, and do they take the gas for a simulation?

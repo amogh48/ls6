@@ -9,10 +9,6 @@ export class Learn {
 
   constructor({ model, lesson, side, page, table, restore }) {
     Object.assign(this, { model, lesson, side, page, table, restore });
-    side.sheet.addEventListener('change', () => {
-      if (side.sheet.matches) lesson.pause(); // no room beside the picture any more
-      this.update();
-    });
     restore.addEventListener('click', () => {
       lesson.show();
       this.title.focus({ preventScroll: true });
@@ -21,7 +17,7 @@ export class Learn {
 
   /** Fetch the lessons the first time they are asked for. */
   async open() {
-    if (this.lesson.paused && !this.side.sheet.matches) this.lesson.resume();
+    if (this.lesson.paused) this.lesson.resume();
     if (!this.#lessons) {
       this.page.replaceChildren(el('p', { class: 'muted' }, 'Loading lessons…'));
       try {
@@ -76,18 +72,17 @@ export class Learn {
   }
 
   #list() {
-    const narrow = this.side.sheet.matches;
     const inside = (l) => [el('b', {}, l.title), el('span', { class: 'muted' }, l.about)];
     return [
-      el('p', { class: 'muted' }, narrow ? 'Lessons need a wider screen for now, such as a computer.' : 'Short experiments with the model itself. Your own view comes back when you finish.'),
-      el('ul', { class: 'lessons' }, this.#lessons.map((l) => el('li', {}, narrow ? el('div', {}, inside(l)) : el('button', { type: 'button', onclick: () => this.lesson.begin(l) }, inside(l))))),
+      el('p', { class: 'muted' }, 'Short experiments with the model itself. Your own view comes back when you finish.'),
+      el('ul', { class: 'lessons' }, this.#lessons.map((l) => el('li', {}, el('button', { type: 'button', onclick: () => this.lesson.begin(l) }, inside(l))))),
     ];
   }
 
-  /** Begin a lesson by its id, if there is room for it. */
+  /** Begin a lesson by its id. */
   start(id) {
     const wanted = this.#lessons?.find((l) => l.id === id);
-    if (wanted && !this.side.sheet.matches) this.lesson.begin(wanted);
+    if (wanted) this.lesson.begin(wanted);
   }
 
   // --------------------------------------------------------------- the card
@@ -131,6 +126,8 @@ export class Learn {
     this.drawn = this.shows && el('label', { class: 'check drawn' }, this.shows, el('span', {}, column.say, el('small', {}, column.note)));
     const back = this.#button('Back', () => lesson.go(index - 1));
     back.disabled = index === 0;
+    this.steps = el('div', { class: 'steps' }, back, el('span', { class: 'muted' }, `${index + 1} of ${now.steps.length}`),
+      last ? this.#button('Finish', () => lesson.end()) : this.#button('Next', () => lesson.go(index + 1)));
     return [
       el('div', { class: 'lesson-top' }, el('span', { class: 'muted' }, now.title), this.#button('End lesson', () => lesson.end())),
       this.title,
@@ -155,8 +152,7 @@ export class Learn {
       step.deeper && el('details', {}, el('summary', {}, 'Go deeper'), el('p', {}, step.deeper),
         [step.source ?? []].flat().map(({ title, url }) => el('p', { class: 'muted' }, 'Source: ', el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, title)))),
       last && el('div', { class: 'choices' }, after && this.#button(`Next lesson: ${after.title}`, () => lesson.begin(after)), this.#button('Explore from here', () => this.#leave()), this.#button('Start again', () => lesson.go(0))),
-      el('div', { class: 'steps' }, back, el('span', { class: 'muted' }, `${index + 1} of ${now.steps.length}`),
-        last ? this.#button('Finish', () => lesson.end()) : this.#button('Next', () => lesson.go(index + 1))),
+      this.steps,
     ].filter(Boolean);
   }
 
@@ -165,13 +161,17 @@ export class Learn {
     this.side.show('list');
     this.lesson.end({ keep: true });
     this.side.focusTab();
+    if (this.side.sheet.matches) this.side.setOpen(false); // it would lie over the picture
   }
 
   #refreshCard() {
     const { lesson } = this;
     const { ask, turn, next, pairs, layers, places } = lesson.step;
     const say = (node, text) => {
-      if (node.textContent !== text) node.textContent = text; // or it is read out again
+      if (node.textContent === text) return; // or it is read out again
+      node.textContent = text;
+      // On a small card, bring it up from under the buttons.
+      if (text && node.getBoundingClientRect().bottom > this.steps.getBoundingClientRect().top) node.scrollIntoView(false);
     };
     this.choices.forEach((button, i) => button.setAttribute('aria-pressed', lesson.chosen === i));
     say(this.hinted, lesson.hinted && !lesson.answered ? ask.hint : '');
@@ -229,15 +229,15 @@ export class Learn {
     const rows = compare.map((id) => {
       const channel = find(id);
       const cells = (channel?.shared ? [null] : sets).map((set) => {
-        const cell = el('td', { colspan: set ? null : sets.length }); // a shared value is nobody's in particular
+        const cell = el('td', { role: 'cell', colspan: set ? null : sets.length }); // a shared value is nobody's in particular
         this.cells.push(() => (cell.textContent = channel ? reading(channel, model.read(channel, model.position, set)) : model.phase(set)));
         return cell;
       });
       const key = channel?.chart && el('i', { class: 'key', style: `background:${channel.color}` }); // the parts wear it too
-      return el('tr', {}, el('th', { scope: 'row' }, key, channel ? channel.label : lesson.now.phase), cells);
+      return el('tr', { role: 'row' }, el('th', { scope: 'row', role: 'rowheader' }, key, channel ? channel.label : lesson.now.phase), cells);
     });
     table.replaceChildren(...[
-      rows.length && el('table', {}, el('thead', {}, el('tr', {}, el('td'), named.map((set) => el('th', { scope: 'col' }, model.setName(set))))), el('tbody', {}, rows)),
+      rows.length && el('table', { role: 'table' }, el('thead', { role: 'rowgroup' }, el('tr', { role: 'row' }, el('td', { role: 'cell' }), named.map((set) => el('th', { scope: 'col', role: 'columnheader' }, model.setName(set))))), el('tbody', { role: 'rowgroup' }, rows)),
       lesson.withheld && el('p', { class: 'muted' }, lesson.step.ask.hidden),
       lesson.step.next && !lesson.complete && el('p', { class: 'muted' }, lesson.step.next.hidden),
     ].filter(Boolean));

@@ -134,7 +134,7 @@ after.compare = ["piston_from_deck", "intake_lift", "exhaust_lift"]
 id = "intake"
 # No title here names its stroke, because two of the questions ask for just that.
 title = "First trip down"
-text = "The piston makes the same trip twice, for different reasons. Here are all four trips. On this one it goes down and pulls in fresh air and fuel. Which valve has to open? Click it."
+text = "The piston makes the same trip twice, for different reasons. Here are all four trips. On this one it goes down and pulls in fresh air and fuel. Which valve has to open? Pick it."
 at = 360
 sets = ["1"]
 parts = ["one"]
@@ -221,7 +221,7 @@ facts = [
 [[step]]
 id = "exhaust"
 title = "Second trip up"
-text = "The piston is rising again. Last time it was squeezing. What's different now? Click it."
+text = "The piston is rising again. Last time it was squeezing. What's different now? Pick it."
 at = 300
 sets = ["1"]
 parts = ["one"]
