@@ -15,6 +15,7 @@ from scipy.interpolate import CubicSpline
 
 from . import block, castings
 from .castings import port, rows
+from .ends import bolt_holes
 from .kinematics import Mechanism
 from .solids import box, prism, rod_y, rod_z
 
@@ -254,14 +255,34 @@ def intake(m: Mechanism) -> b.Part:
     neck = s["intake.neck"] / 2
     height, out = s["intake.throttle_y"], s["intake.neck_front"]
     adds += [rod_z(neck, out - front + wall, 0, height, (out + front - wall) / 2)]
-    plate = b.RectangleRounded(s["intake.mount"], s["intake.mount"], s["intake.mount_corner"])
-    adds.append(b.Pos(0, height, out - thick) * b.extrude(plate, thick))
+    adds.append(throttle_flange(m, out - thick, out))
     airs.append(rod_z(s["intake.throttle"] / 2, out - front + 2, 0, height, (out + front) / 2))
+    airs += bolt_holes(m, "throttle", throttle_spots(m), throttle_seat(m), -1)
     # The ports sit low, so the runners' outsides are cut back to pass over the ledge the small head bolts sit on.
     edge, over = s["head.deck_inboard"], s["head.ledge"] + s["intake.ledge_gap"]
     ledge = castings.on_deck(m, box(-edge - s["intake.ledge_gap"], -s["head.intake_face"], over - 1, over, 2 * LONG))
     airs += [block.on_bank(m, side, ledge) for side in block.SIDES]
     return shape + adds - airs
+
+
+def throttle_spots(m: Mechanism) -> list[tuple[float, float]]:
+    """Two bolts above and one below, seen from the front."""
+    s = m.spec
+    r, y = s["throttle.bolt_circle"] / 2, s["intake.throttle_y"]
+    return [(r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a))) for a in (30, 150, 270)]
+
+
+def throttle_flange(m: Mechanism, start: float, end: float) -> b.Part:
+    """The three-bolt flange both the manifold and the throttle body have, between two places along the crank."""
+    s = m.spec
+    rounds = [b.Pos(*spot) * b.Edge.make_circle(s["throttle.ear"] / 2) for spot in throttle_spots(m)]
+    # Wider than the neck. Were they the same, the two round faces would coincide and the join would lose an ear.
+    rounds.append(b.Pos(0, s["intake.throttle_y"]) * b.Edge.make_circle(s["intake.neck"] / 2 + s["throttle.lip"]))
+    return b.Pos(0, 0, start) * b.extrude(b.make_hull(rounds), end - start, dir=(0, 0, 1))
+
+
+def throttle_seat(m: Mechanism) -> float:
+    return m.spec["intake.neck_front"] + m.spec["throttle.flange"]
 
 
 def _section(shape: b.Part, z: float):

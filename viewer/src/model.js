@@ -6,7 +6,12 @@
 //
 // Parts marked `outer` surround the rest. They can be drawn solid, drawn clear, or switched off
 // together. An outer part marked 'solid' stays solid while the others go clear.
-import { AnimationMixer, Box3, Color, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+//
+// A part can glow at one point for some of its own cycle: brightest at the start, gone by the end.
+import {
+  AnimationMixer, Box3, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, SRGBColorSpace,
+  Vector3,
+} from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
@@ -15,6 +20,21 @@ const CLEAR = 0.2; // how much of a clear part shows
 const CLEAR_LIT = 0.5; // the same while it is selected
 // Drawn before the clear parts, so only the surface nearest the eye shows and not the ones behind it.
 const NEAREST = new MeshBasicMaterial({ colorWrite: false, transparent: true });
+
+/** A round glow, white in the middle, then its own color, and gone at the edge. */
+function glowPicture(color) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const draw = canvas.getContext('2d');
+  const fade = draw.createRadialGradient(64, 64, 0, 64, 64, 64);
+  const own = new Color(color).getStyle().slice(4, -1);
+  for (const [at, ink, strength] of [[0, '255,255,255', 1], [0.12, '255,255,255', 1], [0.3, own, 0.95], [0.55, own, 0.45], [1, own, 0]]) fade.addColorStop(at, `rgba(${ink},${strength})`);
+  draw.fillStyle = fade;
+  draw.fillRect(0, 0, 128, 128);
+  const picture = new CanvasTexture(canvas);
+  picture.colorSpace = SRGBColorSpace;
+  return picture;
+}
 
 /** The single-file build carries its models inside the page. The site fetches them. */
 function source(folder) {
@@ -88,6 +108,7 @@ export class Model {
     });
     this.parts = [...byId.values()];
     for (const p of this.parts) {
+      const picture = p.lights && glowPicture(p.lights.color);
       for (const copy of p.copies) {
         copy.node.traverse((o) => {
           if (!o.isMesh) return;
@@ -108,6 +129,15 @@ export class Model {
           mesh.add(first);
           return first;
         });
+        if (p.lights) {
+          // Drawn after what is solid and before what is clear, which it shows through.
+          copy.glow = new Sprite(new SpriteMaterial({ map: picture, depthWrite: false, toneMapped: false }));
+          // Packed shapes are stored small and scaled up by their node, which must not scale this.
+          const { scale } = copy.node;
+          copy.glow.position.fromArray(p.lights.at).divide(scale);
+          copy.glow.scale.setScalar(p.lights.size).divide(scale);
+          copy.node.add(copy.glow);
+        }
       }
       this.#score(p);
     }
@@ -144,6 +174,14 @@ export class Model {
     // Stop just short of the end, where the mixer would loop back to the start.
     const share = Math.min(this.position / this.period, 1 - 1e-7);
     this.mixer.setTime(share * this.clip.duration);
+    for (const { lights, copies } of this.parts) {
+      if (!lights) continue;
+      for (const { glow, set } of copies) {
+        const gone = (this.local(set) - lights.from) / (lights.to - lights.from);
+        glow.visible = gone >= 0 && gone < 1;
+        glow.material.opacity = 1 - gone;
+      }
+    }
   }
 
   /** 0 is assembled, 1 is fully apart. Moves only the outer nodes, so motion carries on. */

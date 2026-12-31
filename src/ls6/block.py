@@ -15,6 +15,7 @@ import numpy as np
 from .castings import MM, between, bolts, rows
 from .ends import starter_pad
 from .kinematics import VALVES, Mechanism
+from .oiling import pan_bolt_holes, pump_bolt_holes
 from .solids import box, hex_y, prism, rod_y, rod_z
 
 LONG = 40  # further than any cut needs to reach
@@ -39,7 +40,7 @@ def faces(m: Mechanism) -> dict[str, float]:
     half = s["crank.main_journal_width"] / 2
     rear = spots[-1] - half - s["block.rear_reach"]
     return {
-        "timing": spots[0] + half + s["block.end_gap"], "seal": spots[-1] - half - s["block.end_gap"],
+        "timing": spots[0] + half + s["block.front_gap"], "seal": spots[-1] - half - s["block.end_gap"],
         "rear": rear, "front": rear + s["block.length"],
     }
 
@@ -74,12 +75,15 @@ def _bank_end(m: Mechanism, side: int, start: float, end: float) -> b.Part:
 
 
 def block(m: Mechanism) -> b.Part:
+    from . import closeout  # it needs this module too
+
     s, at, spots = m.spec, faces(m), mains(m)
     deck, step = s["block.deck_height"], s["block.bore_spacing"]
     middle, long = (at["timing"] + at["rear"]) / 2, at["timing"] - at["rear"]
     shape = prism(_outline(m), long, middle)
     # The banks are staggered, so the driver side reaches further forward.
-    add = [_bank_end(m, 1, at["timing"], at["front"]), _bank_end(m, -1, at["timing"], at["front"] - s["block.bank_offset"])]
+    ends = {1: at["front"], -1: at["front"] - s["block.bank_offset"]}
+    add = [_bank_end(m, side, at["timing"], end) for side, end in ends.items() if end > at["timing"]]
     boss = s["block.bolt_boss"] / 2
     for shape_name, (x, y, z) in bolts(m):
         if shape_name != "head_bolt_edge" and z > 0:
@@ -109,7 +113,7 @@ def block(m: Mechanism) -> b.Part:
         width, z = front - rear - web, (front + rear) / 2
         cuts += [rod_z(bay, width, z=z), box(-bay, bay, -LONG, 0, width, z)]
     slot = s["main_cap.half_width"] + s["main_cap.side_gap"]
-    cuts.append(box(-slot, slot, -LONG, 0, LONG))
+    cuts.append(box(-slot, slot, -LONG, 0, LONG, at["seal"] + LONG / 2))
     cuts.append(rod_z(s["block.main_housing"] / 2, LONG))
     for z in (at["seal"] - LONG / 2,):  # room for the crank's flange and the seal around it
         cuts += [rod_z(s["block.seal_opening"] / 2, LONG, z=z), box(-s["block.seal_opening"] / 2, s["block.seal_opening"] / 2, -LONG, 0, LONG, z)]
@@ -144,6 +148,7 @@ def block(m: Mechanism) -> b.Part:
         cuts.append(b.Pos(*spot) * b.Rot(0, 0, turn) * hole)
         if shape_name == "cap_bolt_side":
             cuts.append(b.Pos(*spot) * b.Rot(0, 0, turn) * rod_y(s["block.side_bolt_face"] / 2, 0, 2))
+    cuts += pump_bolt_holes(m, s["head.thread_gap"]) + pan_bolt_holes(m) + closeout.block_cuts(m)
     plug = s["block.core_plug"] / 2
     for side in SIDES:
         for z in between(m)[1:-1]:
@@ -198,8 +203,10 @@ def cap_bolt(m: Mechanism, which: str) -> b.Part:
     s = m.spec
     size, length = _cap_bolt(m, which)
     kind = "side_" if which == "side" else ""
-    thick, tall = s["head_bolt.flange_thickness"], s[f"main_cap.{kind}hex_height"]
+    thick, tall = s["head_bolt.flange_thickness"], s["main_cap.outer_hex_height" if which == "outer" else f"main_cap.{kind}hex_height"]
     shape = rod_y(size / 2, -length, 0) + rod_y(s[f"main_cap.{kind}flange"] / 2, 0, thick)
+    if which == "outer":  # a stud tip for the windage tray
+        shape += rod_y(s["main_cap.stud_size"] / MM / 2, thick, thick + tall + s["main_cap.stud_length"])
     return shape + hex_y(s[f"main_cap.{kind}hex"], thick, thick + tall)
 
 

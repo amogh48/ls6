@@ -38,6 +38,22 @@ def flanged_bolt(size: float, length: float, flange: float, thick: float, hexago
     return rod_y(size / 2, -length, 0) + rod_y(flange / 2, 0, thick) + hex_y(hexagon, thick, thick + tall)
 
 
+def small_bolt(m: Mechanism, group: str, which: str = "") -> b.Part:
+    """An M6 or M8 bolt, with its size and length taken from the group of whatever it holds on."""
+    s = m.spec
+    size, long = s[f"{group}.{which}bolt_size"], s[f"{group}.{which}bolt_length"]
+    head = lambda name: s[f"fastener.m{round(size)}_{name}"]  # noqa: E731
+    return flanged_bolt(size / MM, long / MM, head("flange"), head("thick"), head("hex"), head("tall"))
+
+
+def bolt_holes(m: Mechanism, group: str, spots, seat: float, way: int, gap: str = "head.thread_gap") -> list[b.Part]:
+    """Along the crank from under each bolt's head, a little past its end. `way` is where the bolts point."""
+    s = m.spec
+    long = s[f"{group}.bolt_length"] / MM + s["block.hole_end"]
+    r = s[f"{group}.bolt_size"] / MM / 2 + s[gap]
+    return [rod_z(r, long, x, y, seat + way * long / 2) for x, y in spots]
+
+
 # ------------------------------------------------------------- places along the crank
 
 

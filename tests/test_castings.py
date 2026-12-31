@@ -77,13 +77,21 @@ def solid_around(shape, center, axis, radius):
     return all(shape.is_inside(b.Vector(*p)) for p in spots)
 
 
+# Every bolt here is a length the fastener table gives, in millimeters.
+COVER_BOLTS = {"cam_plate_bolts": 25, "chain_damper_bolts": 35, "front_cover_bolts": 30, "rear_cover_bolts": 25, "valley_cover_bolts": 30,
+               "lifter_tray_bolts_driver": 20, "lifter_tray_bolts_passenger": 20}
+
+
 def bolts_in_the_block(mech):
     """Every bolt that ends in the block: name, where its head sits, which way it points, diameter, length."""
-    engine = layout.Engine(mech)
-    for part in ("head_bolts_driver", "head_bolts_passenger", "cap_bolts"):
+    engine, s = layout.Engine(mech), mech.spec
+    for part in ("head_bolts_driver", "head_bolts_passenger", "cap_bolts", *COVER_BOLTS):
         for piece in engine.pieces(part):
             down = -layout.matrices(piece.rotation)[0][:, 1]
-            size, length = (block._cap_bolt if part == "cap_bolts" else block._bolt)(mech, piece.shape)
+            if part in COVER_BOLTS:
+                size, length = (s[f"{piece.shape.removesuffix('_bolt')}.bolt_{k}"] / 25.4 for k in ("size", "length"))
+            else:
+                size, length = (block._cap_bolt if part == "cap_bolts" else block._bolt)(mech, piece.shape)
             yield f"{part} {piece.where} ({piece.shape})", piece.position, down, size, length
 
 
@@ -96,7 +104,13 @@ def test_bolts_reach_thread_without_hitting_bottom(mech, solids):
         held = [solid_around(solids["block"], end - down * back, down, size / 2 + 0.03) for back in np.linspace(0.02, size, 6)]
         assert all(held), f"{name} {held}"
         seen += 1
-    assert seen == 2 * 15 + 20
+    assert seen == 2 * 15 + 20 + (4 + 2 + 8 + 8 + 10 + 4)
+
+
+def test_cover_bolts_are_the_listed_lengths(mech):
+    for part, long in COVER_BOLTS.items():
+        shape = layout.Engine(mech).pieces(part)[0].shape
+        assert parts.make(mech, shape).bounding_box().min.Y * -25.4 == pytest.approx(long, abs=1e-3), part
 
 
 def test_published_bolt_counts_and_lengths(mech):

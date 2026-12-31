@@ -110,6 +110,14 @@ blueprint_flywheel = { kind = "retailer", title = "BluePrint Engines, BPPLS1611 
 jegs_flywheel = { kind = "retailer", title = "JEGS, 555-601260 nodular iron flywheel, seen only in search results", url = "https://www.jegs.com/i/JEGS/555/601260/10002/-1" }
 starter_listing = { kind = "retailer", title = "Seller's listing for starter 9000854, seen only in search results" }
 cf_starter = { kind = "forum", title = "CorvetteForum, proper starter alignment", url = "https://www.corvetteforum.com/forums/c5-general/3726055-proper-starter-alignment.html" }
+seal_search = { kind = "retailer", title = "Sellers' listings for front crank seal 12585673, seen only in search results" }
+lingenfelter_pump = { kind = "manufacturer", title = "Lingenfelter, high volume oil pump kit L200315297", url = "https://lingenfelter.com/product/L200315297.html" }
+ict_pan = { kind = "retailer", title = "ICT Billet, LS Oil Pan Swap Guide, the drawing labeled Corvette LS1", url = "https://www.ictbillet.com/pages/auto-parts/ls-oil-pan-swap-guide" }
+filter_search = { kind = "retailer", title = "Listings for the UPF44 oil filter, seen only in search results" }
+cover_search = { kind = "retailer", title = "Listings that compare stock LS valve covers with taller ones, seen only in search results" }
+plug_search = { kind = "retailer", title = "Listings for LS6 spark plugs, seen only in search results" }
+coil_kit = { kind = "retailer", title = "Heavy Metal Garage, LS1 coil relocation kit", url = "https://www.heavymetalgarage.com.au/product/ls1-coil-relocation-kit" }
+summit_wires = { kind = "retailer", title = "Summit Racing, spark plug wires ADO-748UU", url = "https://www.summitracing.com/parts/ADO-748UU" }
 model = { kind = "model", title = "Chosen for this model, no source found" }
 
 # --------------------------------------------------------------- dimensions
@@ -136,8 +144,8 @@ cam_housing_2 = { label = "Cam housings 2 and 4", value = 2.317, kind = "diamete
 cam_housing_3 = { label = "Cam housing 3", value = 2.307, kind = "diameter", confidence = "published", source = ["summit"] }
 length = { label = "Block length", value = 20.43, from = "front of the driver side deck", to = "rear face", confidence = "estimated", source = ["racingcars"], note = "The source names no end points." }
 width = { label = "Block width", value = 18.11, from = "one side", to = "the other, at the transmission flange", confidence = "estimated", source = ["racingcars"], note = "The source names no end points." }
-rear_reach = { label = "Block past the rear main", value = 0.857, from = "rear main journal", to = "rear face of the block", confidence = "estimated", source = ["model"] }
-end_gap = { label = "Block face past the end main journals", value = 0.02, kind = "clearance", confidence = "estimated", source = ["model"] }
+rear_reach = { label = "Block past the rear main", value = 1.0775, from = "rear main journal", to = "rear face of the block", confidence = "estimated", source = ["model"], note = "Set with the front face so a 21.66 pan reaches from the rear face to just behind the balancer." }
+end_gap = { label = "Block behind the rear main journal, inside the crankcase", value = 0.02, kind = "clearance", confidence = "estimated", source = ["model"] }
 deck_outboard = { label = "Deck past the bore center, outboard", value = 2.95, from = "bore center", to = "outboard edge of the deck", confidence = "estimated", source = ["model"] }
 bank_wall = { label = "Bank outer wall", value = 3.6, from = "deck surface", to = "bottom of the bank's outer wall, along the bore", confidence = "estimated", source = ["model"] }
 bank_end_depth = { label = "Driver side deck overhang", value = 2.4, from = "deck surface", to = "underside, ahead of the timing face", confidence = "estimated", source = ["model"] }
@@ -163,18 +171,19 @@ lifter_clearance = { label = "Lifter clearance in its bore, on diameter", value 
 lifter_top = { label = "Top of the lifter bores", value = 6.6, from = "crank axis", to = "top of the lifter bore, along it", confidence = "estimated", source = ["model"] }
 lifter_pocket = { label = "Lifter pocket width", value = 1.1, kind = "thickness", confidence = "estimated", source = ["model"] }
 pocket_end = { label = "Lifter pocket past the bore center", value = 1.55, from = "bore center", to = "end of the pocket, along the crank", confidence = "estimated", source = ["model"] }
-bolt_boss = { label = "Front head bolt bosses", value = 0.85, kind = "diameter", confidence = "estimated", source = ["model"] }
+bolt_boss = { label = "Front head bolt bosses", value = 0.65, kind = "diameter", confidence = "estimated", source = ["model"], note = "Flush with the front face, where the timing cover seals." }
 bolt_boss_depth = { label = "Front head bolt boss depth", value = 3.4, from = "deck surface", to = "bottom of the boss", confidence = "estimated", source = ["model"] }
 hole_end = { label = "Bolt holes past the bolt", value = 0.15, kind = "clearance", confidence = "estimated", source = ["model"] }
 side_bolt_face = { label = "Side bolt seats", value = 0.85, kind = "diameter", confidence = "estimated", source = ["model"] }
 core_plug = { label = "Core plugs", value = 1.6, kind = "diameter", confidence = "estimated", source = ["model"] }
 core_plug_depth = { label = "Core plug recess", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
 core_plug_down = { label = "Core plugs below deck", value = 2.4, from = "deck surface", to = "middle of the plug", confidence = "estimated", source = ["model"] }
+front_gap = { label = "Block past the front main", value = 0.3475, from = "front main journal", to = "front face of the block", confidence = "estimated", source = ["model"], note = "Set so the front head bolts stay inside the block, and the pan fits behind the balancer." }
 
 [dims.main_cap]
 size = { label = "Main cap bolts", value = 10, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"], note = "M10 x 2. Four per cap." }
 inner_length = { label = "Inner main cap bolts", value = 100, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"] }
-outer_length = { label = "Outer main cap bolts", value = 85, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"], note = "The real ones have a stud tip, not drawn." }
+outer_length = { label = "Outer main cap bolts", value = 85, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"], note = "Listed as bolts with stud tips." }
 side_size = { label = "Side bolts", value = 8, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"], note = "M8 x 1.25. Two per cap, through the skirt." }
 side_length = { label = "Side bolt length", value = 25, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"] }
 inner = { label = "Inner main cap bolts from center", value = 1.85, from = "crank axis", to = "bolt center", confidence = "estimated", source = ["model"] }
@@ -196,6 +205,9 @@ hex_height = { label = "Main cap bolt hex height", value = 0.4, kind = "thicknes
 side_flange = { label = "Side bolt flange", value = 0.66, kind = "diameter", confidence = "estimated", source = ["model"] }
 side_hex = { label = "Side bolt hex, across corners", value = 0.51, kind = "diameter", confidence = "estimated", source = ["model"] }
 side_hex_height = { label = "Side bolt hex height", value = 0.3, kind = "thickness", confidence = "estimated", source = ["model"] }
+stud_size = { label = "Outer main cap bolt stud tips", value = 8, unit = "mm", kind = "diameter", confidence = "estimated", source = ["model"], note = "The windage tray hangs on them." }
+stud_length = { label = "Outer main cap bolt stud tip length", value = 0.55, from = "bottom of the hex", to = "end of the stud tip", confidence = "estimated", source = ["model"] }
+outer_hex_height = { label = "Outer main cap bolt hex height", value = 0.62, kind = "thickness", confidence = "estimated", source = ["model"], note = "Taller than the inner ones, to hold the windage tray clear of the rods." }
 
 [dims.main_bearing]
 width = { label = "Main bearing width", value = 0.76, kind = "thickness", confidence = "estimated", source = ["model"] }
@@ -286,7 +298,7 @@ edge_bolt_hole = { label = "Small head bolt hole", value = 0.35, kind = "diamete
 
 plug_thread = { label = "Spark plug thread", value = 0.551, kind = "diameter", confidence = "estimated", source = ["model"], note = "M14." }
 plug_well = { label = "Spark plug seat", value = 0.86, kind = "diameter", confidence = "estimated", source = ["model"] }
-plug_reach = { label = "Spark plug seat from the chamber", value = 0.75, from = "chamber wall", to = "spark plug seat", confidence = "estimated", source = ["model"] }
+plug_reach = { label = "Spark plug seat from the chamber", value = 0.708, from = "chamber wall", to = "spark plug seat", confidence = "estimated", source = ["plug_search"], note = "The length of the plug thread. Listings run from 0.69 to 0.71." }
 plug_angle = { label = "Spark plug above the deck", value = 35, unit = "deg", confidence = "estimated", source = ["model"] }
 plug_x = { label = "Spark plug tip outboard", value = 1.45, from = "bore center", to = "spark plug tip", confidence = "estimated", source = ["model"] }
 plug_height = { label = "Spark plug tip above deck", value = 0.65, from = "block deck surface", to = "spark plug tip", confidence = "estimated", source = ["model"] }
@@ -336,7 +348,7 @@ pilot_boss_length = { label = "Crank boss past the flange", value = 0.3125, from
 pilot_bore = { label = "Pilot bearing bore", value = 43.3, unit = "mm", kind = "diameter", confidence = "estimated", source = ["ls1tech_flange"], note = "The outside of pilot bearing 12557583." }
 pilot_depth = { label = "Pilot bearing bore depth", value = 0.75, kind = "thickness", confidence = "estimated", source = ["model"], note = "Holds the 13 mm bearing, which isn't drawn." }
 snout = { label = "Crank snout", value = 1.480, kind = "diameter", confidence = "published", source = ["pro_products"], note = "Listed as 1.480 to 1.481." }
-snout_length = { label = "Crank snout length", value = 2.555, from = "front main journal", to = "front end of the crank", confidence = "estimated", source = ["ict"], expr = "block.end_gap + balancer.bolt_face - balancer.nose_gap" }
+snout_length = { label = "Crank snout length", value = 2.8825, from = "front main journal", to = "front end of the crank", confidence = "estimated", source = ["ict"], expr = "block.front_gap + balancer.bolt_face - balancer.nose_gap" }
 key_width = { label = "Snout key width", value = 0.1875, kind = "thickness", confidence = "estimated", source = ["pro_products"], note = "The key a keyed aftermarket damper uses. It holds only the timing sprocket here, because the stock balancer has no keyway." }
 key_rise = { label = "Snout key above the snout", value = 0.09, kind = "thickness", confidence = "estimated", source = ["model"] }
 key_length = { label = "Snout key length", value = 1.1, kind = "thickness", confidence = "estimated", source = ["model"] }
@@ -414,6 +426,7 @@ intake_lobe_lift = { label = "Intake lobe lift", value = 0.3265, from = "base ci
 exhaust_lobe_lift = { label = "Exhaust lobe lift", value = 0.3241, from = "base circle", to = "lobe nose", confidence = "calculated", source = ["summit"], expr = "cam.exhaust_valve_lift / rocker.ratio" }
 core = { label = "Cam core", value = 1.15, kind = "diameter", confidence = "estimated", source = ["model"] }
 drilling = { label = "Cam center drilling", value = 0.62, kind = "diameter", confidence = "estimated", source = ["model"] }
+nose_gap = { label = "Cam end behind the block face", value = 0.02, kind = "clearance", confidence = "estimated", source = ["model"], note = "The retainer plate on that face keeps the cam from sliding forward." }
 
 [dims.lifter]
 body = { label = "Lifter body", value = 0.842, kind = "diameter", confidence = "published", source = ["summit"] }
@@ -558,16 +571,16 @@ plate_gap = { label = "Between chain plates", value = 0.004, kind = "clearance",
 pin = { label = "Timing chain pin", value = 0.14, kind = "diameter", confidence = "estimated", source = ["model"] }
 pin_gap = { label = "Chain pin clearance, on diameter", value = 0.003, kind = "clearance", confidence = "estimated", source = ["model"] }
 pin_end = { label = "Chain pin past its plate", value = 0.03, kind = "thickness", confidence = "estimated", source = ["model"] }
-forward = { label = "Timing chain ahead of the block", value = 0.73, from = "front face of the block", to = "middle of the chain", confidence = "estimated", source = ["model"] }
+forward = { label = "Timing chain ahead of the block", value = 0.43, from = "front face of the block", to = "middle of the chain", confidence = "estimated", source = ["model"], note = "Leaves room for the cam retainer plate behind it and the oil pump in front." }
 
 [dims.sprocket]
 tooth_width = { label = "Sprocket tooth width", value = 0.22, kind = "thickness", confidence = "estimated", source = ["model"] }
 tooth_height = { label = "Sprocket teeth above the pitch circle", value = 0.09, kind = "thickness", confidence = "estimated", source = ["model"] }
 flank = { label = "Sprocket tooth flank angle", value = 20, unit = "deg", confidence = "estimated", source = ["model"], note = "Checked so every roller leaves its tooth without touching." }
 crank_hub = { label = "Crank sprocket hub", value = 2.0, kind = "diameter", confidence = "estimated", source = ["model"] }
-crank_length = { label = "Crank sprocket length", value = 1.4, kind = "thickness", confidence = "estimated", source = ["model"], note = "The real one also drives the oil pump, which isn't drawn." }
+crank_length = { label = "Crank sprocket length", value = 1.7, kind = "thickness", confidence = "estimated", source = ["model"], note = "Reaches through the oil pump, whose inner gear it turns." }
 key_gap = { label = "Key in the crank sprocket", value = 0.003, kind = "clearance", confidence = "estimated", source = ["model"] }
-cam_hub = { label = "Cam sprocket hub", value = 1.9, kind = "diameter", confidence = "estimated", source = ["model"] }
+cam_hub = { label = "Cam sprocket hub", value = 1.8, kind = "diameter", confidence = "estimated", source = ["model"] }
 cam_bore = { label = "Cam sprocket center hole", value = 0.47, kind = "diameter", confidence = "estimated", source = ["lingenfelter"], note = "Scaled from the photo." }
 cam_holes = { label = "Cam sprocket lightening holes", value = 9, unit = "count", confidence = "estimated", source = ["lingenfelter"], note = "Counted in the photo." }
 cam_hole = { label = "Cam sprocket lightening holes, size", value = 0.8, kind = "diameter", confidence = "estimated", source = ["lingenfelter"], note = "Scaled from the photo." }
@@ -579,6 +592,14 @@ cam_bolt_length = { label = "Cam sprocket bolt length", value = 35, unit = "mm",
 cam_bolt_hex = { label = "Cam sprocket bolt hex, across corners", value = 0.45, kind = "diameter", confidence = "estimated", source = ["model"] }
 cam_bolt_flange = { label = "Cam sprocket bolt flange", value = 0.52, kind = "diameter", confidence = "estimated", source = ["model"] }
 cam_bolt_head = { label = "Cam sprocket bolt hex height", value = 0.2, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.front_seal]
+inside = { label = "Front seal, inside", value = 54.1, unit = "mm", kind = "diameter", confidence = "estimated", source = ["seal_search"], note = "Seen only in search results." }
+outside = { label = "Front seal, outside", value = 71.7, unit = "mm", kind = "diameter", confidence = "estimated", source = ["seal_search"], note = "Listings run from 71.7 to 72.3." }
+width = { label = "Front seal width", value = 8.46, unit = "mm", kind = "thickness", confidence = "estimated", source = ["seal_search"] }
+forward = { label = "Front seal ahead of the block", value = 1.58, from = "front face of the block", to = "rear of the seal", confidence = "estimated", source = ["model"] }
+film = { label = "Seal edges on the crank", value = 0.0015, kind = "clearance", confidence = "estimated", source = ["model"] }
+lip = { label = "Front seal channel, half width", value = 0.07, kind = "thickness", confidence = "estimated", source = ["model"] }
 
 [dims.balancer]
 six_rib = { label = "Balancer, main belt pulley", value = 7.33, kind = "diameter", confidence = "published", source = ["ict"], note = "The Corvette balancer, GM 12560115. Six ribs." }
@@ -592,7 +613,7 @@ rib_pitch = { label = "Belt rib spacing", value = 3.56, unit = "mm", from = "one
 groove_angle = { label = "Belt groove angle", value = 40, unit = "deg", confidence = "estimated", source = ["belt_standard"] }
 groove_depth = { label = "Belt groove depth", value = 0.11, kind = "thickness", confidence = "estimated", source = ["model"] }
 groove_land = { label = "Flat between belt grooves", value = 0.028, kind = "thickness", confidence = "estimated", source = ["model"] }
-hub = { label = "Balancer hub", value = 2.3, kind = "diameter", confidence = "estimated", source = ["model"] }
+hub = { label = "Balancer hub", value = 2.12992, kind = "diameter", confidence = "estimated", source = ["seal_search"], expr = "front_seal.inside / 25.4", note = "The inside of the front seal that runs on it." }
 web = { label = "Balancer web", value = 0.45, kind = "thickness", confidence = "estimated", source = ["model"] }
 web_back = { label = "Balancer web behind the bolt face", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
 rim = { label = "Balancer inner rim", value = 0.3, kind = "thickness", confidence = "estimated", source = ["model"] }
@@ -662,6 +683,332 @@ bolt_ahead = { label = "Starter bolts ahead of the block's rear face", value = 0
 pinion_room = { label = "Starter nose around the pinion", value = 0.15, kind = "clearance", confidence = "estimated", source = ["model"] }
 notch_gap = { label = "Block notch beside the starter", value = 0.06, kind = "clearance", confidence = "estimated", source = ["model"] }
 
+[dims.fastener]
+m8_flange = { label = "Small bolts, M8 flange", value = 0.6, kind = "diameter", confidence = "estimated", source = ["model"] }
+m8_thick = { label = "Small bolts, M8 flange thickness", value = 0.09, kind = "thickness", confidence = "estimated", source = ["model"] }
+m8_hex = { label = "Small bolts, M8 hex across corners", value = 0.45, kind = "diameter", confidence = "estimated", source = ["model"] }
+m8_tall = { label = "Small bolts, M8 hex height", value = 0.22, kind = "thickness", confidence = "estimated", source = ["model"] }
+m6_flange = { label = "Small bolts, M6 flange", value = 0.48, kind = "diameter", confidence = "estimated", source = ["model"] }
+m6_thick = { label = "Small bolts, M6 flange thickness", value = 0.07, kind = "thickness", confidence = "estimated", source = ["model"] }
+m6_hex = { label = "Small bolts, M6 hex across corners", value = 0.36, kind = "diameter", confidence = "estimated", source = ["model"] }
+m6_tall = { label = "Small bolts, M6 hex height", value = 0.18, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.oil_pump]
+volume = { label = "Oil pumped in one turn", value = 0.95, unit = "cu in", confidence = "published", source = ["lingenfelter_pump"], note = "The stock pump, as this maker lists it. Another seller says 0.96 for a standard replacement." }
+gear = { label = "Pump gear thickness", value = 10.7, unit = "mm", kind = "thickness", confidence = "published", source = ["lingenfelter_pump"], note = "The stock gears, as this maker lists them." }
+inner_teeth = { label = "Pump inner gear teeth", value = 8, unit = "count", confidence = "estimated", source = ["lingenfelter_pump"], note = "Listed only for the same maker's high volume gears." }
+outer_teeth = { label = "Pump outer ring teeth", value = 9, unit = "count", confidence = "estimated", source = ["lingenfelter_pump"], note = "Listed only for the same maker's high volume gears." }
+root = { label = "Pump inner gear, bottom of the teeth", value = 1.27, kind = "radius", confidence = "estimated", source = ["model"] }
+lobe = { label = "Pump outer ring, roundness of the teeth", value = 0.35, kind = "radius", confidence = "estimated", source = ["model"] }
+offset = { label = "Pump gear centers", value = 0.13034, from = "crank axis", to = "outer ring's center", confidence = "estimated", source = ["model"], note = "Solved so the gears move the listed volume in one turn." }
+offset_angle = { label = "Direction of the outer ring's center", value = 135, unit = "deg", confidence = "estimated", source = ["model"], note = "From the driver side, counterclockwise. Set so the gaps open on the side the pickup tube is on." }
+tooth_gap = { label = "Pump gear teeth", value = 0.003, kind = "clearance", confidence = "estimated", source = ["model"] }
+side_gap = { label = "Pump gears in the body, each side", value = 0.0015, kind = "clearance", confidence = "estimated", source = ["model"] }
+ring_gap = { label = "Outer ring in the body", value = 0.003, kind = "clearance", confidence = "estimated", source = ["model"] }
+bore_gap = { label = "Pump inner gear on the crank sprocket", value = 0.0015, kind = "clearance", confidence = "estimated", source = ["model"], note = "The real ones have splines, not drawn." }
+ring = { label = "Pump outer ring", value = 3.72, kind = "diameter", confidence = "estimated", source = ["model"] }
+body = { label = "Pump body", value = 4.17, kind = "diameter", confidence = "estimated", source = ["model"] }
+forward = { label = "Oil pump ahead of the block", value = 0.74, from = "front face of the block", to = "back of the pump", confidence = "estimated", source = ["model"], note = "Just clear of the timing chain." }
+plate = { label = "Pump back plate", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
+front_wall = { label = "Pump front wall", value = 0.16, kind = "thickness", confidence = "estimated", source = ["model"] }
+shaft_gap = { label = "Pump body around the crank, each side", value = 0.05, kind = "clearance", confidence = "estimated", source = ["model"] }
+leg = { label = "Pump legs", value = 0.6, kind = "diameter", confidence = "estimated", source = ["model"] }
+leg_web = { label = "Pump legs, where they meet the body", value = 0.8, kind = "radius", confidence = "estimated", source = ["model"] }
+leg_low_x = { label = "Lower pump bolts from center", value = 3.05, from = "crank axis", to = "lower bolts, sideways", confidence = "estimated", source = ["model"], note = "Outside the outer main cap bolts." }
+leg_low_y = { label = "Lower pump bolts height", value = 0.45, from = "crank axis", to = "lower bolts, upward", confidence = "estimated", source = ["model"] }
+leg_high_x = { label = "Upper pump bolts from center", value = 2.4, from = "crank axis", to = "upper bolts, sideways", confidence = "estimated", source = ["model"] }
+leg_high_y = { label = "Upper pump bolts height", value = 1.7, from = "crank axis", to = "upper bolts, upward", confidence = "estimated", source = ["model"] }
+bolt_seat = { label = "Pump bolt seats", value = 0.95, from = "front face of the block", to = "under the bolt heads", confidence = "estimated", source = ["model"] }
+bolt_size = { label = "Oil pump bolts", value = 8, unit = "mm", kind = "diameter", confidence = "estimated", source = ["ls_fasteners"], note = "The table gives only their torque, which matches the other M8 bolts." }
+bolt_length = { label = "Oil pump bolt length", value = 40, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "estimated", source = ["model"] }
+inlet_x = { label = "Pump inlet from center", value = 2.1, from = "crank axis", to = "middle of the pickup tube, toward the passenger side", confidence = "estimated", source = ["model"] }
+inlet_y = { label = "Pump inlet below center", value = 1.55, from = "crank axis", to = "middle of the pickup tube, downward", confidence = "estimated", source = ["model"] }
+inlet_boss = { label = "Pump inlet boss", value = 0.95, kind = "diameter", confidence = "estimated", source = ["model"] }
+inlet_depth = { label = "Pickup tube in the pump", value = 0.45, from = "back of the pump", to = "end of its hole", confidence = "estimated", source = ["model"] }
+relief = { label = "Pump relief valve housing", value = 0.6, kind = "diameter", confidence = "estimated", source = ["model"] }
+relief_down = { label = "Pump relief valve below center", value = 1.95, from = "crank axis", to = "middle of the relief valve, downward", confidence = "estimated", source = ["model"] }
+relief_passenger = { label = "Pump relief valve, passenger end", value = 0.4, from = "crank axis", to = "passenger side end, sideways", confidence = "estimated", source = ["model"] }
+relief_driver = { label = "Pump relief valve, driver end", value = 1.7, from = "crank axis", to = "driver side end, sideways", confidence = "estimated", source = ["model"] }
+
+[dims.pickup]
+tube = { label = "Pickup tube", value = 0.625, kind = "diameter", confidence = "estimated", source = ["model"] }
+fit = { label = "Pickup tube in the pump, each side", value = 0.002, kind = "clearance", confidence = "estimated", source = ["model"] }
+bend = { label = "Pickup tube bends", value = 0.6, kind = "radius", confidence = "estimated", source = ["model"] }
+behind_pump = { label = "Pickup tube drop", value = 0.6, from = "back of the pump", to = "middle of the tube where it runs down", confidence = "estimated", source = ["model"] }
+run = { label = "Pickup tube under the tray", value = 3.75, from = "crank axis", to = "middle of the tube, downward", confidence = "estimated", source = ["model"] }
+forward = { label = "Pickup screen ahead of the block rear", value = 8.0, from = "rear face of the block", to = "middle of the screen", confidence = "estimated", source = ["model"] }
+depth = { label = "Pickup screen depth", value = 4.35, from = "oil pan rail", to = "bottom of the screen", confidence = "estimated", source = ["model"] }
+screen = { label = "Pickup screen", value = 2.6, kind = "diameter", confidence = "estimated", source = ["model"] }
+screen_height = { label = "Pickup screen housing height", value = 0.5, kind = "thickness", confidence = "estimated", source = ["model"] }
+screen_lip = { label = "Pickup screen rim", value = 0.14, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.windage_tray]
+thickness = { label = "Windage tray", value = 0.06, kind = "thickness", confidence = "estimated", source = ["model"] }
+past_main = { label = "Windage tray past the end main caps", value = 0.35, from = "middle of the end main cap", to = "end of the tray", confidence = "estimated", source = ["model"] }
+bottom = { label = "Windage tray depth", value = 3.44, from = "crank axis", to = "bottom of the trough", confidence = "estimated", source = ["model"], note = "Just below the lowest the crank and rods reach." }
+bottom_x = { label = "Windage tray bottom, half width", value = 1.45, from = "crank axis", to = "where the bottom starts to rise, sideways", confidence = "estimated", source = ["model"] }
+knee = { label = "Windage tray side height", value = 3.02, from = "crank axis", to = "where the side turns up, downward", confidence = "estimated", source = ["model"] }
+knee_x = { label = "Windage tray side", value = 2.2, from = "crank axis", to = "where the side turns up, sideways", confidence = "estimated", source = ["model"] }
+pad_inside = { label = "Windage tray edge, inside", value = 2.33, from = "crank axis", to = "inner side of the flat edge", confidence = "estimated", source = ["model"] }
+pad_outside = { label = "Windage tray edge, outside", value = 3.04, from = "crank axis", to = "outer side of the flat edge", confidence = "estimated", source = ["model"] }
+lip = { label = "Windage tray lip", value = 0.2, kind = "thickness", confidence = "estimated", source = ["model"] }
+nut = { label = "Windage tray nut, across corners", value = 0.51, kind = "diameter", confidence = "estimated", source = ["model"] }
+nut_height = { label = "Windage tray nut height", value = 0.3, kind = "thickness", confidence = "estimated", source = ["model"] }
+nut_flange = { label = "Windage tray nut flange", value = 0.54, kind = "diameter", confidence = "estimated", source = ["model"] }
+
+[dims.oil_pan]
+length = { label = "Oil pan length", value = 21.66, from = "rear face of the block", to = "front of the pan rail", confidence = "estimated", source = ["ict_pan"], note = "The drawing is labeled Corvette LS1. Nothing found proves the 2002 LS6 pan matches it." }
+body_length = { label = "Oil pan body length", value = 21.03, from = "rear face of the block", to = "front of the body", confidence = "estimated", source = ["ict_pan"] }
+front_depth = { label = "Oil pan depth at the front", value = 1.88, from = "oil pan rail", to = "bottom of the front end", confidence = "estimated", source = ["ict_pan"] }
+shallow_length = { label = "Oil pan shallow part, level to", value = 15.97, from = "rear face of the block", to = "where the bottom starts to rise", confidence = "estimated", source = ["ict_pan"] }
+shallow_depth = { label = "Oil pan depth ahead of the sump", value = 2.71, from = "oil pan rail", to = "bottom of the shallow part", confidence = "estimated", source = ["ict_pan"] }
+sump_length = { label = "Oil pan sump length", value = 13.37, from = "rear face of the block", to = "front of the sump", confidence = "estimated", source = ["ict_pan"] }
+depth = { label = "Oil pan depth", value = 4.89, from = "oil pan rail", to = "bottom of the sump", confidence = "estimated", source = ["ict_pan"] }
+rear_depth = { label = "Oil pan depth at the rear", value = 4.65, from = "oil pan rail", to = "bottom of the rear end", confidence = "estimated", source = ["ict_pan"] }
+sump_front_depth = { label = "Oil pan depth at the front of the sump", value = 4.5, from = "oil pan rail", to = "bottom of the sump at its front", confidence = "estimated", source = ["ict_pan"], note = "Scaled from the drawing." }
+deep_front = { label = "Oil pan deepest part, front", value = 10.2, from = "rear face of the block", to = "front of the level part", confidence = "estimated", source = ["ict_pan"], note = "Scaled from the drawing." }
+deep_rear = { label = "Oil pan deepest part, rear", value = 6.2, from = "rear face of the block", to = "rear of the level part", confidence = "estimated", source = ["ict_pan"], note = "Scaled from the drawing." }
+half_width = { label = "Oil pan half width", value = 4.15, from = "crank axis", to = "side of the body", confidence = "estimated", source = ["model"] }
+rail_half_width = { label = "Oil pan rail half width", value = 4.97, from = "crank axis", to = "outer edge of the rail", confidence = "estimated", source = ["model"] }
+rail = { label = "Oil pan rail thickness", value = 0.35, kind = "thickness", confidence = "estimated", source = ["model"] }
+wall = { label = "Oil pan wall", value = 0.18, kind = "thickness", confidence = "estimated", source = ["model"] }
+rear_ledge = { label = "Oil pan ledge under the rear cover", value = 0.85, kind = "thickness", confidence = "estimated", source = ["model"] }
+wing_width = { label = "Oil pan wings from center", value = 7.0, from = "crank axis", to = "outer end of a wing", confidence = "estimated", source = ["model"] }
+wing_top = { label = "Oil pan wing top, inboard", value = 1.7, from = "oil pan rail", to = "top of the wing at the body", confidence = "estimated", source = ["ict_pan"], note = "Scaled from the drawing." }
+wing_slope = { label = "Oil pan wing slope", value = 0.9, kind = "thickness", confidence = "estimated", source = ["model"] }
+wing_bottom = { label = "Oil pan wing bottom", value = 3.9, from = "oil pan rail", to = "bottom of the wings", confidence = "estimated", source = ["ict_pan"], note = "Scaled from the drawing." }
+driver_wing_rear = { label = "Driver side wing, rear", value = 6.3, from = "rear face of the block", to = "rear of the wing", confidence = "estimated", source = ["ict_pan"], note = "Scaled from the drawing." }
+driver_wing_front = { label = "Driver side wing, front", value = 11.1, from = "rear face of the block", to = "front of the wing", confidence = "estimated", source = ["ict_pan"], note = "Scaled from the drawing." }
+passenger_wing_rear = { label = "Passenger side wing, rear", value = 9.4, from = "rear face of the block", to = "rear of the wing", confidence = "estimated", source = ["model"], note = "Just ahead of the starter." }
+passenger_wing_front = { label = "Passenger side wing, front", value = 13.0, from = "rear face of the block", to = "front of the wing", confidence = "estimated", source = ["model"] }
+filter_pad = { label = "Oil filter mount past the filter", value = 0.1, kind = "thickness", confidence = "estimated", source = ["model"] }
+filter_arm = { label = "Oil filter mount", value = 0.6, kind = "thickness", confidence = "estimated", source = ["model"] }
+rib = { label = "Oil pan ribs", value = 0.18, kind = "thickness", confidence = "estimated", source = ["model"] }
+rib_out = { label = "Oil pan ribs stand out", value = 0.55, kind = "thickness", confidence = "estimated", source = ["model"] }
+rib_depth = { label = "Oil pan ribs depth", value = 1.6, from = "oil pan rail", to = "bottom of the ribs", confidence = "estimated", source = ["model"] }
+bolt_row = { label = "Oil pan side bolts from center", value = 4.55, from = "crank axis", to = "side bolts", confidence = "estimated", source = ["model"] }
+bolt_size = { label = "Oil pan bolts", value = 8, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"], note = "Into the block and front cover. The pages list their size and torque." }
+bolt_length = { label = "Oil pan bolt length", value = 25, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "estimated", source = ["model"] }
+front_bolt = { label = "Oil pan front bolts from center", value = 3.1, from = "crank axis", to = "bolts into the front cover", confidence = "estimated", source = ["model"] }
+rear_bolt = { label = "Oil pan rear bolts from center", value = 3.2, from = "crank axis", to = "bolts into the rear cover", confidence = "estimated", source = ["model"] }
+rear_bolt_forward = { label = "Oil pan rear bolts ahead of the block rear", value = 0.5, from = "rear face of the block", to = "bolts into the rear cover, along the crank", confidence = "estimated", source = ["model"] }
+rear_bolt_size = { label = "Oil pan rear bolts", value = 6, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"], note = "Into the rear cover. The pages list their size and torque." }
+rear_bolt_length = { label = "Oil pan rear bolt length", value = 20, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "estimated", source = ["model"] }
+bolt_well = { label = "Oil pan rear bolt shafts", value = 0.6, kind = "diameter", confidence = "estimated", source = ["model"] }
+drain = { label = "Oil drain plug", value = 0.9, kind = "diameter", confidence = "estimated", source = ["model"] }
+drain_hex = { label = "Oil drain plug hex, across corners", value = 0.66, kind = "diameter", confidence = "estimated", source = ["model"] }
+drain_depth = { label = "Oil drain plug depth", value = 4.1, from = "oil pan rail", to = "middle of the plug", confidence = "estimated", source = ["model"] }
+drain_boss = { label = "Oil drain plug flange", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.oil_filter]
+outside = { label = "Oil filter", value = 2.92, kind = "diameter", confidence = "estimated", source = ["model"] }
+height = { label = "Oil filter height", value = 3.4, kind = "thickness", confidence = "estimated", source = ["filter_search"], note = "Listed for the UPF44. The outside size is chosen." }
+out = { label = "Oil filter from center", value = 5.8, from = "crank axis", to = "middle of the filter, toward the driver side", confidence = "estimated", source = ["model"] }
+forward = { label = "Oil filter ahead of the block rear", value = 2.8, from = "rear face of the block", to = "middle of the filter", confidence = "estimated", source = ["ict_pan"], note = "Scaled from the drawing." }
+seat = { label = "Oil filter top", value = 1.5, from = "oil pan rail", to = "top of the filter", confidence = "estimated", source = ["ict_pan"], note = "Scaled from the drawing." }
+rim = { label = "Oil filter rim", value = 0.1, kind = "thickness", confidence = "estimated", source = ["model"] }
+corner = { label = "Oil filter bottom corner", value = 0.35, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.cam_plate]
+thickness = { label = "Cam retainer plate", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
+hole = { label = "Cam retainer plate hole", value = 1.9, kind = "diameter", confidence = "estimated", source = ["model"], note = "Smaller than the cam's journal, so it holds the cam in." }
+corner = { label = "Cam retainer plate corners", value = 0.3, kind = "radius", confidence = "estimated", source = ["model"] }
+bolt_circle = { label = "Cam retainer plate bolt circle", value = 3.0, kind = "diameter", confidence = "estimated", source = ["model"] }
+bolt_size = { label = "Cam retainer plate bolts", value = 8, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"] }
+bolt_length = { label = "Cam retainer plate bolt length", value = 25, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"], note = "Listed as 25 to 30 mm." }
+bolt_head = { label = "Cam retainer plate bolt heads", value = 0.55, kind = "diameter", confidence = "estimated", source = ["model"] }
+bolt_tall = { label = "Cam retainer plate bolt head height", value = 0.15, kind = "thickness", confidence = "estimated", source = ["model"], note = "Low enough to pass behind the cam sprocket." }
+
+[dims.chain_damper]
+low = { label = "Chain damper bottom", value = 1.5, from = "crank axis", to = "lower edge", confidence = "estimated", source = ["model"] }
+high = { label = "Chain damper top", value = 2.05, from = "crank axis", to = "upper edge", confidence = "estimated", source = ["model"], note = "GM listed a damper for the LS1 and LS6. Owners disagree on which blocks had one from the factory, and nothing found settles it for 2002." }
+half_width = { label = "Chain damper half width", value = 1.55, from = "crank axis", to = "outer face of a pad", confidence = "estimated", source = ["model"] }
+thickness = { label = "Chain damper bar", value = 0.35, kind = "thickness", confidence = "estimated", source = ["model"] }
+pad = { label = "Chain damper pads", value = 0.25, kind = "thickness", confidence = "estimated", source = ["model"] }
+pad_height = { label = "Chain damper pads ahead of the block", value = 0.65, from = "front face of the block", to = "front of a pad", confidence = "estimated", source = ["model"] }
+bolt_x = { label = "Chain damper bolts from center", value = 0.9, from = "crank axis", to = "bolts, sideways", confidence = "estimated", source = ["model"] }
+bolt_seat = { label = "Chain damper bolt seats", value = 0.2, from = "front face of the block", to = "under the bolt heads", confidence = "estimated", source = ["model"] }
+bolt_well = { label = "Chain damper bolt recesses", value = 0.66, kind = "diameter", confidence = "estimated", source = ["model"] }
+bolt_size = { label = "Chain damper bolts", value = 8, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"] }
+bolt_length = { label = "Chain damper bolt length", value = 35, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"] }
+
+[dims.front_cover]
+round = { label = "Front cover inside, around the cam sprocket", value = 2.87, kind = "radius", confidence = "estimated", source = ["model"] }
+foot = { label = "Front cover inside half width at the pan", value = 3.95, from = "crank axis", to = "inside of the wall", confidence = "estimated", source = ["model"] }
+wall = { label = "Front cover wall", value = 0.15, kind = "thickness", confidence = "estimated", source = ["model"] }
+flange = { label = "Front cover flange", value = 0.45, kind = "thickness", confidence = "estimated", source = ["model"] }
+flange_width = { label = "Front cover flange past the space inside", value = 0.38, kind = "thickness", confidence = "estimated", source = ["model"] }
+lug = { label = "Front cover bolt lugs", value = 0.66, kind = "diameter", confidence = "estimated", source = ["model"] }
+depth = { label = "Front cover depth", value = 1.68, from = "front face of the block", to = "front of the cover, over the oil pump", confidence = "estimated", source = ["model"] }
+cam_depth = { label = "Front cover depth over the cam", value = 1.2, from = "front face of the block", to = "front of the cover, over the cam sprocket", confidence = "estimated", source = ["model"] }
+step = { label = "Front cover step height", value = 2.9, from = "crank axis", to = "top of the deeper part", confidence = "estimated", source = ["model"] }
+bar = { label = "Front cover bottom bar", value = 0.25, kind = "thickness", confidence = "estimated", source = ["model"] }
+bar_width = { label = "Front cover bottom bar width", value = 0.6, kind = "thickness", confidence = "estimated", source = ["model"] }
+pan_boss = { label = "Front cover bosses for the pan bolts", value = 0.6, kind = "diameter", confidence = "estimated", source = ["model"] }
+pan_boss_height = { label = "Front cover bosses for the pan bolts, height", value = 1.0, kind = "thickness", confidence = "estimated", source = ["model"] }
+seal_boss = { label = "Front cover seal boss", value = 3.24, kind = "diameter", confidence = "estimated", source = ["model"] }
+seal_boss_depth = { label = "Front cover seal boss, front", value = 1.95, from = "front face of the block", to = "front of the boss", confidence = "estimated", source = ["model"] }
+top_x = { label = "Front cover top bolts from center", value = 0.95, from = "crank axis", to = "bolts, sideways", confidence = "estimated", source = ["model"] }
+top_y = { label = "Front cover top bolts height", value = 8.16, from = "crank axis", to = "bolts, upward", confidence = "estimated", source = ["model"] }
+upper_x = { label = "Front cover upper bolts from center", value = 3.4, from = "crank axis", to = "bolts, sideways", confidence = "estimated", source = ["model"] }
+upper_y = { label = "Front cover upper bolts height", value = 5.2, from = "crank axis", to = "bolts, upward", confidence = "estimated", source = ["model"] }
+lower_x = { label = "Front cover lower bolts from center", value = 4.0, from = "crank axis", to = "bolts, sideways", confidence = "estimated", source = ["model"] }
+lower_y = { label = "Front cover lower bolts height", value = 1.0, from = "crank axis", to = "bolts, upward", confidence = "estimated", source = ["model"] }
+foot_x = { label = "Front cover bottom bolts from center", value = 4.42, from = "crank axis", to = "bolts, sideways", confidence = "estimated", source = ["model"] }
+foot_y = { label = "Front cover bottom bolts height", value = -1.9, from = "crank axis", to = "bolts, upward", confidence = "estimated", source = ["model"] }
+bolt_size = { label = "Front cover bolts", value = 8, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"] }
+bolt_length = { label = "Front cover bolt length", value = 30, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"] }
+
+[dims.rear_cover]
+inset = { label = "Rear cover inside the block rear", value = 0.25, from = "rear face of the block", to = "rear of the cover", confidence = "estimated", source = ["model"] }
+thickness = { label = "Rear cover", value = 0.5, kind = "thickness", confidence = "estimated", source = ["model"] }
+gap = { label = "Rear cover in its recess", value = 0.06, kind = "clearance", confidence = "estimated", source = ["model"] }
+wide = { label = "Rear cover half width at the pan", value = 4.4, from = "crank axis", to = "side of the cover", confidence = "estimated", source = ["model"] }
+edge_low_x = { label = "Rear cover lower corner from center", value = 4.4, from = "crank axis", to = "corner, sideways", confidence = "estimated", source = ["model"] }
+edge_low_y = { label = "Rear cover lower corner height", value = -1.4, from = "crank axis", to = "corner, upward", confidence = "estimated", source = ["model"] }
+edge_middle_x = { label = "Rear cover side from center", value = 3.55, from = "crank axis", to = "corner, sideways", confidence = "estimated", source = ["model"] }
+edge_middle_y = { label = "Rear cover side height", value = 0.6, from = "crank axis", to = "corner, upward", confidence = "estimated", source = ["model"] }
+edge_high_x = { label = "Rear cover shoulder from center", value = 2.95, from = "crank axis", to = "corner, sideways", confidence = "estimated", source = ["model"] }
+edge_high_y = { label = "Rear cover shoulder height", value = 2.2, from = "crank axis", to = "corner, upward", confidence = "estimated", source = ["model"] }
+edge_top_x = { label = "Rear cover top corner from center", value = 1.35, from = "crank axis", to = "corner, sideways", confidence = "estimated", source = ["model"] }
+edge_top_y = { label = "Rear cover top corner height", value = 3.3, from = "crank axis", to = "corner, upward", confidence = "estimated", source = ["model"] }
+top_x = { label = "Rear cover top bolts from center", value = 1.0, from = "crank axis", to = "bolts, sideways", confidence = "estimated", source = ["model"] }
+top_y = { label = "Rear cover top bolts height", value = 2.9, from = "crank axis", to = "bolts, upward", confidence = "estimated", source = ["model"] }
+upper_x = { label = "Rear cover upper bolts from center", value = 2.6, from = "crank axis", to = "bolts, sideways", confidence = "estimated", source = ["model"] }
+upper_y = { label = "Rear cover upper bolts height", value = 1.9, from = "crank axis", to = "bolts, upward", confidence = "estimated", source = ["model"] }
+lower_x = { label = "Rear cover lower bolts from center", value = 3.2, from = "crank axis", to = "bolts, sideways", confidence = "estimated", source = ["model"] }
+lower_y = { label = "Rear cover lower bolts height", value = 0.35, from = "crank axis", to = "bolts, upward", confidence = "estimated", source = ["model"] }
+foot_x = { label = "Rear cover bottom bolts from center", value = 4.05, from = "crank axis", to = "bolts, sideways", confidence = "estimated", source = ["model"] }
+foot_y = { label = "Rear cover bottom bolts height", value = -1.8, from = "crank axis", to = "bolts, upward", confidence = "estimated", source = ["model"] }
+bolt_size = { label = "Rear cover bolts", value = 8, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"] }
+bolt_length = { label = "Rear cover bolt length", value = 25, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"] }
+
+[dims.rear_seal]
+outside = { label = "Rear seal, outside", value = 115, unit = "mm", kind = "diameter", confidence = "estimated", source = ["seal_listing"], note = "Listed with an inside of 98 mm, the size of the crank flange." }
+width = { label = "Rear seal width", value = 0.33, kind = "thickness", confidence = "estimated", source = ["model"] }
+inset = { label = "Rear seal inside its cover", value = 0.05, kind = "thickness", confidence = "estimated", source = ["model"] }
+lip = { label = "Rear seal channel, half width", value = 0.08, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.valley_cover]
+thickness = { label = "Valley cover", value = 0.2, kind = "thickness", confidence = "estimated", source = ["model"] }
+half_width = { label = "Valley cover half width", value = 2.82, from = "crank axis", to = "side of the cover", confidence = "estimated", source = ["model"] }
+past_bolts = { label = "Valley cover past its end bolts", value = 0.4, kind = "thickness", confidence = "estimated", source = ["model"] }
+panel = { label = "Valley cover raised panel, half width", value = 1.6, from = "crank axis", to = "side of the raised panel", confidence = "estimated", source = ["model"] }
+panel_height = { label = "Valley cover raised panel", value = 0.1, kind = "thickness", confidence = "estimated", source = ["model"] }
+space_floor = { label = "Valley floor half width", value = 1.2, from = "crank axis", to = "side of the floor", confidence = "estimated", source = ["model"] }
+space_bottom = { label = "Valley bottom", value = 7.4, from = "crank axis", to = "floor under the valley cover", confidence = "estimated", source = ["model"] }
+space_top = { label = "Valley opening half width", value = 2.2, from = "crank axis", to = "edge of the opening", confidence = "estimated", source = ["model"] }
+space_end = { label = "Valley opening inside the end main bearings", value = 0.45, kind = "thickness", confidence = "estimated", source = ["model"] }
+bolt_x = { label = "Valley cover bolts from center", value = 2.5, from = "crank axis", to = "bolts, sideways", confidence = "estimated", source = ["model"] }
+bolt_size = { label = "Valley cover bolts", value = 8, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"] }
+bolt_length = { label = "Valley cover bolt length", value = 30, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"] }
+
+[dims.lifter_tray]
+gap = { label = "Lifter tray in its pocket", value = 0.02, kind = "clearance", confidence = "estimated", source = ["model"] }
+guide = { label = "Lifter tray guide height", value = 0.31, from = "top of the lifter bores", to = "bottom of the slots", confidence = "estimated", source = ["model"], note = "Above where the lifters' round part reaches at full lift." }
+height = { label = "Lifter tray height", value = 0.85, kind = "thickness", confidence = "estimated", source = ["model"] }
+body_gap = { label = "Lifter tray around the lifter body", value = 0.05, kind = "clearance", confidence = "estimated", source = ["model"] }
+flat_gap = { label = "Lifter tray on the lifter flats, each side", value = 0.006, kind = "clearance", confidence = "estimated", source = ["model"] }
+bolt_seat = { label = "Lifter tray bolt seat", value = 0.25, from = "top of the lifter bores", to = "under the bolt head", confidence = "estimated", source = ["model"] }
+bolt_well = { label = "Lifter tray bolt recess", value = 0.6, kind = "diameter", confidence = "estimated", source = ["model"] }
+bolt_size = { label = "Lifter tray bolts", value = 6, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"], note = "The real ones have a shoulder, not drawn." }
+bolt_length = { label = "Lifter tray bolt length", value = 20, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"] }
+
+[dims.valve_cover]
+inside_height = { label = "Valve cover inside height", value = 1.085, from = "valve cover surface of the head", to = "inside of the top", confidence = "estimated", source = ["cover_search"], note = "Worked back from a tall cover listed as 1.625, 0.54 more than stock." }
+wall = { label = "Valve cover wall", value = 0.13, kind = "thickness", confidence = "estimated", source = ["model"] }
+flange = { label = "Valve cover flange", value = 0.2, kind = "thickness", confidence = "estimated", source = ["model"] }
+flange_step = { label = "Valve cover flange past its side", value = 0.15, kind = "thickness", confidence = "estimated", source = ["model"] }
+edge = { label = "Valve cover top edge", value = 0.25, kind = "radius", confidence = "estimated", source = ["model"] }
+bolt_x = { label = "Valve cover bolts inboard", value = 1.7, from = "bore center", to = "bolts, across the head", confidence = "estimated", source = ["model"] }
+bolt_well = { label = "Valve cover bolt recesses", value = 0.6, kind = "diameter", confidence = "estimated", source = ["model"] }
+bolt_well_depth = { label = "Valve cover bolt recess depth", value = 0.25, kind = "thickness", confidence = "estimated", source = ["model"] }
+post = { label = "Valve cover bolt posts", value = 0.42, kind = "diameter", confidence = "estimated", source = ["model"] }
+post_above = { label = "Head posts above the valve cover surface", value = 0.25, kind = "thickness", confidence = "estimated", source = ["model"] }
+post_gap = { label = "Valve cover above the head posts", value = 0.03, kind = "clearance", confidence = "estimated", source = ["model"] }
+bolt_size = { label = "Valve cover bolts", value = 6, unit = "mm", kind = "diameter", confidence = "estimated", source = ["ls_fasteners"], note = "The table gives only their torque, which matches the other M6 bolts." }
+bolt_length = { label = "Valve cover bolt length", value = 40, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "estimated", source = ["model"] }
+
+[dims.oil_filler]
+tube = { label = "Oil filler tube", value = 0.7, kind = "diameter", confidence = "estimated", source = ["model"] }
+start_x = { label = "Oil filler start inboard", value = 3.4, from = "bore center", to = "start of the tube, across the head", confidence = "estimated", source = ["model"] }
+below_top = { label = "Oil filler start below the valve cover top", value = 0.36, from = "top of the valve cover", to = "middle of the tube", confidence = "estimated", source = ["model"] }
+turn = { label = "Oil filler bend height", value = 15.9, from = "crank axis", to = "where the tube turns up", confidence = "estimated", source = ["model"] }
+bend = { label = "Oil filler bend", value = 0.6, kind = "radius", confidence = "estimated", source = ["model"] }
+top = { label = "Oil filler cap height", value = 16.6, from = "crank axis", to = "top of the cap", confidence = "estimated", source = ["model"] }
+cap = { label = "Oil filler cap", value = 1.24, kind = "diameter", confidence = "estimated", source = ["model"] }
+cap_height = { label = "Oil filler cap thickness", value = 0.3, kind = "thickness", confidence = "estimated", source = ["model"] }
+grip = { label = "Oil filler cap grip", value = 0.22, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.coil_bracket]
+bolt_x = { label = "Coil bracket inboard", value = 3.0, from = "bore center", to = "middle of the bracket, across the head", confidence = "estimated", source = ["model"] }
+width = { label = "Coil bracket width", value = 1.8, kind = "thickness", confidence = "estimated", source = ["model"] }
+thickness = { label = "Coil bracket", value = 0.1, kind = "thickness", confidence = "estimated", source = ["model"] }
+past_bolts = { label = "Coil bracket past its end bolts", value = 0.35, kind = "thickness", confidence = "estimated", source = ["model"] }
+bolt_size = { label = "Coil bracket bolts", value = 6, unit = "mm", kind = "diameter", confidence = "estimated", source = ["ls_fasteners"], note = "The table gives only their torque, which matches the other M6 bolts." }
+bolt_length = { label = "Coil bracket bolt length", value = 16, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "estimated", source = ["model"] }
+
+[dims.coil]
+bolt_spacing = { label = "Coil bolt spacing", value = 65.2, unit = "mm", from = "one bolt", to = "the other", confidence = "published", source = ["coil_kit"] }
+width = { label = "Coil width", value = 1.3, kind = "thickness", confidence = "estimated", source = ["model"] }
+length = { label = "Coil length", value = 1.9, kind = "thickness", confidence = "estimated", source = ["model"] }
+height = { label = "Coil height", value = 0.9, kind = "thickness", confidence = "estimated", source = ["model"] }
+corner = { label = "Coil corners", value = 0.2, kind = "radius", confidence = "estimated", source = ["model"] }
+foot = { label = "Coil feet", value = 0.15, kind = "thickness", confidence = "estimated", source = ["model"] }
+foot_width = { label = "Coil feet width", value = 0.5, kind = "thickness", confidence = "estimated", source = ["model"] }
+tower = { label = "Coil tower", value = 0.5, kind = "diameter", confidence = "estimated", source = ["model"] }
+tower_height = { label = "Coil tower above the bracket", value = 0.42, from = "top of the bracket", to = "middle of the tower", confidence = "estimated", source = ["model"] }
+tower_length = { label = "Coil tower length", value = 0.75, kind = "thickness", confidence = "estimated", source = ["model"] }
+connector = { label = "Coil connector", value = 0.3, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.plug]
+gap = { label = "Spark plug gap", value = 0.04, kind = "clearance", confidence = "estimated", source = ["ls6_sheet"] }
+hex = { label = "Spark plug hex, across flats", value = 0.625, kind = "thickness", confidence = "estimated", source = ["plug_search"] }
+seat = { label = "Spark plug seat", value = 0.76, kind = "diameter", confidence = "estimated", source = ["model"] }
+seat_height = { label = "Spark plug seat height", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
+hex_height = { label = "Spark plug hex, top", value = 0.45, from = "spark plug seat", to = "top of the hex", confidence = "estimated", source = ["model"] }
+insulator = { label = "Spark plug insulator", value = 0.4, kind = "diameter", confidence = "estimated", source = ["model"] }
+insulator_end = { label = "Spark plug insulator, top", value = 0.95, from = "spark plug seat", to = "top of the insulator", confidence = "estimated", source = ["model"] }
+terminal = { label = "Spark plug terminal", value = 0.25, kind = "diameter", confidence = "estimated", source = ["model"] }
+height = { label = "Spark plug height", value = 1.25, from = "spark plug seat", to = "end of the terminal", confidence = "estimated", source = ["model"] }
+electrode = { label = "Spark plug center electrode", value = 0.1, kind = "diameter", confidence = "estimated", source = ["model"] }
+electrode_past = { label = "Spark plug center electrode past the threads", value = 0.11, from = "end of the threads", to = "tip of the electrode", confidence = "estimated", source = ["model"] }
+strap = { label = "Spark plug ground strap", value = 0.05, kind = "thickness", confidence = "estimated", source = ["model"] }
+flash_start = { label = "Flash starts", value = 0, unit = "deg", confidence = "estimated", source = ["model"], note = "With the piston at the top. The real spark comes a little earlier, by an amount that changes with engine speed and load, so it is not shown." }
+flash_end = { label = "Flash has faded by", value = 30, unit = "deg", confidence = "estimated", source = ["model"], note = "Chosen to be easy to see. The real spark lasts a fraction of this." }
+flash_size = { label = "Flash size", value = 3.0, kind = "diameter", confidence = "estimated", source = ["model"] }
+
+[dims.wire]
+size = { label = "Spark plug wire", value = 7, unit = "mm", kind = "diameter", confidence = "published", source = ["summit_wires"], note = "A replacement set. Red is the color GM sold for later LS6 engines, seen only in search results." }
+boot = { label = "Spark plug wire boots", value = 0.68, kind = "diameter", confidence = "estimated", source = ["model"] }
+boot_gap = { label = "Spark plug wire boots on their posts, each side", value = 0.01, kind = "clearance", confidence = "estimated", source = ["model"] }
+coil_boot = { label = "Boot over the coil tower", value = 0.6, kind = "thickness", confidence = "estimated", source = ["model"] }
+plug_boot = { label = "Boot over the plug", value = 0.75, kind = "thickness", confidence = "estimated", source = ["model"] }
+boot_past = { label = "Boots past their posts", value = 0.45, kind = "thickness", confidence = "estimated", source = ["model"] }
+out = { label = "Spark plug wire bend outboard", value = 2.6, from = "spark plug seat", to = "outside of the bend", confidence = "estimated", source = ["model"] }
+up = { label = "Spark plug wire bend height", value = 2.7, from = "spark plug seat", to = "outside of the bend, along the bore", confidence = "estimated", source = ["model"] }
+
+[dims.throttle]
+bore = { label = "Throttle body bore", value = 78, unit = "mm", kind = "diameter", confidence = "published", source = ["summit"], note = "Owners measure 75 mm at the manifold, which is what its opening uses." }
+bolts = { label = "Throttle body bolts", value = 3, unit = "count", confidence = "published", source = ["summit"], note = "Listed as a three-bolt throttle body." }
+wall = { label = "Throttle body wall", value = 0.17, kind = "thickness", confidence = "estimated", source = ["model"] }
+length = { label = "Throttle body length", value = 2.3, kind = "thickness", confidence = "estimated", source = ["model"] }
+flange = { label = "Throttle body flange", value = 0.35, kind = "thickness", confidence = "estimated", source = ["model"] }
+lip = { label = "Throttle body lip", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
+bolt_circle = { label = "Throttle body bolt circle", value = 4.1, kind = "diameter", confidence = "estimated", source = ["model"] }
+ear = { label = "Throttle body flange corners", value = 0.76, kind = "diameter", confidence = "estimated", source = ["model"] }
+bolt_size = { label = "Throttle body bolts, size", value = 6, unit = "mm", kind = "diameter", confidence = "estimated", source = ["ls_fasteners"], note = "The table gives only their torque, which matches the other M6 bolts." }
+bolt_length = { label = "Throttle body bolt length", value = 20, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "estimated", source = ["model"] }
+shaft_forward = { label = "Throttle shaft ahead of the manifold", value = 1.2, from = "manifold face", to = "throttle shaft", confidence = "estimated", source = ["model"] }
+shaft = { label = "Throttle shaft", value = 0.35, kind = "diameter", confidence = "estimated", source = ["model"] }
+blade = { label = "Throttle blade", value = 0.08, kind = "thickness", confidence = "estimated", source = ["model"] }
+blade_angle = { label = "Throttle blade angle", value = 8, unit = "deg", confidence = "estimated", source = ["model"], note = "Nearly shut. It does not move in this model." }
+blade_gap = { label = "Throttle blade in its bore", value = 0.006, kind = "clearance", confidence = "estimated", source = ["model"] }
+housing = { label = "Throttle motor housing height", value = 1.1, kind = "thickness", confidence = "estimated", source = ["model"] }
+sensor = { label = "Throttle position sensor", value = 0.55, kind = "thickness", confidence = "estimated", source = ["model"] }
+motor = { label = "Throttle motor housing past the body", value = 1.0, kind = "thickness", confidence = "estimated", source = ["model"] }
+motor_drop = { label = "Throttle motor below the shaft", value = 0.9, kind = "thickness", confidence = "estimated", source = ["model"] }
+
 # -------------------------------------------------------------------- parts
 # explode: inches moved at full explode, along the bore / inboard / toward the front.
 # shade: darkens a part in "Color by confidence", so its edges show against a neighbor of the same color.
@@ -675,7 +1022,7 @@ front = { label = "Intake plenum front", value = 1.7, from = "first rod journal"
 rear = { label = "Intake plenum rear", value = -14.9, from = "first rod journal", to = "rear of the plenum, forward", confidence = "estimated", source = ["model"] }
 half_width = { label = "Intake plenum half width", value = 3.1, from = "crank axis", to = "side of the plenum", confidence = "estimated", source = ["model"] }
 taper = { label = "Intake plenum side slope", value = 0.9, from = "side of the plenum", to = "its bottom edge, inward", confidence = "estimated", source = ["model"] }
-bottom = { label = "Intake plenum bottom", value = 10.1, from = "crank axis", to = "underside of the plenum", confidence = "estimated", source = ["model"] }
+bottom = { label = "Intake plenum bottom", value = 10.25, from = "crank axis", to = "underside of the plenum", confidence = "estimated", source = ["model"] }
 top = { label = "Intake plenum top", value = 14.6, from = "crank axis", to = "top of the plenum, between the runners", confidence = "estimated", source = ["model"] }
 shoulder = { label = "Intake plenum shoulder", value = 0.8, kind = "thickness", confidence = "estimated", source = ["model"] }
 runner_x = { label = "Intake runner end from center", value = 0.6, from = "crank axis", to = "runner's opening in the plenum", confidence = "estimated", source = ["model"] }
@@ -693,8 +1040,6 @@ ridge = { label = "Intake ridge width", value = 2.4, kind = "thickness", confide
 ledge_gap = { label = "Intake runner above the head's ledge", value = 0.03, kind = "clearance", confidence = "estimated", source = ["model"] }
 neck = { label = "Throttle neck", value = 3.7, kind = "diameter", confidence = "estimated", source = ["model"] }
 neck_front = { label = "Throttle mount face", value = 3.3, from = "first rod journal", to = "front of the neck, forward", confidence = "estimated", source = ["model"] }
-mount = { label = "Throttle mount", value = 4.1, kind = "thickness", confidence = "estimated", source = ["model"] }
-mount_corner = { label = "Throttle mount corners", value = 0.7, kind = "radius", confidence = "estimated", source = ["model"] }
 
 [dims.fuel_rail]
 x = { label = "Fuel rail from center", value = 6.0, from = "crank axis", to = "middle of the rail, sideways", confidence = "estimated", source = ["model"] }
@@ -945,8 +1290,8 @@ shared = true
 turns = "crank"
 trim = "#17191c"
 color = "#59616b"
-explode = [-6.5, 0.0, 6.0]
-dims = ["balancer.six_rib", "balancer.four_rib", "balancer.six_rib_forward", "balancer.four_rib_forward", "balancer.edge_forward", "balancer.bolt_face", "crank.snout", "balancer.rib_pitch"]
+explode = [-6.5, 0.0, 10.6]
+dims = ["balancer.six_rib", "balancer.four_rib", "balancer.six_rib_forward", "balancer.four_rib_forward", "balancer.edge_forward", "balancer.bolt_face", "crank.snout", "balancer.rib_pitch", "front_seal.inside"]
 
 [parts.crank_bolt]
 label = "Crank bolt"
@@ -954,7 +1299,7 @@ group = "Balancer, flywheel and starter"
 shared = true
 turns = "crank"
 color = "#3f4650"
-explode = [-6.5, 0.0, 11.0]
+explode = [-6.5, 0.0, 15.6]
 dims = ["balancer.bolt_size", "balancer.bolt_length", "balancer.bolt_flange"]
 
 [parts.flywheel]
@@ -964,7 +1309,7 @@ shared = true
 turns = "crank"
 trim = "#a58f5c"
 color = "#7c838c"
-explode = [-6.5, 0.0, -6.0]
+explode = [-6.5, 0.0, -8.5]
 dims = ["flywheel.teeth", "flywheel.ring_gear", "flywheel.weight", "flywheel.thickness", "flywheel.gear_pitch", "crank.flange_bolts", "crank.pilot_boss"]
 
 [parts.flywheel_bolts]
@@ -973,7 +1318,7 @@ group = "Balancer, flywheel and starter"
 shared = true
 turns = "crank"
 color = "#3f4650"
-explode = [-6.5, 0.0, -8.5]
+explode = [-6.5, 0.0, -11.0]
 dims = ["crank.flange_bolts", "crank.flange_bolt_size", "crank.flange_bolt_circle", "flywheel.bolt_length"]
 
 [parts.starter]
@@ -995,6 +1340,99 @@ outer = "solid"
 color = "#717a86"
 explode = [-7.0, -4.0, 0.0]
 dims = ["starter.bolt_size", "starter.long_bolt", "starter.short_bolt"]
+
+[parts.oil_pump]
+label = "Oil pump body"
+group = "Lubrication"
+shared = true
+outer = "solid"
+finish = "cast"
+color = "#949ca6"
+explode = [-6.5, 0.0, 7.2]
+dims = ["oil_pump.volume", "oil_pump.gear", "oil_pump.forward", "oil_pump.body"]
+
+[parts.pump_inner]
+label = "Oil pump inner gear"
+group = "Lubrication"
+shared = true
+turns = "crank"
+color = "#b9a06a"
+explode = [-6.5, 0.0, 5.0]
+dims = ["oil_pump.volume", "oil_pump.gear", "oil_pump.inner_teeth", "oil_pump.offset"]
+
+[parts.pump_ring]
+label = "Oil pump ring gear"
+group = "Lubrication"
+shared = true
+turns = "pump_ring"
+color = "#8d6f4a"
+explode = [-6.5, 0.0, 5.7]
+dims = ["oil_pump.volume", "oil_pump.gear", "oil_pump.outer_teeth", "oil_pump.offset", "oil_pump.offset_angle"]
+
+[parts.pump_bolts]
+label = "Oil pump bolts"
+group = "Lubrication"
+shared = true
+outer = "solid"
+color = "#4e5661"
+explode = [-6.5, 0.0, 10.2]
+dims = ["oil_pump.bolt_size", "oil_pump.bolt_length"]
+
+[parts.pickup]
+label = "Oil pickup tube"
+group = "Lubrication"
+shared = true
+outer = "solid"
+color = "#a8b0ba"
+explode = [-17.5, 0.0, 0.0]
+dims = ["pickup.tube", "pickup.screen", "pickup.depth"]
+
+[parts.windage_tray]
+label = "Windage tray"
+group = "Lubrication"
+shared = true
+outer = "clear"
+color = "#7d8894"
+explode = [-15.5, 0.0, 0.0]
+dims = ["windage_tray.thickness", "windage_tray.bottom", "main_cap.outer"]
+
+[parts.tray_nuts]
+label = "Windage tray nuts"
+group = "Lubrication"
+shared = true
+outer = "clear"
+color = "#4e5661"
+explode = [-16.5, 0.0, 0.0]
+dims = ["main_cap.stud_size"]
+
+[parts.oil_pan]
+label = "Oil pan"
+group = "Lubrication"
+shared = true
+outer = "clear"
+finish = "cast"
+color = "#98a0aa"
+explode = [-21.5, 0.0, 0.0]
+dims = ["oil_pan.length", "oil_pan.body_length", "oil_pan.front_depth", "oil_pan.shallow_length", "oil_pan.shallow_depth", "oil_pan.sump_length", "oil_pan.depth", "oil_pan.rear_depth"]
+
+[parts.oil_pan_bolts]
+label = "Oil pan bolts"
+group = "Lubrication"
+shared = true
+outer = "clear"
+color = "#4e5661"
+explode = [-28.0, 0.0, 0.0]
+dims = ["oil_pan.bolt_size", "oil_pan.bolt_length", "oil_pan.rear_bolt_size", "oil_pan.rear_bolt_length"]
+
+[parts.oil_filter]
+label = "Oil filter"
+group = "Lubrication"
+shared = true
+outer = "solid"
+finish = "gloss"
+color = "#2f5f9e"
+explode = [-29.0, 0.0, 0.0]
+dims = ["oil_filter.outside", "oil_filter.height"]
 
 [parts.block]
 label = "Engine block"
@@ -1188,6 +1626,274 @@ finish = "gloss"
 trim = "#0a0b0d"
 explode = [9.9, 9.9, 0.0]
 dims = ["cover.length", "cover.inner_x", "cover.inner_y", "cover.outer_x", "cover.outer_y", "cover.letter_height"]
+
+[parts.cam_plate]
+label = "Cam retainer plate"
+group = "Timing drive"
+shared = true
+outer = "solid"
+color = "#8f98a3"
+explode = [0.0, 0.0, 14.0]
+dims = ["cam_plate.thickness", "cam_plate.hole", "cam_plate.bolt_size", "cam_plate.bolt_length"]
+
+[parts.cam_plate_bolts]
+label = "Cam retainer plate bolts"
+group = "Timing drive"
+shared = true
+outer = "solid"
+color = "#4e5661"
+explode = [0.0, 0.0, 16.0]
+dims = ["cam_plate.bolt_size", "cam_plate.bolt_length"]
+
+[parts.chain_damper]
+label = "Timing chain damper"
+group = "Timing drive"
+shared = true
+outer = "solid"
+finish = "plastic"
+color = "#2d3238"
+explode = [0.0, 0.0, 14.0]
+dims = ["chain_damper.half_width", "chain_damper.high", "chain_damper.bolt_size", "chain_damper.bolt_length"]
+
+[parts.chain_damper_bolts]
+label = "Timing chain damper bolts"
+group = "Timing drive"
+shared = true
+outer = "solid"
+color = "#4e5661"
+explode = [0.0, 0.0, 16.0]
+dims = ["chain_damper.bolt_size", "chain_damper.bolt_length"]
+
+[parts.front_cover]
+label = "Front cover"
+group = "Covers"
+shared = true
+outer = "clear"
+finish = "cast"
+trim = "#17191c"
+color = "#9aa2ac"
+explode = [0.0, 0.0, 32.0]
+dims = ["front_cover.depth", "front_cover.bolt_size", "front_cover.bolt_length", "front_seal.inside", "front_seal.outside"]
+
+[parts.front_cover_bolts]
+label = "Front cover bolts"
+group = "Covers"
+shared = true
+outer = "clear"
+color = "#4e5661"
+explode = [0.0, 0.0, 35.0]
+dims = ["front_cover.bolt_size", "front_cover.bolt_length"]
+
+[parts.rear_cover]
+label = "Rear cover"
+group = "Covers"
+shared = true
+outer = "clear"
+finish = "cast"
+trim = "#17191c"
+color = "#9aa2ac"
+explode = [0.0, 0.0, -4.0]
+dims = ["rear_cover.thickness", "rear_cover.bolt_size", "rear_cover.bolt_length", "rear_seal.outside", "crank.flange"]
+
+[parts.rear_cover_bolts]
+label = "Rear cover bolts"
+group = "Covers"
+shared = true
+outer = "clear"
+color = "#4e5661"
+explode = [0.0, 0.0, -7.0]
+dims = ["rear_cover.bolt_size", "rear_cover.bolt_length"]
+
+[parts.valley_cover]
+label = "Valley cover"
+group = "Covers"
+shared = true
+outer = "clear"
+finish = "cast"
+color = "#9aa2ac"
+explode = [3.0, 0.0, 0.0]
+dims = ["valley_cover.thickness", "block.valley", "valley_cover.bolt_size", "valley_cover.bolt_length"]
+
+[parts.valley_cover_bolts]
+label = "Valley cover bolts"
+group = "Covers"
+shared = true
+outer = "clear"
+color = "#4e5661"
+explode = [5.0, 0.0, 0.0]
+dims = ["valley_cover.bolt_size", "valley_cover.bolt_length"]
+
+[parts.lifter_trays_driver]
+label = "Driver side lifter trays"
+group = "Valvetrain"
+shared = true
+outer = "solid"
+side = "driver"
+finish = "plastic"
+color = "#33383f"
+explode = [3.4, 0.0, 0.0]
+dims = ["lifter.flat", "lifter_tray.flat_gap", "lifter_tray.bolt_size", "lifter_tray.bolt_length"]
+
+[parts.lifter_tray_bolts_driver]
+label = "Driver side lifter tray bolts"
+group = "Valvetrain"
+shared = true
+outer = "solid"
+side = "driver"
+color = "#4e5661"
+explode = [5.0, 0.0, 0.0]
+dims = ["lifter_tray.bolt_size", "lifter_tray.bolt_length"]
+
+[parts.valve_cover_driver]
+label = "Driver side valve cover"
+group = "Covers"
+shared = true
+outer = "clear"
+side = "driver"
+finish = "cast"
+color = "#878f99"
+explode = [18.0, 0.0, 0.0]
+dims = ["valve_cover.inside_height", "head.height", "valve_cover.bolt_size", "valve_cover.bolt_length"]
+
+[parts.valve_cover_bolts_driver]
+label = "Driver side valve cover bolts"
+group = "Covers"
+shared = true
+outer = "clear"
+side = "driver"
+color = "#4e5661"
+explode = [21.0, 0.0, 0.0]
+dims = ["valve_cover.bolt_size", "valve_cover.bolt_length"]
+
+[parts.lifter_trays_passenger]
+label = "Passenger side lifter trays"
+group = "Valvetrain"
+shared = true
+outer = "solid"
+side = "passenger"
+finish = "plastic"
+color = "#33383f"
+explode = [3.4, 0.0, 0.0]
+dims = ["lifter.flat", "lifter_tray.flat_gap", "lifter_tray.bolt_size", "lifter_tray.bolt_length"]
+
+[parts.lifter_tray_bolts_passenger]
+label = "Passenger side lifter tray bolts"
+group = "Valvetrain"
+shared = true
+outer = "solid"
+side = "passenger"
+color = "#4e5661"
+explode = [5.0, 0.0, 0.0]
+dims = ["lifter_tray.bolt_size", "lifter_tray.bolt_length"]
+
+[parts.valve_cover_passenger]
+label = "Passenger side valve cover"
+group = "Covers"
+shared = true
+outer = "clear"
+side = "passenger"
+finish = "cast"
+trim = "#17191c"
+color = "#878f99"
+explode = [18.0, 0.0, 0.0]
+dims = ["valve_cover.inside_height", "head.height", "valve_cover.bolt_size", "valve_cover.bolt_length"]
+
+[parts.valve_cover_bolts_passenger]
+label = "Passenger side valve cover bolts"
+group = "Covers"
+shared = true
+outer = "clear"
+side = "passenger"
+color = "#4e5661"
+explode = [21.0, 0.0, 0.0]
+dims = ["valve_cover.bolt_size", "valve_cover.bolt_length"]
+
+[parts.plug]
+label = "Spark plug"
+group = "Ignition"
+finish = "gloss"
+color = "#d9dde2"
+explode = [12.0, -4.0, 0.0]
+dims = ["plug.gap", "plug.hex", "head.plug_thread", "head.plug_reach", "head.plug_angle", "plug.flash_start", "plug.flash_end"]
+lights = { from = "plug.flash_start", to = "plug.flash_end", size = "plug.flash_size", color = "#ff8a1c" }  # a glow at the gap, in each cylinder's own degrees
+
+[parts.coil]
+label = "Ignition coil"
+group = "Ignition"
+outer = "clear"
+finish = "plastic"
+color = "#23272c"
+explode = [25.0, 0.0, 0.0]
+dims = ["coil.bolt_spacing", "coil.length", "coil.width", "coil.height"]
+
+[parts.wire]
+label = "Spark plug wire"
+group = "Ignition"
+outer = "clear"
+finish = "plastic"
+color = "#b3262e"
+explode = [18.0, -9.0, 0.0]
+dims = ["wire.size", "wire.boot"]
+
+[parts.coil_bracket_driver]
+label = "Driver side coil bracket"
+group = "Ignition"
+shared = true
+outer = "clear"
+side = "driver"
+color = "#59616b"
+explode = [22.0, 0.0, 0.0]
+dims = ["coil.bolt_spacing", "coil_bracket.thickness", "coil_bracket.bolt_size"]
+
+[parts.coil_bracket_bolts_driver]
+label = "Driver side coil bracket bolts"
+group = "Ignition"
+shared = true
+outer = "clear"
+side = "driver"
+color = "#4e5661"
+explode = [24.0, 0.0, 0.0]
+dims = ["coil_bracket.bolt_size", "coil_bracket.bolt_length"]
+
+[parts.coil_bracket_passenger]
+label = "Passenger side coil bracket"
+group = "Ignition"
+shared = true
+outer = "clear"
+side = "passenger"
+color = "#59616b"
+explode = [22.0, 0.0, 0.0]
+dims = ["coil.bolt_spacing", "coil_bracket.thickness", "coil_bracket.bolt_size"]
+
+[parts.coil_bracket_bolts_passenger]
+label = "Passenger side coil bracket bolts"
+group = "Ignition"
+shared = true
+outer = "clear"
+side = "passenger"
+color = "#4e5661"
+explode = [24.0, 0.0, 0.0]
+dims = ["coil_bracket.bolt_size", "coil_bracket.bolt_length"]
+
+[parts.throttle_body]
+label = "Throttle body"
+group = "Intake and covers"
+shared = true
+outer = "solid"
+finish = "cast"
+trim = "#b9a06a"
+color = "#a3abb5"
+explode = [7.0, 0.0, 5.0]
+dims = ["throttle.bore", "throttle.bolts", "intake.throttle", "throttle.blade_angle"]
+
+[parts.throttle_bolts]
+label = "Throttle body bolts"
+group = "Intake and covers"
+shared = true
+outer = "solid"
+color = "#4e5661"
+explode = [7.0, 0.0, 9.0]
+dims = ["throttle.bolt_size", "throttle.bolt_length", "throttle.bolts"]
 
 # ----------------------------------------------------------------- readouts
 # `id` matches a channel computed by src/ls6/kinematics.py.

@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from . import block, castings, covers, ends, timing
+from . import block, castings, closeout, covers, ends, oiling, timing
 from .kinematics import VALVES, Mechanism, Pose, turn_z
 from .spec import SpecError
 
@@ -187,7 +187,7 @@ class Engine:
     def _cap_bolts(self) -> list[Piece]:
         """Named for the main bearing they hold, like everything else here."""
         return [
-            Piece(shape, turn_z(turn)[0], np.array(spot), where=f"{k}.{i}", kind="cap_bolt")
+            Piece(shape, turn_z(turn)[0], np.array(spot), where=f"{k}.{i}", kind="cap_stud" if shape == "cap_bolt_outer" else "cap_bolt")
             for i, (shape, spot, turn, k) in enumerate(block.cap_bolts(self.m), 1) if shape != "cap_bolt_side"
         ]
 
@@ -297,6 +297,114 @@ class Engine:
             Piece(shape, turn_z(180)[0], spot + place, where=f"{self.rows + 1}.{i}", kind="starter_bolt")
             for i, (shape, place, _) in enumerate(ends.starter_bolts(self.m), 1)
         ]
+
+    # ---------------------------------------------------------- oil system
+
+    def _oil_pump(self) -> list[Piece]:
+        return self._on_crank("pump_housing", "pump_plate", at=1)
+
+    def _pump_inner(self) -> list[Piece]:
+        return self._on_crank("pump_inner", at=1)
+
+    def _pump_ring(self) -> list[Piece]:
+        return self._on_crank("pump_ring", at=1)
+
+    def _pump_bolts(self) -> list[Piece]:
+        return self._bolted("pump_bolt", oiling.pump_bolt_spots(self.m), oiling.pump_bolt_seat(self.m), FORWARD, at=1)
+
+    def _pickup(self) -> list[Piece]:
+        return [Piece("pickup", turn_z(0)[0], np.zeros(3))]
+
+    def _windage_tray(self) -> list[Piece]:
+        return [Piece("tray", turn_z(0)[0], np.zeros(3))]
+
+    def _tray_nuts(self) -> list[Piece]:
+        """One on each outer main cap bolt, under the tray."""
+        down = oiling.tray_seat(self.m) + self.m.spec["windage_tray.thickness"]
+        return [
+            Piece("tray_nut", turn_z(180)[0], np.array([x, -down, z]), where=f"{k}.{i}")
+            for i, (shape, (x, _, z), _, k) in enumerate(block.cap_bolts(self.m), 1) if shape == "cap_bolt_outer"
+        ]
+
+    def _oil_pan(self) -> list[Piece]:
+        return [Piece("oil_pan", turn_z(0)[0], np.zeros(3))]
+
+    def _oil_pan_bolts(self) -> list[Piece]:
+        return [Piece(shape, turn_z(180)[0], np.array(spot), where=where, kind="pan_bolt") for shape, spot, where in oiling.pan_bolts(self.m)]
+
+    def _oil_filter(self) -> list[Piece]:
+        return [Piece("oil_filter", turn_z(0)[0], np.array(oiling.filter_spot(self.m)))]
+
+    # --------------------------------------- covers, ignition, throttle body
+
+    def _fixed(self, *shapes: str, at: str = "", trim: str = "") -> list[Piece]:
+        """Shapes drawn where they sit in the engine."""
+        return [Piece(shape, turn_z(0)[0], np.zeros(3), where=at, trim=shape == trim) for shape in shapes]
+
+    def _bank_bolts(self, far: bool, shape: str, spots) -> list[Piece]:
+        return [self._on_bank(far, shape, spot, str(i)) for i, spot in enumerate(spots, 1)]
+
+    def _cam_plate(self) -> list[Piece]:
+        return self._fixed("cam_plate", at="1")
+
+    def _cam_plate_bolts(self) -> list[Piece]:
+        return self._bolted("cam_plate_bolt", closeout.cam_plate_spots(self.m), closeout.cam_plate_seat(self.m), FORWARD, at=1)
+
+    def _chain_damper(self) -> list[Piece]:
+        return self._fixed("chain_damper", at="1")
+
+    def _chain_damper_bolts(self) -> list[Piece]:
+        return self._bolted("chain_damper_bolt", closeout.damper_spots(self.m), closeout.damper_seat(self.m), FORWARD, at=1)
+
+    def _front_cover(self) -> list[Piece]:
+        return self._fixed("front_cover", "front_seal", at="1", trim="front_seal")
+
+    def _front_cover_bolts(self) -> list[Piece]:
+        return self._bolted("front_cover_bolt", closeout.front_cover_spots(self.m), closeout.front_cover_seat(self.m), FORWARD, at=1)
+
+    def _rear_cover(self) -> list[Piece]:
+        return self._fixed("rear_cover", "rear_seal", at=str(self.rows + 1), trim="rear_seal")
+
+    def _rear_cover_bolts(self) -> list[Piece]:
+        return self._bolted("rear_cover_bolt", closeout.rear_cover_spots(self.m), closeout.rear_cover_faces(self.m)[1], REARWARD, at=self.rows + 1)
+
+    def _valley_cover(self) -> list[Piece]:
+        return self._fixed("valley_cover")
+
+    def _valley_cover_bolts(self) -> list[Piece]:
+        seat = self.m.spec["block.valley"] + self.m.spec["valley_cover.thickness"]
+        return [Piece("valley_cover_bolt", turn_z(0)[0], np.array([x, seat, z]), where=f"{1 + i // 2}.{1 + i % 2}") for i, (x, z) in enumerate(closeout.valley_spots(self.m))]
+
+    def _in_pairs(self, far: bool, shape: str, spots) -> list[Piece]:
+        """One for each two neighboring cylinders of a bank, counted from the end where its shapes begin."""
+        bank = [c.number for c in self.cylinders if c.far == far][:: -1 if far else 1]
+        return [replace(self._on_bank(far, shape, spot), cylinders=frozenset(bank[2 * i : 2 * i + 2])) for i, spot in enumerate(spots)]
+
+    def _lifter_trays(self, far: bool) -> list[Piece]:
+        """One for each two cylinders, drawn over a bank's first two."""
+        return self._in_pairs(far, "lifter_tray", [(0, 0, z) for z in castings.rows(self.m)[::2]])
+
+    def _lifter_tray_bolts(self, far: bool) -> list[Piece]:
+        return self._in_pairs(far, "lifter_tray_bolt", closeout.tray_bolt_spots(self.m))
+
+    def _valve_cover(self, far: bool) -> list[Piece]:
+        """Alike, apart from the oil filler on the passenger side."""
+        return [self._on_bank(far, "valve_cover")] + [self._by_side(far, "oil_filler", trim=True)] * far
+
+    def _valve_cover_bolts(self, far: bool) -> list[Piece]:
+        return self._bank_bolts(far, "valve_cover_bolt", castings.valve_cover_spots(self.m))
+
+    def _coil_bracket(self, far: bool) -> list[Piece]:
+        return [self._on_bank(far, "coil_bracket")]
+
+    def _coil_bracket_bolts(self, far: bool) -> list[Piece]:
+        return self._bank_bolts(far, "coil_bracket_bolt", closeout.bracket_spots(self.m))
+
+    def _throttle_body(self) -> list[Piece]:
+        return self._fixed("throttle_body", "throttle_blade", trim="throttle_blade")
+
+    def _throttle_bolts(self) -> list[Piece]:
+        return self._bolted("throttle_bolt", covers.throttle_spots(self.m), covers.throttle_seat(self.m), FORWARD, at=1)
 
     # ------------------------------------------------------- cylinder parts
 

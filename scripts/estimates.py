@@ -13,8 +13,12 @@ NAMES = {"pin": "Wrist pin", "cam": "Camshaft", "rod": "Connecting rod",
          "crank": "Crankshaft", "head_bolt": "Head bolts", "gasket": "Head gasket", "head": "Cylinder head", "main_cap": "Main bearing caps and bolts",
          "main_bearing": "Main bearings", "cam_bearing": "Cam bearings", "spring": "Spring, retainer and locks", "rocker": "Rocker, trunnion and bolt",
          "reluctor": "24x crank sensor wheel", "chain": "Timing chain", "sprocket": "Timing sprockets", "balancer": "Harmonic balancer and crank bolt",
-         "flywheel": "Flywheel and ring gear", "starter": "Starter motor"}
-UNITS = {"in": " in", "mm": " mm", "cc": " cc", "lb": " lb", "deg": "°", "ratio": "", "count": "", "text": ""}
+         "flywheel": "Flywheel and ring gear", "starter": "Starter motor", "front_seal": "Front crank seal",
+         "fastener": "Small bolts", "oil_pump": "Oil pump", "pickup": "Oil pickup tube", "windage_tray": "Windage tray", "oil_pan": "Oil pan", "oil_filter": "Oil filter",
+         "cam_plate": "Cam retainer plate", "chain_damper": "Timing chain damper", "front_cover": "Front cover", "rear_cover": "Rear cover", "rear_seal": "Rear crank seal",
+         "valley_cover": "Valley cover", "lifter_tray": "Lifter trays", "valve_cover": "Valve covers", "oil_filler": "Oil filler", "coil_bracket": "Coil brackets",
+         "coil": "Ignition coils", "plug": "Spark plugs", "wire": "Spark plug wires", "throttle": "Throttle body"}
+UNITS = {"in": " in", "mm": " mm", "cc": " cc", "cu in": " cu in", "lb": " lb", "deg": "°", "ratio": "", "count": "", "text": ""}
 
 
 def table() -> str:

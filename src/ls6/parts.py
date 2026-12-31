@@ -13,7 +13,7 @@ from functools import partial
 import build123d as b
 import numpy as np
 
-from . import block, castings, covers, ends, timing
+from . import block, castings, closeout, covers, ends, oiling, timing
 from .kinematics import VALVES, Mechanism
 from .solids import Arc, ball_y, box, hex_y, prism, rod_y, rod_z, turned
 
@@ -167,6 +167,8 @@ def cam_core(m: Mechanism) -> b.Part:
     shape = rod_z(s["cam.core"] / 2, length, z=middle)
     for k in range(rows + 1):
         shape += rod_z(s["cam.journal"] / 2, width, z=step / 2 - k * step)
+    nose = timing.cam_front(m)
+    shape += rod_z(s["cam.journal"] / 2, nose - step / 2, z=(nose + step / 2) / 2)  # on to the retainer plate
     return shape - rod_z(s["cam.drilling"] / 2, 2 * length, z=middle) - timing.cam_bolt_holes(m)
 
 
@@ -356,11 +358,12 @@ def spring(m: Mechanism) -> b.Part:
     return Spring(m).solid()
 
 
+LIGHTS = {"plug": closeout.spark}  # where the parts that light up do it
 MAKERS = {
     "rod": rod, "pin": pin, "piston": piston, "rings": rings,
     "cam_core": cam_core, "lifter": lifter, "pushrod": pushrod, "rocker": rocker, "trunnion": trunnion,
     "retainer": retainer, "spring": spring,
-} | {f"throw_{row}": partial(throw, row=row) for row in range(1, 5)} | block.MAKERS | castings.MAKERS | covers.MAKERS | ends.MAKERS | timing.MAKERS | {f"lobe_{v}": partial(lobe, valve=v) for v in VALVES} | {f"valve_{v}": partial(valve, which=v) for v in VALVES}
+} | {f"throw_{row}": partial(throw, row=row) for row in range(1, 5)} | block.MAKERS | castings.MAKERS | closeout.MAKERS | covers.MAKERS | ends.MAKERS | oiling.MAKERS | timing.MAKERS | {f"lobe_{v}": partial(lobe, valve=v) for v in VALVES} | {f"valve_{v}": partial(valve, which=v) for v in VALVES}
 
 
 def make(m: Mechanism, shape: str) -> b.Shape:

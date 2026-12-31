@@ -82,9 +82,8 @@ class Drive:
 
 
 def front(m: Mechanism) -> float:
-    """The front face of the block, where the timing cover would bolt on."""
-    s = m.spec
-    return (s["block.bore_spacing"] + s["crank.main_journal_width"]) / 2 + s["block.end_gap"]
+    """The front face of the block, where the timing cover bolts on."""
+    return shoulder(m) + m.spec["block.front_gap"]
 
 
 def plane(m: Mechanism) -> float:
@@ -98,7 +97,8 @@ def shoulder(m: Mechanism) -> float:
 
 
 def cam_front(m: Mechanism) -> float:
-    return (m.spec["block.bore_spacing"] + m.spec["cam.journal_width"]) / 2
+    """The front end of the cam, just behind the plate that holds it in."""
+    return front(m) - m.spec["cam.nose_gap"]
 
 
 def _teeth(m: Mechanism, which: str, phase: float) -> b.Part:

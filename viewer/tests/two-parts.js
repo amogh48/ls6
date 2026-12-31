@@ -22,6 +22,8 @@ export const info = {
 /** The same rig with two sliders, half a cycle apart. The second stands turned round. */
 const paired = {
   ...info,
+  // The slider glows for the first fifth of its own cycle, half a unit above its middle.
+  parts: info.parts.map((p) => (p.id === 'slider' ? { ...p, lights: { from: 0, to: 20, at: [0, 0.5, 0], size: 0.3, color: '#ffaa00' } } : p)),
   sets: { label: 'Lane', items: [{ id: 'east', shift: 0 }, { id: 'west', shift: 50 }] },
   cycle: { ...info.cycle, phases: [{ from: 0, to: 50, label: 'Out' }, { from: 50, to: 100, label: 'Back' }] },
   channels: [{ ...info.channels[0], values: Array.from({ length: 101 }, (_, i) => (i <= 50 ? i : 100 - i) * 0.06) }],
