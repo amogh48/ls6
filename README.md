@@ -6,7 +6,7 @@ The page opens on the complete engine. **Solid**, **See-through** and **Off** de
 
 Two charts follow the crank. One shows valve lift for the cylinder you picked. The other shows which stroke each of the eight is on, in firing order.
 
-The **Learn** tab holds short lessons that use the model itself. The first asks which of two cylinders fires next, and lets you turn the crank to find out. It needs a window at least 900 pixels wide, so phones only see its title for now. [More about lessons](#lessons).
+The **Learn** tab holds short lessons that use the model itself. The first asks which of two cylinders fires next, lets you turn the crank to find out, and ends with the firing order of all eight. It needs a window at least 900 pixels wide, so phones only see its title for now. [More about lessons](#lessons).
 
 It's a static page, built for desktop Chrome and iPhone Safari.
 
@@ -61,13 +61,15 @@ Two settings at the top of the data file switch between sources that disagree:
 
 A lesson is a few steps. Each one sets up the engine, asks or shows something, and leaves every control working. Your own view is saved when a lesson starts and comes back exactly when it ends. The **Parts** tab pauses a lesson.
 
+A lesson has its own link, such as `#learn/fires-next` at the end of the address. It opens at the first step. On a phone it opens the list of lessons.
+
 Each lesson is one file in [data/lessons](data/lessons). To add or change one:
 
 1. Edit the file. Each step describes its whole scene: crank angle, cylinders, parts, camera and words. [fires-next.toml](data/lessons/fires-next.toml) is a complete example, and the top of [scripts/lessons.py](scripts/lessons.py) lists every setting.
 2. Run `uv run scripts/lessons.py`. It stops at the first thing that's wrong and names the step.
 3. Run `npm run build`, then open the Learn tab.
 
-Two rules keep lessons honest. A decimal number can't be typed into the words. Write `{intake_lift 1@360}` and the script fills in cylinder 1's intake lift at 360° from the model. Everything a step claims about the engine also goes under `facts`, and the script checks each one.
+Two rules keep lessons honest. A decimal number can't be typed into the words. Write `{intake_lift 1@360}` and the script fills in cylinder 1's intake lift at 360° from the model. Everything a step claims about the engine also goes under `facts`, and the script checks each one. A claim the model can't show needs a `source`, which appears under **Go deeper**.
 
 ## Test it
 
@@ -106,8 +108,10 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | The checks themselves | A mistimed cam, one mistimed cylinder, a tight bearing, loose and tight ball sockets and a misplaced valve must all be caught |
 | Covers | The lettering must read the right way round on both sides, with the fuel line slot on the driver cover and the oil hole on the passenger one |
 | Packing | Every triangle and shading direction in the compressed file must match the shape it was made from |
-| Lessons | The right answer, the swap after one turn and the numbers in the words are measured from the exported pistons and valves. 22 kinds of mistake in a lesson must be refused |
-| Lessons in the page | Every step's scene and values, what stays hidden before you answer, pausing, resizing, the keyboard, and reduced motion. Ending from any step must put back the view, camera and controls exactly |
+| Lessons | The right answer, the swap after one turn, the crank and cam marks, the firing order, the four pairs and the numbers in the words are measured from the exported parts. 37 kinds of mistake in a lesson must be refused |
+| Lessons in the page | Every step's scene and values, what stays hidden before you answer, pausing, resizing, links, the keyboard, and reduced motion. Ending from any step must put back the view, camera and controls exactly |
+| Side by side | Each half must show only its own cylinder, from the same angle and lit the same way. A click must pick the cylinder in that half |
+| Next to fire | Eight presses must give the published order, 90° apart, however fast they come |
 | Data rules | Every number has a source and a confidence level, and calculated values are recomputed |
 | Stale files | The model, the lessons, both reports and this file's estimates must match the current data and code |
 | Viewer | Cylinder buttons, the Solid, See-through and Off views, both charts, taps, drags, pinches, layout and offline file, in Chromium and in WebKit at iPhone sizes. It must also run made-up assemblies, with and without repeated parts |
@@ -201,6 +205,10 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 **Lessons hide an answer until you've had a go at it.** Stroke names, valve readings and the spark flash stay out of sight, and turning the crank past the answer counts as finding it. The valves themselves are never hidden, because they are the clue.
 
 **Lessons look through a longer lens.** The two cylinders in the first lesson sit at different distances from the front of the engine. Seen from further away, they come out the same size and height, so the only visible difference is the valves.
+
+**Side by side is one engine drawn twice.** For the second half, the whole model is moved so cylinder 6 stands exactly where cylinder 1 does, and everything else is hidden. That works because every part of a cylinder shares one position and angle in the file. There is no second model to load or keep in step.
+
+**Chalk marks are drawn by the viewer, not modeled.** They follow the surface of the part they are on and disappear when the step ends, so they never count as part of the engine.
 
 **The GLB is in git and the built site isn't.** The page can then be built without the CAD tools. Each committed version adds about 1.9 MB to the history for good, so commit it at milestones.
 

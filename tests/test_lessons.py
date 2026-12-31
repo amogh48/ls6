@@ -53,8 +53,9 @@ def test_the_viewer_is_told_where_the_lessons_are():
 def test_the_two_pistons_always_move_together(model):
     one, six = height(model, "1"), height(model, "6")
     assert np.abs(one - six).max() < 1e-5
-    for s in PACKED["lessons"][0]["steps"]:
-        assert one[s["at"] + 1] - one[s["at"]] > 0.01, f"{s['id']} says they are rising"
+    for name in ("together", "predict", "watch", "turn", "two-tops"):
+        at = step(name)["at"]
+        assert one[at + 1] - one[at] > 0.01, f"{name} says they are rising"
 
 
 def test_the_right_answer_is_the_sealed_cylinder(model):
@@ -86,12 +87,54 @@ def test_one_turn_swaps_the_two_cylinders(model):
         assert lift(model, valve, "6")[after] == pytest.approx(lift(model, valve, "1")[before], abs=SHUT)
 
 
+def test_the_crank_comes_back_after_one_turn_and_the_cam_is_opposite(model):
+    memory = step("memory")
+    before, after = memory["at"], memory["at"] + memory["turn"]["by"]
+    assert memory["flip"] == [before, after] and memory["turn"]["by"] == 360
+
+    def points(part, at):
+        turned = model.placed(part, at, np.array([[0.0, 1.0, 0.0]])) - model.placed(part, at, np.zeros((1, 3)))
+        return turned[0]
+
+    for part, comes_back in {"crank": 1, "crank_sprocket": 1, "cam": -1, "cam_sprocket": -1}.items():
+        assert points(part, before) @ points(part, after) == pytest.approx(comes_back, abs=1e-4), part
+    # And each valve is somewhere else in its own cycle, which is what the cam remembers.
+    assert sealed(model, "6", before) and not sealed(model, "6", after)
+
+
+def test_the_eight_reach_the_top_with_their_valves_shut_in_the_published_order(model):
+    published = INFO["dims"]["layout.firing_order"]["value"].split("-")
+    fires = {}
+    for cylinder in published:
+        up = height(model, cylinder)
+        [top] = [at for at in range(720) if up[at] > up.max() - 1e-5 and sealed(model, cylinder, at)]
+        fires[top] = cylinder
+    assert [fires[at] for at in range(0, 720, 90)] == published
+    assert [s["facts"] for s in RAW["step"] if s["id"] == "all-eight"] == [[{"order": published, "every": 90}]]
+    assert step("all-eight")["at"] == 660  # so the first press lands on the first of them
+
+
+def test_each_column_is_a_pair_that_moves_together(model):
+    published = INFO["dims"]["layout.firing_order"]["value"].split("-")
+    pairs = list(zip(published[:4], published[4:]))
+    assert pairs == [("1", "6"), ("8", "5"), ("7", "4"), ("2", "3")]
+    for one, other in pairs:
+        assert np.abs(height(model, one) - height(model, other)).max() < 1e-5
+        others = [c for c in published if c not in (one, other)]
+        assert min(np.abs(height(model, one) - height(model, c)).max() for c in others) > 1  # and nobody else does
+    # The older order in "Go deeper" really is the same four columns with two of them flipped.
+    older = step("pattern")["deeper"].split("fire ")[1].split(".")[0].split("-")
+    assert {frozenset(p) for p in zip(older[:4], older[4:])} == {frozenset(p) for p in pairs}
+    assert [p for p in zip(older[:4], older[4:]) if p not in pairs] == [("4", "7"), ("3", "2")]
+
+
 def test_numbers_in_the_words_come_from_the_parts(model):
     said = [float(n) for n in re.findall(r"(\d+\.\d+) in", step("two-tops")["deeper"])]
     assert said == pytest.approx([lift(model, "intake", "1")[360], lift(model, "exhaust", "1")[360]], abs=0.001)
     # Nothing else in the lesson quotes one.
     everything = json.dumps([{k: v for k, v in s.items() if k != "deeper"} for s in PACKED["lessons"][0]["steps"]])
-    assert not re.search(r"\d\.\d", re.sub(r'"seconds":\s*[\d.]+', "", everything))
+    shapes = r'"(seconds|from|to|wide|lens)":\s*(\[[^]]*\]|[\d.]+)'  # how it is shown, not what it says
+    assert not re.search(r"\d\.\d", re.sub(shapes, "", everything))
 
 
 # ------------------------------------------------------------- what is refused
@@ -114,6 +157,21 @@ def test_the_lesson_itself_passes():
     ("unknown fact", lambda s, _: s["predict"]["facts"].append({"louder": "6", "at": 300})),
     ("no part called", lambda s, _: s["predict"]["parts"].append("turbo")),
     ("does not show", lambda s, _: s["together"]["lit"].append("cam")),
+    ("does not show", lambda s, _: s["memory"]["marks"][0].update(part="balancer")),
+    ("does not show", lambda s, _: s["pattern"].update(names="cam")),
+    ("disagrees", lambda s, _: s["memory"]["facts"].append({"moves": "cam_angle", "from": 300, "to": 660, "by": 360})),
+    ("disagrees", lambda s, _: s["all-eight"]["facts"].append({"order": list("18436572"), "every": 90})),
+    ("disagrees", lambda s, _: s["pattern"]["facts"].append({"same": "piston_from_deck", "sets": ["1", "2"]})),
+    ("no `beside`", lambda s, _: s["turn"].pop("beside")),
+    ("nothing to show", lambda s, _: s["predict"].update(sets=["6"], labels=[])),
+    ("needs `views`", lambda _, lesson: lesson.pop("views")),
+    ("not a whole angle", lambda s, _: s["predict"]["beside"].update(room=[0, 720])),
+    ("a mark needs", lambda s, _: s["memory"]["marks"][0].pop("face")),
+    ("shares of its part", lambda s, _: s["memory"]["marks"][0].update(to=1.4)),
+    ("every cylinder", lambda s, _: s["all-eight"].update(sets=["1", "6"])),
+    ("`next` needs", lambda s, _: s["all-eight"]["next"].pop("then")),
+    ("no chart", lambda s, _: s["pattern"].update(chart="pie")),
+    ("https address", lambda s, _: s["pattern"]["source"].update(url="http://example.com")),
     ("no cylinder", lambda s, _: s["predict"].update(sets=["1", "9"])),
     ("no readout", lambda s, _: s["predict"]["compare"].append("boost")),
     ("no readout", lambda s, _: s["two-tops"].update(deeper="Lift is {boost 1@360}.")),

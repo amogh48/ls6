@@ -21,12 +21,19 @@ SIZE_LIMIT = 120_000  # bytes; the viewer fetches them only when someone opens t
 WORDS = 60  # in one step's text, so a step fits beside the engine without scrolling
 OPEN = 0.01  # inches of lift. Less than this looks shut.
 
-LESSON = {"id", "order", "title", "about", "phase", "groups", "step"}
-STEP = {"id", "title", "text", "at", "sets", "parts", "lit", "outer", "view", "labels", "compare", "ask", "turn", "flip", "deeper", "facts"}
+LESSON = {"id", "order", "title", "about", "phase", "views", "groups", "step"}
+STEP = {
+    "id", "title", "text", "at", "sets", "parts", "lit", "outer", "view", "beside", "apart", "labels", "marks", "compare", "chart",
+    "ask", "turn", "flip", "next", "pairs", "names", "deeper", "source", "facts",
+}
 NEEDED = {"id", "title", "text", "at", "sets", "parts", "view"}
 ASK = {"hint", "hidden", "settles", "found", "choices", "after"}
 AFTER = {"lit", "compare", "labels", "view"}
 TURN = {"by", "seconds", "say", "then", "auto"}
+NEXT = {"say", "seconds", "hidden", "then"}
+PAIRS = {"rows", "then"}
+MARK = {"part", "face", "along", "from", "to", "wide"}
+VIEWS = {"together", "apart", "note"}
 FILLED = re.compile(r"\{(\w+) (\w+)@(\d+)\}")
 
 
@@ -87,6 +94,11 @@ class Checker:
                 return self.value(fact["shut"], cylinder, at) == 0
             case "same":
                 return all(len({self.value(fact["same"], c, a) for c in fact["sets"]}) == 1 for a in range(self.period))
+            case "moves":
+                return round(self.value(fact["moves"], "1", fact["to"]) - self.value(fact["moves"], "1", fact["from"]), 6) == fact["by"]
+            case "order":
+                starts = [self.shift[c] for c in fact["order"]]
+                return len(starts) == len(self.shift) and all((b - a) % self.period == fact["every"] for a, b in zip(starts, starts[1:] + starts[:1]))
             case "rising":
                 return all(self.value(fact["rising"], c, (at + 1) % self.period) > self.value(fact["rising"], c, at) for c in fact["sets"])
         self.need(False, f"unknown fact {fact}")
@@ -117,10 +129,12 @@ class Checker:
         out = dict(given)
         if "lit" in given:
             out["lit"] = self.names(given["lit"], groups)
-        if "view" in given:
-            self.only(given["view"], {"from", "frame", "lens"})
-            self.need(len(given["view"]["from"]) == 3 and any(given["view"]["from"]), "a view looks from [x, y, z]")
-            out["view"] = given["view"] | {"frame": self.names(given["view"]["frame"], groups)}
+        for view in {"view", "beside"} & set(given):
+            self.only(given[view], {"from", "frame", "lens", "room"})
+            for angle in given[view].get("room", []):
+                self.local(sets[0], angle)
+            self.need(len(given[view]["from"]) == 3 and any(given[view]["from"]), "a view looks from [x, y, z]")
+            out[view] = given[view] | {"frame": self.names(given[view]["frame"], groups)}
         for channel in given.get("compare", []):
             self.need(channel == "phase" or channel in self.channels, f"no readout {channel!r}")
         for label in given.get("labels", []):
@@ -139,7 +153,10 @@ class Checker:
             self.local(cylinder, at)
         out = self.look({k: v for k, v in given.items() if k != "facts"}, groups, sets)
         out["parts"] = self.names(given["parts"], groups)
-        self.need(set(out.get("lit", [])) | set(out["view"]["frame"]) <= set(out["parts"]), "lights or frames a part it does not show")
+        named = {given["names"]} if "names" in given else set()
+        drawn = {m["part"] for m in given.get("marks", [])}
+        used = set(out.get("lit", [])) | set(out["view"]["frame"]) | set(out.get("beside", {}).get("frame", [])) | named | drawn
+        self.need(used <= set(out["parts"]), "uses a part it does not show")
         out |= {k: self.words(given[k]) for k in ("title", "text", "deeper") if k in given}
         self.need(len(out["text"].split()) <= WORDS, f"{len(out['text'].split())} words, over {WORDS}")
         if "ask" in given:
@@ -160,6 +177,19 @@ class Checker:
             out["turn"] = {k: self.words(v) if isinstance(v, str) else v for k, v in given["turn"].items()}
         for angle in given.get("flip", []):
             self.local(sets[0], angle)
+        self.need("beside" in given or "apart" not in given, "starts side by side but has no `beside` view")
+        self.need("beside" not in given or len(sets) > 1, "nothing to show side by side")
+        self.need(given.get("chart") in {None, "lines", "strips"}, f"no chart {given.get('chart')!r}")
+        for mark in given.get("marks", []):
+            self.need(set(mark) == MARK, f"a mark needs {sorted(MARK)}")
+            self.need(0 <= mark["from"] < mark["to"] <= 1 and 0 < mark["wide"] < 0.5, "a mark is measured in shares of its part")
+        for kind, keys in ("next", NEXT), ("pairs", PAIRS):
+            if kind in given:
+                self.need(set(given[kind]) == keys, f"`{kind}` needs {sorted(keys)}")
+                self.need(set(sets) == set(self.shift) and "names" in given, f"`{kind}` needs every cylinder, and `names`")
+                out[kind] = {k: self.words(v) if isinstance(v, str) else v for k, v in given[kind].items()}
+        if "source" in given:
+            self.need(set(given["source"]) == {"title", "url"} and given["source"]["url"].startswith("https://"), "a source needs a title and an https address")
         return out
 
     def lesson(self, given: dict, name: str) -> dict:
@@ -170,8 +200,9 @@ class Checker:
         for step in given["step"]:
             self.where = f"{name}, step {step.get('id', len(steps) + 1)}"
             steps.append(self.step(step, given.get("groups", {})))
+            self.need("beside" not in step or set(given.get("views", {})) == VIEWS, f"side by side needs `views` with {sorted(VIEWS)}")
         self.need(len({s["id"] for s in steps}) == len(steps), "two steps share an id")
-        return {k: given[k] for k in ("id", "title", "about", "phase")} | {"steps": steps}
+        return {k: given[k] for k in ("id", "title", "about", "phase", "views") if k in given} | {"steps": steps}
 
 
 def pack(info: dict, folder: Path = LESSONS) -> str:

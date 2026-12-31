@@ -1,11 +1,13 @@
 // Names for a few copies, in the margins on either side of the picture, each with a line to what it
 // names and an arrow for the way it is moving. Margins keep them off the parts and off each other.
+// While sets stand side by side, each name sits under its own pane and needs no line.
 import { Vector3 } from 'three';
 import { el, svg } from './dom.js';
 
 const EDGE = 16; // CSS pixels kept clear at the sides
 const TOP = 70; // room for the title
 const APART = 34; // from one name to the next in the same margin
+const FOOT = 48; // kept clear for the names under panes
 const NONE = [];
 const RESTING = 1e-4; // share of the whole model a copy must move in one unit to count as moving
 
@@ -16,7 +18,7 @@ export class Labels {
     this.size = model.radius();
   }
 
-  /** `labels` is a list of { part, set, say }. Without `say`, a label names its set. */
+  /** `labels` is a list of { part, set, say }. Without `say`, a label names its set, and without `set` more than just that part. */
   show(labels = NONE) {
     if (labels === this.shown) return;
     this.shown = labels;
@@ -24,7 +26,7 @@ export class Labels {
       const arrow = el('i', {});
       const p = this.model.part(part);
       return {
-        copy: p.copies.find((c) => c.set === set || !c.set), arrow, whole: !say && Boolean(set),
+        copy: p.copies.find((c) => c.set === set || !c.set), set, arrow, whole: Boolean(set) !== Boolean(say),
         box: el('span', {}, say ?? (set ? this.model.setName(set) : p.label), arrow),
         line: svg('line'), end: svg('circle', { r: 3 }),
       };
@@ -35,7 +37,12 @@ export class Labels {
 
   /** How much of each side of the view the names take up. */
   get margin() {
-    return this.items.length ? Math.max(...this.items.map((i) => i.wide)) + 2 * EDGE : 0;
+    return this.items.length && !this.stage.panes ? Math.max(...this.items.map((i) => i.wide)) + 2 * EDGE : 0;
+  }
+
+  /** How much of the bottom of the view they take up. */
+  get foot() {
+    return this.stage.panes ? FOOT : 0;
   }
 
   #onScreen(point) {
@@ -45,7 +52,10 @@ export class Labels {
 
   /** Follow the picture. Runs after each time it is drawn. */
   place() {
+    const { panes } = this.stage;
+    this.host.classList.toggle('panes', Boolean(panes));
     if (!this.items.length) return;
+    if (panes) return this.#underPanes(panes);
     const { clientWidth: w, clientHeight: h } = this.host;
     const reach = Math.min(w / 2 - EDGE, h * 0.8); // near the parts, however wide the window is
     for (const item of this.items) {
@@ -53,11 +63,9 @@ export class Labels {
       const [mesh] = copy.meshes;
       if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
       const middle = mesh.geometry.boundingBox.getCenter(new Vector3()).applyMatrix4(mesh.matrixWorld);
-      const step = this.model.heading(copy);
-      const next = this.#onScreen(middle.clone().add(step));
       item.at = this.#onScreen(middle);
       item.shown = copy.offsetNode.visible && item.at.ahead && item.at.x > 0 && item.at.x < w && item.at.y > 0 && item.at.y < h;
-      item.arrow.textContent = step.length() < this.size * RESTING ? '' : next.y < item.at.y ? '↑' : '↓';
+      this.#point(item, middle);
       item.left = item.at.x < w / 2;
       item.y = Math.min(Math.max(item.at.y, TOP), h - APART);
     }
@@ -76,13 +84,34 @@ export class Labels {
     if (!this.stage.queued) this.#fadeCovered();
   }
 
+  /** Turn a name's arrow the way its copy is moving on screen. */
+  #point({ copy, arrow }, from) {
+    const step = this.model.heading(copy);
+    const [now, next] = [from, from.clone().add(step)].map((p) => this.#onScreen(p.clone()));
+    arrow.textContent = step.length() < this.size * RESTING ? '' : next.y < now.y ? '↑' : '↓';
+  }
+
+  #underPanes(panes) {
+    const { clientWidth: w, clientHeight: h } = this.host;
+    for (const item of this.items) {
+      const { copy, set, wide, box, line, end } = item;
+      const pane = panes.indexOf(set);
+      for (const node of [line, end]) node.style.display = 'none';
+      box.style.display = pane < 0 ? 'none' : '';
+      if (pane < 0) continue;
+      box.classList.remove('covered');
+      box.style.transform = `translate(${((pane + 0.5) * w) / panes.length - wide / 2}px, ${h - FOOT / 2}px) translateY(-50%)`;
+      this.model.alone(set, panes[0], () => this.#point(item, new Vector3().setFromMatrixPosition(copy.node.matrixWorld)));
+    }
+  }
+
   /** Once the picture is still, fade the names of what something else hides. */
   #fadeCovered() {
     const view = this.host.getBoundingClientRect();
     for (const { shown, at, copy, box, whole } of this.items) {
       const nearest = shown && this.stage.partAt(view.left + at.x, view.top + at.y);
       const { id, set } = copy.meshes[0].userData.owner;
-      // A label for a whole set is not covered by another part of the same set.
+      // A label for a whole set, or for what several parts make up, is not covered by the rest of it.
       box.classList.toggle('covered', Boolean(nearest) && (nearest.set !== set || (!whole && nearest.id !== id)));
     }
   }

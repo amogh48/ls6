@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { copies, glows, info, nameOf, offscreen, open, pickSet, pointOn, setOuter, setSlider, skipDrawing, visibleCopies, watch } from './helpers.js';
+import { copies, drawAgain, glows, info, nameOf, offscreen, open, pickSet, pointOn, setOuter, setSlider, skipDrawing, visibleCopies, watch } from './helpers.js';
 import * as rig from './two-parts.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -13,7 +13,7 @@ const index = (id) => lesson.steps.findIndex((s) => s.id === id);
 const setName = (set) => `${info.sets.label} ${set}`;
 const own = (set, at) => (at - info.sets.items.find((s) => s.id === set).shift + period) % period;
 const phaseOf = (set, at) => phases.find((p) => own(set, at) >= p.from && own(set, at) < p.to).label;
-const shown = (channel, set, at) => `${channel.values[channel.shared ? at : own(set, at)].toFixed(channel.decimals).replace(/^-(0(\.0+)?)$/, '$1')} ${channel.unit}`;
+const shown = (channel, set, at) => `${channel.values[channel.shared ? at : own(set, at)].toFixed(channel.decimals).replace(/^-(0(\.0+)?)$/, '$1')}${channel.unit === '°' ? '°' : ` ${channel.unit}`}`;
 
 const card = (page) => page.locator('#side-learn');
 const button = (page, name) => card(page).getByRole('button', { name, exact: true });
@@ -91,13 +91,16 @@ test.describe('on a computer', () => {
       expect(await position(page)).toBe(step.at);
       const want = copies.filter(([id, set]) => step.parts.includes(id) && (!set || step.sets.includes(set)));
       expect((await visibleCopies(page)).sort()).toEqual(want.map(([id, set]) => nameOf(id, set)).sort());
-      const rows = step.compare.map((id) => {
+      const { compare = [], labels = [] } = step;
+      const rows = compare.map((id) => {
         const channel = info.channels.find((c) => c.id === id);
-        return [channel?.label ?? lesson.phase, ...step.sets.map((set) => (channel ? shown(channel, set, step.at) : phaseOf(set, step.at)))].join('');
+        const sets = channel?.shared ? [null] : step.sets; // one value for both
+        return [channel?.label ?? lesson.phase, ...sets.map((set) => (channel ? shown(channel, set, step.at) : phaseOf(set, step.at)))].join('');
       });
-      await expect(page.locator('#data thead th')).toHaveText(step.sets.map(setName));
+      await expect(page.locator('#data thead th')).toHaveText(rows.length ? step.sets.map(setName) : []);
       await expect(page.locator('#data tbody tr')).toHaveText(rows);
-      await expect(page.locator('#labels span')).toHaveText(step.labels.map((l) => new RegExp(`^${setName(l.set)}.$`)));
+      await expect(page.locator('#labels span')).toHaveText(labels.map((l) => new RegExp(`^${l.say ?? setName(l.set)}.?$`)));
+      expect(await page.evaluate(() => window.explorer.stage.panes)).toEqual(step.apart ? step.sets : null);
       await expect(page.locator('#restore')).toBeHidden();
       if (i < lesson.steps.length - 1) await button(page, 'Next').click();
     }
@@ -296,8 +299,9 @@ test.describe('on a computer', () => {
 
   test('exploring from the last step keeps the picture', async ({ page }) => {
     await skipDrawing(page);
-    await goTo(page, 'two-tops');
-    await button(page, '660°').click();
+    await goTo(page, 'pattern');
+    await setSlider(page, '#cycle', 660);
+    await card(page).getByRole('button', { name: `${setName('8')} and ${setName('5')}` }).click();
     const seen = await visibleCopies(page);
     await button(page, 'Explore from here').click();
     await expect(page.locator('#side-list')).toBeVisible();
@@ -307,7 +311,7 @@ test.describe('on a computer', () => {
     await settled(page);
     expect(await position(page)).toBe(660);
     expect(await visibleCopies(page)).toEqual(seen);
-    expect((await everything(page)).picture).toMatchObject({ lit: null, quiet: false });
+    expect((await everything(page)).picture).toMatchObject({ lit: null, litSets: null, marks: null, quiet: false, focus: '8' });
     expect(await page.evaluate(() => window.explorer.camera.fov)).toBe(35);
     // The next lesson starts from this view, not the one before it.
     const before = await everything(page);
@@ -357,6 +361,7 @@ test.describe('on a computer', () => {
   });
 
   test('a part opens its card in a lesson and leads back to it', async ({ page }) => {
+    await skipDrawing(page);
     await goTo(page, 'predict');
     await settled(page);
     const { x, y } = await pointOn(page, 'piston.6');
@@ -375,12 +380,15 @@ test.describe('on a computer', () => {
     const press = async (name) => {
       for (let i = 0; i < 12; i++) {
         await page.keyboard.press('Tab');
-        if (await page.evaluate((name) => document.activeElement.textContent.startsWith(name), name)) return page.keyboard.press('Enter');
+        const text = await page.evaluate(() => document.activeElement.textContent);
+        if (text === name || (name === lesson.title && text.startsWith(name))) return page.keyboard.press('Enter');
       }
       throw new Error(`could not reach ${name}`);
     };
     await press(lesson.title);
     await press('Next');
+    await press('Side by side');
+    expect(await page.evaluate(() => window.explorer.stage.panes)).toEqual(['1', '6']);
     await press(lesson.steps[1].ask.choices[1].say);
     await expect(card(page).locator('.reply')).toHaveText(lesson.steps[1].ask.choices[1].reply);
     await press('Next');
@@ -390,7 +398,15 @@ test.describe('on a computer', () => {
     await press(lesson.steps[3].turn.say);
     await press('Next');
     await press('Go deeper');
-    await expect(card(page).locator('details p')).toBeVisible();
+    await expect(card(page).locator('details p').first()).toBeVisible();
+    await press('Next');
+    await press('Next');
+    await press(lesson.steps[6].next.say);
+    await settled(page);
+    await expect(card(page).locator('.slots li').first()).toHaveText('1');
+    await press('Next');
+    await press('16'); // the first pair, one above the other
+    await expect(card(page).locator('.pairs [aria-pressed=true]')).toHaveText('16');
     await press('Finish');
     await expect(card(page).getByRole('button', { name: lesson.title })).toBeFocused();
   });
@@ -417,7 +433,11 @@ test.describe('on a computer', () => {
       const high = await page.locator('#stage').evaluate((e) => e.clientHeight);
       expect(high).toBeGreaterThan(explore * 1.1); // the view gets the room
       for (const [i, step] of lesson.steps.entries()) {
-        if (step.ask) await button(page, step.ask.choices[0].say).click(); // the longest the card gets
+        // The longest the card gets.
+        if (step.ask) await button(page, step.ask.choices[0].say).click();
+        if (step.next) await button(page, 'Show me').click();
+        if (step.pairs) await card(page).locator('.pairs button').first().click();
+        const named = step.pairs ? 2 : (step.labels?.length ?? 0);
         const fits = await page.evaluate(async () => {
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); // drawn at least once
           const boxes = [...document.querySelectorAll('#labels span')].map((e) => e.getBoundingClientRect());
@@ -431,13 +451,16 @@ test.describe('on a computer', () => {
             apart: boxes.every((a, i) => !meet(a, title) && boxes.every((b, k) => i === k || !meet(a, b))),
           };
         });
-        expect(fits, step.id).toEqual({ card: true, controls: true, labels: step.labels.length, inside: true, apart: true });
+        expect(fits, step.id).toEqual({ card: true, controls: true, labels: named, inside: true, apart: true });
         expect(await page.locator('#stage').evaluate((e) => e.clientHeight)).toBe(high); // and never jumps
         // Nothing is cut off, or under a label, wherever the crank is. The crank itself may run off the
         // bottom, and can take the lower end of a rod with it.
-        for (const at of new Set([step.at, 360, 480, 660])) {
+        // Side by side, the rod always runs down out of the view, behind the name.
+        for (const [apart, at] of [false, true].flatMap((apart) => [step.at, 360, 480, 540, 660].map((at) => [apart, at]))) {
+          if (apart && !step.beside) continue;
+          if (step.beside) await button(page, apart ? 'Side by side' : 'In the engine').click();
           await setSlider(page, '#cycle', at);
-          const loose = at === step.at ? ['crank'] : ['crank', 'rod'];
+          const loose = at === step.at && !apart ? ['crank'] : ['crank', 'rod'];
           expect((await offscreen(page)).filter((name) => !loose.includes(name.split('.')[0])), `${step.id} at ${at}`).toEqual([]);
           const under = await page.evaluate(async () => {
             await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -448,7 +471,7 @@ test.describe('on a computer', () => {
             }
             return [...new Set(hits.filter(Boolean))];
           });
-          expect(under, `under a label, ${step.id} at ${at}`).toEqual([]);
+          expect(under.filter((id) => !(apart && id === 'rod')), `under a label, ${step.id} at ${at}`).toEqual([]);
         }
         if (i < lesson.steps.length - 1) await button(page, 'Next').click();
       }
@@ -457,11 +480,329 @@ test.describe('on a computer', () => {
 
   test('labels point the way their parts are going', async ({ page }) => {
     await skipDrawing(page);
-    await goTo(page, 'together');
-    for (const [at, arrow] of [[300, '↑'], [420, '↓'], [660, '↑'], [60, '↓'], [360, '']]) {
-      await setSlider(page, '#cycle', at);
-      await expect(page.locator('#labels i'), `at ${at}`).toHaveText([arrow, arrow]);
+    for (const id of ['together', 'two-tops']) { // in the engine, then side by side
+      await goTo(page, id);
+      for (const [at, arrow] of [[300, '↑'], [420, '↓'], [660, '↑'], [60, '↓'], [360, '']]) {
+        await setSlider(page, '#cycle', at);
+        await expect(page.locator('#labels i'), `${id} at ${at}`).toHaveText([arrow, arrow]);
+      }
+      await button(page, 'End lesson').click();
     }
+  });
+
+  // ---------------------------------------------------------- side by side
+
+  /** Where the named copies are drawn within a pane, from -1 to 1 each way. */
+  const inPane = (page, ids) => page.evaluate((ids) => {
+    const { stage, model, camera } = window.explorer;
+    camera.updateMatrixWorld();
+    return Object.fromEntries(stage.panes.map((set) => [set, model.alone(set, stage.panes[0], () => {
+      const drawn = model.parts.flatMap((p) => p.copies.filter((c) => c.offsetNode.visible).map((c) => c.set));
+      const at = ids.map((id) => camera.position.clone().setFromMatrixPosition(model.part(id).copies.find((c) => c.set === set).node.matrixWorld).project(camera).toArray().map((v) => Number(v.toFixed(4))));
+      return { sets: [...new Set(drawn)], at };
+    })]));
+  }, ids);
+
+  test('side by side shows one cylinder in each half, from the same angle', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'predict');
+    await expect(button(page, 'In the engine')).toHaveAttribute('aria-pressed', 'true');
+    await expect(card(page).getByText(lesson.views.note)).toBeHidden();
+    await button(page, 'Side by side').click();
+    await expect(button(page, 'Side by side')).toHaveAttribute('aria-pressed', 'true');
+    await expect(card(page).getByText(lesson.views.note)).toBeVisible();
+    const look = () => inPane(page, ['piston', 'plug', 'valve_intake', 'valve_exhaust']);
+    const check = ({ 1: one, 6: six }) => {
+      expect([one.sets, six.sets]).toEqual([['1'], ['6']]);
+      expect(six.at.slice(0, 3)).toEqual(one.at.slice(0, 3)); // the same picture, except for
+      expect(one.at[3][1]).toBeLessThan(six.at[3][1] - 0.01); // cylinder 1's open exhaust valve
+      return one.at;
+    };
+    await settled(page);
+    const first = check(await look());
+    // It still gives nothing away in words, and still counts as looking around.
+    await expect(card(page).locator('.reply')).toHaveText('');
+    await expect(page.locator('#data')).toContainText(lesson.steps[index('predict')].ask.hidden);
+    await expect(page.locator('#restore')).toBeHidden();
+    // Turning the view turns both.
+    await page.mouse.move(250, 250);
+    await page.mouse.down();
+    await page.mouse.move(330, 280, { steps: 4 });
+    await page.mouse.up();
+    expect(check(await look())).not.toEqual(first);
+    await page.locator('#restore').click();
+    await settled(page);
+    expect(check(await look())).toEqual(first); // still side by side
+    await button(page, 'In the engine').click();
+    expect(await page.evaluate(() => window.explorer.stage.panes)).toBeNull();
+    await expect(page.locator('#restore')).toBeHidden();
+  });
+
+  test('a click side by side picks the cylinder in that half', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'two-tops');
+    await settled(page);
+    const { width } = page.viewportSize();
+    const half = (width - 340) / 2;
+    for (const set of ['1', '6']) for (const id of ['valve_exhaust', 'piston']) {
+      const { x, y } = await pointOn(page, `${id}.${set}`);
+      expect(x < half ? '1' : '6').toBe(set);
+      await page.mouse.click(x, y);
+      await expect(page.locator('#side-detail')).toContainText(`${info.parts.find((p) => p.id === id).label}${setName(set)}`);
+      // The other half shows the same part of its own cylinder at the same spot.
+      const other = await page.evaluate(([x, y]) => window.explorer.partAt(x, y), [x < half ? x + half : x - half, y]);
+      expect(other?.set).toBe(set === '1' ? '6' : '1');
+      await page.getByRole('button', { name: '‹ Back to lesson' }).click();
+    }
+  });
+
+  test('both halves are drawn, each lit the same way', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'two-tops');
+    await settled(page);
+    await drawAgain(page);
+    const same = await page.evaluate(async () => {
+      const { stage, renderer, partAt } = window.explorer;
+      await new Promise((done) => { stage.afterDraw = done; stage.draw(); });
+      const gl = renderer.getContext();
+      const [w, h] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+      const pixels = new Uint8Array(w * h * 4);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      const half = w / 2;
+      const box = document.getElementById('view').getBoundingClientRect();
+      const scale = w / box.width;
+      const color = (x, y) => [...pixels.slice(4 * ((h - 1 - y) * w + x), 4 * ((h - 1 - y) * w + x) + 3)];
+      const found = { points: 0, apart: 0, bright: 0 };
+      for (let y = 5; y < h; y += 10) for (let x = 5; x < half; x += 10) { // the pistons, which are at one height
+        if (![x, x + half].every((x) => partAt(box.left + (x + 0.5) / scale, box.top + (y + 0.5) / scale)?.id === 'piston')) continue;
+        const [a, b] = [color(x, y), color(x + half, y)];
+        found.points += 1;
+        found.apart = Math.max(found.apart, ...a.map((v, i) => Math.abs(v - b[i])));
+        found.bright = Math.max(found.bright, ...a);
+      }
+      return found;
+    });
+    expect(same.points).toBeGreaterThan(30);
+    expect(same.bright).toBeGreaterThan(60); // there is something there to compare
+    expect(same.apart).toBeLessThan(6);
+  });
+
+  test('leaving side by side any way gives back one whole picture', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'turn');
+    const whole = () => page.evaluate(() => {
+      const { stage, camera, model } = window.explorer;
+      return { panes: stage.panes, shape: camera.aspect === stage.wide / stage.high, root: [...model.root.position.toArray(), ...model.root.quaternion.toArray()] };
+    });
+    const one = { panes: null, shape: true, root: [0, 0, 0, 0, 0, 0, 1] };
+    await button(page, lesson.steps[index('turn')].turn.say).click();
+    await expect.poll(() => position(page)).toBeGreaterThan(310);
+    await button(page, 'In the engine').click(); // and the crank keeps turning
+    expect(await whole()).toEqual(one);
+    await expect(page.locator('#speed')).toBeDisabled();
+    await button(page, 'Side by side').click();
+    await tab(page, 'Parts');
+    expect(await whole()).toEqual(one);
+    await settled(page);
+    expect((await offscreen(page)).filter((name) => !name.startsWith('crank'))).toEqual([]);
+    await page.locator('#resume').click();
+    expect(await page.evaluate(() => window.explorer.stage.panes)).toEqual(['1', '6']);
+    await button(page, 'End lesson').click();
+    expect(await whole()).toEqual(one);
+  });
+
+  // ------------------------------------------------------------ chalk marks
+
+  test('the chalk marks turn with their sprockets: one comes back, the other is opposite', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'memory');
+    const { marks, turn } = lesson.steps[index('memory')];
+    /** Which way each mark points from the middle of its part, in degrees, and how it lies on it. */
+    const look = () => page.evaluate((ids) => {
+      const { model } = window.explorer;
+      model.root.updateMatrixWorld(true);
+      return ids.map((id) => {
+        const [{ node, meshes }] = model.part(id).copies;
+        const [mark] = node.children.filter((c) => c.isMesh && !meshes.includes(c));
+        const at = mark.geometry.attributes.position;
+        const [p, middle] = [node.position.clone(), node.position.clone().setFromMatrixPosition(node.matrixWorld)];
+        const out = [];
+        for (const i of mark.geometry.index.array) out.push(p.fromBufferAttribute(at, i).applyMatrix4(mark.matrixWorld).sub(middle).toArray());
+        const mean = [0, 1].map((k) => out.reduce((sum, v) => sum + v[k], 0) / out.length);
+        return { way: (Math.atan2(mean[1], mean[0]) * 180) / Math.PI, pieces: mark.geometry.index.count / 6, depth: Math.max(...out.map((v) => v[2])) - Math.min(...out.map((v) => v[2])) };
+      });
+    }, marks.map((m) => m.part));
+    const apart = (a, b) => Math.abs(((((b - a) % 360) + 540) % 360) - 180);
+    const before = await look();
+    for (const { pieces, depth } of before) {
+      expect(pieces).toBe(16); // none of it missed
+      expect(depth).toBeLessThan(0.001); // it lies flat on the face
+    }
+    await button(page, turn.say).click();
+    await settled(page);
+    const after = await look();
+    expect(marks.map((m) => m.part)).toEqual(['crank_sprocket', 'cam_sprocket']);
+    expect(apart(before[0].way, after[0].way)).toBeLessThan(0.5);
+    expect(apart(before[1].way, after[1].way)).toBeGreaterThan(179.5);
+    await expect(card(page).locator('.then')).toHaveText(turn.then);
+    // They are rubbed off again afterward.
+    await button(page, 'Next').click();
+    const left = () => page.evaluate((ids) => ids.map((id) => window.explorer.model.part(id).copies[0]).filter(({ node, meshes }) => node.children.some((c) => c.isMesh && !meshes.includes(c))).length, marks.map((m) => m.part));
+    expect(await left()).toBe(0);
+    await button(page, 'Back').click();
+    expect(await left()).toBe(2);
+    await button(page, 'End lesson').click();
+    expect(await left()).toBe(0);
+  });
+
+  // ---------------------------------------------------------- next to fire
+
+  const ORDER = info.dims['layout.firing_order'].value.split('-');
+  const slots = (page) => card(page).locator('.slots li');
+  const full = ORDER.map((set, i) => (i ? `${set}+90°` : set));
+
+  test('Next to fire eight times gives the published order, 90 degrees apart', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'all-eight');
+    const { next } = lesson.steps[index('all-eight')];
+    await page.evaluate(() => {
+      const { playback } = window.explorer;
+      const { turnTo } = playback;
+      playback.turnTo = (to) => turnTo.call(playback, to, 0.15); // the same, only sooner
+    });
+    await expect(page.locator('#charts')).toBeHidden();
+    await expect(page.locator('#data')).toContainText(next.hidden);
+    for (const [i, set] of ORDER.entries()) {
+      await button(page, next.say).click();
+      await settled(page);
+      await expect(slots(page)).toHaveText([...full.slice(0, i + 1), ...Array(7 - i).fill('')]);
+      expect(await position(page)).toBe(i * 90);
+      expect(Object.keys(await glows(page))).toEqual(expect.arrayContaining([`plug.${set}`]));
+      expect((await glows(page))[`plug.${set}`].strength).toBe(1);
+      expect(await page.evaluate(() => window.explorer.model.litSets)).toEqual([set]);
+      await expect(page.locator('#labels span')).toHaveText(new RegExp(`^${setName(set)}`));
+      await expect(card(page).locator('.slots + p')).toHaveText(i ? `${setName(set)}, 90° after ${setName(ORDER[i - 1])}.` : `${setName(set)} is first.`);
+    }
+    await expect(card(page).locator('.then')).toHaveText(next.then);
+    await expect(page.locator('#charts .strips')).toBeVisible();
+    await expect(page.locator('#charts .lines')).toBeHidden();
+    await expect(page.locator('#restore')).toBeHidden();
+    await button(page, 'Start over').click();
+    await expect(slots(page)).toHaveText(Array(8).fill(''));
+    expect(await position(page)).toBe(lesson.steps[index('all-eight')].at);
+    await expect(page.locator('#charts')).toBeHidden();
+    await button(page, 'Show me').click();
+    await expect(slots(page)).toHaveText(full);
+    await expect(page.locator('#charts .strips')).toBeVisible();
+  });
+
+  test('pressing Next to fire quickly never skips or repeats one', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'all-eight');
+    const press = button(page, 'Next to fire');
+    await page.evaluate(() => {
+      const press = [...document.querySelectorAll('#side-learn button')].find((b) => b.textContent === 'Next to fire');
+      for (let i = 0; i < 5; i++) press.click();
+    });
+    await expect(slots(page)).toHaveText([...full.slice(0, 4), '', '', '', '']); // the fifth is still on its way
+    await settled(page);
+    await expect(slots(page)).toHaveText([...full.slice(0, 5), '', '', '']);
+    // Paused on the way, the button carries on.
+    await press.click();
+    await page.locator('#play').click();
+    await press.click();
+    await settled(page);
+    await expect(slots(page)).toHaveText([...full.slice(0, 6), '', '']);
+    // From somewhere else entirely, it goes on from the last one found.
+    await setSlider(page, '#cycle', 200);
+    await press.click();
+    await settled(page);
+    expect(await position(page)).toBe(6 * 90);
+    await expect(slots(page)).toHaveText([...full.slice(0, 7), '']);
+    await press.click();
+    await settled(page);
+    await expect(slots(page)).toHaveText(full);
+  });
+
+  test('turning the crank by hand fills in the order too, but only forward', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'all-eight');
+    await setSlider(page, '#cycle', 600);
+    await setSlider(page, '#cycle', 500);
+    await expect(slots(page)).toHaveText(Array(8).fill(''));
+    await setSlider(page, '#cycle', 700);
+    await setSlider(page, '#cycle', 720); // the slider's own end, which is cylinder 1's start
+    await expect(slots(page)).toHaveText([...full.slice(0, 1), ...Array(7).fill('')]);
+    await setSlider(page, '#cycle', 200); // past two at once
+    await expect(slots(page)).toHaveText([...full.slice(0, 3), ...Array(5).fill('')]);
+    await setSlider(page, '#cycle', 100);
+    await setSlider(page, '#cycle', 265);
+    await expect(slots(page)).toHaveText([...full.slice(0, 3), ...Array(5).fill('')]);
+    await setSlider(page, '#cycle', 275);
+    await expect(slots(page)).toHaveText([...full.slice(0, 4), ...Array(4).fill('')]);
+  });
+
+  test('each column is a pair that moves together, and picking one lights it', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'pattern');
+    const { pairs } = lesson.steps[index('pattern')];
+    const columns = card(page).locator('.pairs button');
+    await expect(columns).toHaveText([0, 1, 2, 3].map((i) => ORDER[i] + ORDER[i + 4]));
+    await expect(card(page).locator('.pairs > div')).toHaveText(pairs.rows.join(''));
+    const height = info.channels.find((c) => c.id === 'piston_from_deck');
+    for (const i of [2, 0]) {
+      const pair = [ORDER[i], ORDER[i + 4]];
+      await columns.nth(i).click();
+      await expect(columns.nth(i)).toHaveAttribute('aria-pressed', 'true');
+      await expect(card(page).locator('.then')).toHaveText(pairs.then);
+      await expect(page.locator('#labels span')).toHaveCount(2);
+      await expect(page.locator('#charts .mine')).toHaveCount(2);
+      await expect(page.locator('#charts .strips .focus')).toHaveText(pair);
+      const bright = await page.evaluate(() => {
+        const { model } = window.explorer;
+        return model.part('piston').copies.filter((c) => c.material.color.equals(c.material.userData.own)).map((c) => c.set);
+      });
+      expect(bright.sort()).toEqual([...pair].sort());
+      for (let at = 0; at < period; at++) expect(height.values[own(pair[0], at)]).toBe(height.values[own(pair[1], at)]);
+    }
+    await page.locator('#play').click(); // free to run
+    await expect.poll(() => position(page)).toBeGreaterThan(5);
+    await page.locator('#play').click();
+    await expect(page.locator('#restore')).toBeHidden();
+    await columns.nth(0).click(); // again to let go
+    await expect(card(page).locator('.pairs [aria-pressed=true]')).toHaveCount(0);
+    await expect(page.locator('#labels span')).toHaveCount(0);
+    expect(await page.evaluate(() => window.explorer.model.litSets)).toBeNull();
+    await expect(card(page).getByRole('link', { includeHidden: true })).toHaveAttribute('href', lesson.steps[index('pattern')].source.url);
+  });
+
+  // ----------------------------------------------------------------- links
+
+  test('the address follows a lesson, and typing one in opens it', async ({ page }) => {
+    await skipDrawing(page);
+    const hash = () => page.evaluate(() => location.hash);
+    const past = await page.evaluate(() => history.length);
+    expect(await hash()).toBe('');
+    const before = await everything(page);
+    await begin(page);
+    expect(await hash()).toBe(`#learn/${lesson.id}`);
+    await button(page, 'Next').click();
+    await tab(page, 'Parts'); // paused, it is still the lesson
+    expect(await hash()).toBe(`#learn/${lesson.id}`);
+    await page.locator('#end').click();
+    expect(await hash()).toBe('');
+    expect(await everything(page)).toEqual(before);
+    expect(await page.evaluate(() => history.length)).toBe(past); // Back still leaves the page
+    // Typed into a page that is already open.
+    await page.evaluate((id) => (location.hash = `learn/${id}`), lesson.id);
+    await expect(card(page).locator('h2')).toHaveText(lesson.steps[0].title);
+    await button(page, 'End lesson').click();
+    for (const other of ['#learn', '#learn/no-such-lesson']) {
+      await page.evaluate((h) => (location.hash = h), other);
+      await expect(card(page).getByRole('button', { name: lesson.title })).toBeVisible();
+    }
+    await page.evaluate(() => (location.hash = 'something-else'));
+    await expect(card(page).locator('h2')).toHaveCount(0);
   });
 
   test('resizing keeps the view, and a window too narrow for the lesson pauses it', async ({ page }) => {
@@ -495,6 +836,25 @@ test.describe('on a computer', () => {
   });
 });
 
+test('a link opens the page on the first step of its lesson', async ({ page, baseURL }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'lessons need a wide screen');
+  const problems = watch(page, baseURL);
+  await open(page, `./#learn/${lesson.id}`);
+  await skipDrawing(page);
+  await expect(card(page).locator('h2')).toHaveText(lesson.steps[0].title);
+  await settled(page);
+  expect(await position(page)).toBe(lesson.steps[0].at);
+  await button(page, 'End lesson').click();
+  expect(await page.evaluate(() => location.hash)).toBe('');
+  // What comes back is the page as it opens for anyone else.
+  const after = await everything(page);
+  expect(after).toMatchObject({ hidden: [], picture: { shownSets: null, only: null, selected: null, style: 'solid', lit: null, litSets: null, marks: null, quiet: false } });
+  expect(await position(page)).toBe(0);
+  await page.getByRole('button', { name: 'Fit view' }).click();
+  expect(await everything(page)).toEqual(after);
+  expect(problems).toEqual([]);
+});
+
 test('phones say what lessons need, and keep the explorer', async ({ page, baseURL }, testInfo) => {
   test.skip(testInfo.project.name === 'desktop-chromium', 'phones only');
   const problems = watch(page, baseURL);
@@ -506,6 +866,13 @@ test('phones say what lessons need, and keep the explorer', async ({ page, baseU
   await expect(card(page).getByRole('button')).toHaveCount(0);
   await tab(page, 'Parts');
   await expect(page.locator('#groups')).toBeVisible();
+  // A shared link leads to the same line, not to a page that seems to ignore it.
+  await page.goto(`./#learn/${lesson.id}`);
+  await page.reload();
+  await page.waitForFunction(() => window.explorer);
+  await expect(card(page)).toContainText('wider screen');
+  await expect(card(page)).toBeInViewport();
+  expect(await page.evaluate(() => window.explorer.lesson.now)).toBeNull();
   expect(problems).toEqual([]);
 });
 
@@ -537,6 +904,27 @@ test('runs a made-up lesson on a made-up assembly', async ({ page, baseURL }, te
   await settled(page);
   expect(await position(page)).toBe(10);
   await expect(card(page).locator('.then')).toHaveText('Once round.');
+  // Side by side, the second lane is turned round to stand where the first does.
+  await button(page, 'Next').click();
+  const stands = await page.evaluate(() => {
+    const { stage, model } = window.explorer;
+    return stage.panes.map((set) => model.alone(set, stage.panes[0], () => model.part('slider').copies.find((c) => c.set === set).node.parent.parent.matrixWorld.toArray().map((v) => Math.round(v * 1e6) / 1e6 + 0)));
+  });
+  expect(stands[1]).toEqual(stands[0]);
+  await button(page, 'Mixed').click();
+  expect(await page.evaluate(() => window.explorer.stage.panes)).toBeNull();
+  // A mark on a face of the plate, then each lane starting in turn.
+  expect(await page.evaluate(() => window.explorer.model.part('base').copies[0].node.children.length)).toBe(1);
+  await button(page, 'Next').click();
+  for (const words of ['Lane east is first.', 'Lane west, 50 % after Lane east.']) {
+    await button(page, 'On').click();
+    await settled(page);
+    await expect(card(page).locator('.slots + p')).toHaveText(words);
+  }
+  await expect(card(page).locator('.then')).toHaveText('Both.');
+  await button(page, 'Next').click();
+  await card(page).getByRole('button', { name: 'Lane east and Lane west' }).click();
+  await expect(page.locator('#labels span')).toHaveCount(2);
   await button(page, 'Finish').click();
   expect(await position(page)).toBe(0);
   expect(problems).toEqual([]);
@@ -547,11 +935,17 @@ test('the offline file runs a lesson with no network', async ({ page, context },
   const file = pathToFileURL(join(ROOT, 'dist/offline.html')).href;
   const problems = watch(page, file);
   await context.setOffline(true);
-  await open(page, file);
-  await goTo(page, 'predict');
+  await open(page, `${file}#learn/${lesson.id}`); // links work from a file too
+  await expect(card(page).locator('h2')).toHaveText(lesson.steps[0].title);
+  await settled(page);
+  await skipDrawing(page);
+  await button(page, 'Next').click();
+  await button(page, 'Side by side').click();
   await button(page, 'Cylinder 6').click();
   await expect(page.locator('#data')).toContainText('Compression');
   await button(page, 'End lesson').click();
   await expect(page.locator('#sets')).toBeVisible();
+  await begin(page); // and so does starting from the list
+  await expect(card(page).locator('h2')).toHaveText(lesson.steps[0].title);
   expect(problems).toEqual([]);
 });

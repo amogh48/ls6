@@ -38,6 +38,7 @@ export class Stage {
 
     // The view the stage was asked to keep, until something else moves the camera for good.
     this.held = null; // { view, pose }
+    this.panes = null; // set ids, while each has a share of the view to itself
     this.flight = null; // { from, to, began } while the camera is on its way there
     this.controls.addEventListener('start', () => (this.flight = null)); // a hand on the view stops it
 
@@ -83,17 +84,49 @@ export class Stage {
       this.camera.far = away + this.size * 6;
       this.camera.updateProjectionMatrix();
       this.key.position.copy(this.camera.position).add(new Vector3(0.3, 0.6, 0.2));
-      this.renderer.render(this.scene, this.camera);
+      this.#render();
       this.afterDraw();
     });
   }
 
+  /** One picture, or one for each pane. Every pane has the same camera and light. Only the set changes. */
+  #render() {
+    const { renderer, scene, camera, panes, wide, high } = this;
+    if (!panes) return renderer.render(scene, camera);
+    renderer.setScissorTest(true);
+    panes.forEach((set, i) => {
+      const area = [(i * wide) / panes.length, 0, wide / panes.length, high];
+      renderer.setViewport(...area);
+      renderer.setScissor(...area);
+      this.model.alone(set, panes[0], () => renderer.render(scene, camera));
+    });
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, wide, high);
+  }
+
+  /**
+   * Show some sets side by side, each turned to stand the way the first one does, or null for one
+   * picture of everything. Returns whether that is a change. A view has to be chosen afterwards.
+   */
+  split(sets) {
+    const same = String(sets) === String(this.panes);
+    this.panes = sets;
+    if (this.wide) this.#reshape(this.#shape);
+    return !same;
+  }
+
+  /** Width over height of the picture, or of one pane. */
+  get #shape() {
+    return this.wide / (this.panes?.length ?? 1) / this.high;
+  }
+
   /** Where to look from, at a given angle, so the parts just fill the view. */
-  #frame(away, scope, lens = this.camera.fov) {
+  #frame(away, scope, lens = this.camera.fov, room = null) {
     const back = away.clone().normalize();
     const right = new Vector3().crossVectors(this.camera.up, back).normalize();
     const up = new Vector3().crossVectors(back, right);
-    const points = this.model.corners(scope);
+    const { model, panes } = this;
+    const points = panes ? model.alone(panes[0], panes[0], () => model.corners(scope, room)) : model.corners(scope, room);
     const half = spread(lens);
     const { top, bottom, sides } = this.covered();
     const share = (pixels) => (2 * pixels) / this.canvas.clientHeight;
@@ -157,11 +190,12 @@ export class Stage {
   /**
    * Look `from` a direction at some parts, named in `frame`, and keep doing so if the window changes.
    * A narrow `lens` looks from further off, so near and far parts are drawn closer to one size.
+   * `room` lists positions to leave room for, instead of just framing the parts where they are now.
    */
   view(view, { fly = !STILL.matches } = {}) {
-    const { from, frame, lens = LENS } = view;
+    const { from, frame, lens = LENS, room } = view;
     const away = new Vector3(...from);
-    const { target, distance } = this.#frame(away, frame, lens);
+    const { target, distance } = this.#frame(away, frame, lens, room);
     this.held = { view, pose: { target, away: away.setLength(distance), lens } };
     this.#go(this.held.pose, fly);
   }
@@ -220,7 +254,7 @@ export class Stage {
 
   /** Make a change while the picture from before it fades away on top. */
   dissolve(change) {
-    this.renderer.render(this.scene, this.camera); // it can only be copied straight after drawing
+    this.#render(); // it can only be copied straight after drawing
     const before = this.canvas.cloneNode();
     for (const name of ['id', 'role', 'aria-label']) before.removeAttribute(name);
     before.className = 'before';
@@ -239,6 +273,7 @@ export class Stage {
   /** Put the camera back. If the view has another shape by now, the parts keep their place in it. */
   restore({ target, away, lens, aspect }) {
     this.held = this.flight = null;
+    this.split(null);
     this.resize();
     if (this.camera.aspect === aspect) return this.#aim(target, away, lens);
     const now = this.camera.aspect;
@@ -271,13 +306,13 @@ export class Stage {
     this.renderer.setSize(w, h, false);
     if (this.held && !this.astray) {
       const { flight } = this;
-      this.#reshape(w / h);
+      this.#reshape(this.#shape);
       this.view(this.held.view, { fly: false });
       if (flight) this.flight = { ...flight, to: this.held.pose };
     } else if (this.framed) {
-      this.follow(() => this.#reshape(w / h));
+      this.follow(() => this.#reshape(this.#shape));
     } else {
-      this.#reshape(w / h);
+      this.#reshape(this.#shape);
       this.fit({ away: VIEW });
       this.framed = true;
     }
@@ -285,11 +320,14 @@ export class Stage {
 
   /** The part drawn at a point in the window, or null. */
   partAt(x, y) {
+    const { model, panes } = this;
     const box = this.canvas.getBoundingClientRect();
-    const at = new Vector2(((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2);
+    const across = ((x - box.left) / box.width) * (panes?.length ?? 1);
+    const pane = Math.min(Math.max(Math.floor(across), 0), (panes?.length ?? 1) - 1);
+    const at = new Vector2((across - pane) * 2 - 1, 1 - ((y - box.top) / box.height) * 2);
     const ray = new Raycaster();
     ray.setFromCamera(at, this.camera);
-    return this.model.pick(ray);
+    return panes ? model.alone(panes[pane], panes[0], () => model.pick(ray)) : model.pick(ray);
   }
 
   /** Calls back with the part under a tap, or null. Drags and pinches never count. */

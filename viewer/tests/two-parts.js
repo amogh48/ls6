@@ -33,6 +33,7 @@ const paired = {
 const both = { sets: ['east', 'west'], parts: ['slider'], view: { from: [1, 1, 1], frame: ['slider'] } };
 export const lesson = {
   id: 'lanes', title: 'Which lane is first?', about: 'Two blocks.', phase: 'Leg',
+  views: { together: 'Mixed', apart: 'Split', note: 'One is turned round.' },
   steps: [
     {
       ...both, id: 'ask', title: 'Which is coming back?', text: 'Both are moving.', at: 60, compare: ['travel'],
@@ -40,6 +41,12 @@ export const lesson = {
     },
     { ...both, id: 'on', title: 'On to the start', text: 'Past the end.', at: 80, turn: { by: 20, seconds: 0.4, say: 'Go on', then: 'Back at the start.' } },
     { ...both, id: 'round', title: 'Once round', text: 'All of it.', at: 10, turn: { by: 100, seconds: 1, say: 'All the way', then: 'Once round.' } },
+    {
+      ...both, id: 'split', title: 'One each', text: 'Side by side.', at: 10, apart: true, beside: both.view, parts: ['slider', 'base'],
+      marks: [{ part: 'base', face: [0, 0, 1], along: [0, 1, 0], from: 0.1, to: 0.5, wide: 0.1 }],
+    },
+    { ...both, id: 'starts', title: 'In turn', text: 'One, then the other.', at: 75, names: 'slider', next: { say: 'On', seconds: 0.2, hidden: 'Not yet.', then: 'Both.' } },
+    { ...both, id: 'pair', title: 'The pair', text: 'Half a cycle apart.', at: 0, names: 'slider', pairs: { rows: ['One', 'Two'], then: 'Together.' } },
   ],
 };
 

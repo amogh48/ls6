@@ -53,8 +53,21 @@ export class Playback {
 
   /** Move forward by a distance, through every position on the way, then stop exactly there. */
   turnBy(distance, seconds, { wait = 0 } = {}) {
-    this.turn = { from: this.model.position, distance, seconds, spent: -wait };
+    const { model } = this;
+    this.turn = { from: model.position, distance, seconds, spent: -wait, to: model.wrap(model.position + distance) };
     this.play(true);
+  }
+
+  /** Move forward to a position. */
+  turnTo(position, seconds) {
+    const { model } = this;
+    this.turnBy(model.wrap(position - model.position) || model.period, seconds);
+    this.turn.to = position; // not a rounding error away from it
+  }
+
+  /** Go straight to where the turn under way ends. */
+  finish() {
+    this.scrub(this.turn.to);
   }
 
   /** Move on by one frame. Returns whether there is more to come. */
@@ -69,9 +82,9 @@ export class Playback {
     }
     turn.spent += seconds;
     const done = turn.spent >= turn.seconds;
-    const gone = done ? turn.distance : turn.distance * eased(Math.max(turn.spent, 0) / turn.seconds);
     if (done) this.stop();
-    this.set((turn.from + gone) % this.model.period); // so a turn to the end of the cycle lands on its start
+    // Wrapped, so a turn to the end of the cycle lands on its start.
+    this.set(done ? turn.to : this.model.wrap(turn.from + turn.distance * eased(Math.max(turn.spent, 0) / turn.seconds)));
     return this.playing;
   }
 

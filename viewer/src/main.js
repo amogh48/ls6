@@ -123,12 +123,13 @@ async function start() {
   const charts = buildCharts($('charts'), model, scrub);
   const setButtons = buildSetButtons();
   const outerButtons = buildOuterButtons();
-  let described = model.focus;
+  const described = () => String([model.focus, model.litSets]);
+  let before = described();
   const pictureChanged = () => {
     setButtons();
     outerButtons();
-    if (described !== model.focus) {
-      described = model.focus;
+    if (before !== described()) {
+      before = described();
       for (const update of updates) update();
       charts.refocus();
     }
@@ -137,6 +138,7 @@ async function start() {
   const side = new Side(model, pictureChanged);
   let lesson = null;
   let labels = null;
+  let followLink = () => {};
   if (model.loadLessons) addLessons();
   setButtons();
   outerButtons();
@@ -144,23 +146,31 @@ async function start() {
   /** Lessons run over the same picture. They can always be paused, and put back what they changed. */
   function addLessons() {
     labels = new Labels($('labels'), stage, model);
-    const showLabels = () => labels.show(lesson.running ? lesson.look.labels : undefined);
+    const dress = () => {
+      labels.show(lesson.running ? lesson.look.labels : undefined);
+      charts.only(lesson.running ? lesson.chart : null);
+    };
     lesson = new Lesson({ model, stage, playback }, {
       arrange: (on) => document.documentElement.classList.toggle('lesson', on),
       redrawn: () => {
-        showLabels(); // first, since the view keeps clear of them
+        dress(); // first, since the view keeps clear of the names
         side.sync();
         showExplode();
         moved();
         pictureChanged();
       },
       changed: () => {
-        showLabels();
+        dress();
         $('paused').hidden = !lesson.paused;
         learn.update();
-        stage.draw();
+        pictureChanged();
+        address();
       },
     });
+    const address = () => {
+      const wanted = lesson.now ? `#learn/${lesson.now.id}` : '';
+      if (location.hash !== wanted) history.replaceState(null, '', wanted || location.pathname + location.search);
+    };
     const learn = new Learn({ model, lesson, side, page: $('side-learn'), table: $('data'), restore: $('restore') });
     const { backName } = side;
     side.backName = () => (lesson.running ? '‹ Back to lesson' : backName());
@@ -177,12 +187,24 @@ async function start() {
       labels.place();
       learn.move();
     };
+    // A link can open the lessons, or go straight into one: #learn or #learn/its-id
+    followLink = async () => {
+      const [asked, id] = location.hash.match(/^#learn(?:\/([\w-]+))?$/) ?? [];
+      if (!asked) return;
+      side.show('learn');
+      side.setOpen(true);
+      await learn.open();
+      if (id && lesson.now?.id !== id) learn.start(id);
+    };
+    addEventListener('hashchange', () => followLink());
   }
   // Keeps the parts clear of the title, and of the buttons where they float over the view.
   stage.covered = () => {
     const [view, title, bar, outer] = ['view', 'title', 'sets', 'outer'].map((id) => $(id).getBoundingClientRect());
-    const top = outer.width > view.width / 3 ? outer.bottom : title.bottom; // on a wide screen it only takes a corner
-    return { top: top - view.top + 8, bottom: bar.height && bar.left < view.right ? Math.max(0, view.bottom - bar.top) : 0, sides: labels?.margin ?? 0 };
+    // On a wide screen the title only takes a corner, unless a pane puts something right under it.
+    const top = outer.width > view.width / 3 ? outer.bottom : stage.panes ? $('subtitle').getBoundingClientRect().bottom : title.bottom;
+    const bottom = bar.height && bar.left < view.right ? Math.max(0, view.bottom - bar.top) : 0;
+    return { top: top - view.top + 8, bottom: bottom + (labels?.foot ?? 0), sides: labels?.margin ?? 0 };
   };
   playback.set(0); // fills the panel first, so the view is framed at its final size
   stage.show(model);
@@ -207,6 +229,7 @@ async function start() {
 
   showExplode();
   say('');
+  followLink();
   // For automated tests: the live scene.
   window.explorer = { model, stage, playback, lesson, camera: stage.camera, renderer: stage.renderer, controls: stage.controls, partAt: (x, y) => stage.partAt(x, y) };
 }
