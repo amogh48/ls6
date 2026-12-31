@@ -1,0 +1,9 @@
+{
+  "default": "ls6",
+  "models": [
+    {
+      "id": "ls6",
+      "file": "ls6.glb"
+    }
+  ]
+}

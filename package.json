@@ -1,0 +1,17 @@
+{
+  "name": "ls6-explorer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config viewer/vite.config.js",
+    "build": "vite build --config viewer/vite.config.js && node scripts/offline.mjs",
+    "test": "playwright test --config viewer/playwright.config.js",
+    "phone": "vite preview --config viewer/vite.config.js --host --port 4173 --strictPort"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "three": "0.188.0",
+    "vite": "8.4.6"
+  }
+}

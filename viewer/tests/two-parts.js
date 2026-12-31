@@ -1,0 +1,68 @@
+// A made-up assembly with nothing in common with the real one: two boxes, one sliding.
+// Written by hand here, so it also checks the file format without the Python exporter.
+export const info = {
+  assembly: { title: 'Test rig', subtitle: 'Two blocks', note: 'Made up.' },
+  cycle: { label: 'Progress', unit: '%', period: 100, seconds: 4 },
+  parts: [
+    { id: 'base', label: 'Base plate', group: 'Fixed', color: '#8899aa', explode: [0, -1, 0], dims: ['base.width'], shape: ['base.guess'] },
+    { id: 'slider', label: 'Sliding block', group: 'Moving', color: '#cc8844', explode: [0, 2, 0], dims: [] },
+  ],
+  dims: {
+    'base.width': { label: 'Plate width', value: 2, unit: 'mm', confidence: 'measured', source: ['ruler'], from: 'left edge', to: 'right edge' },
+    'base.guess': { label: '<b>Plate</b> depth', value: 1.5, unit: 'mm', confidence: 'guessed', source: ['nobody'] },
+  },
+  confidence: {
+    measured: { label: 'Measured', color: '#338ced', sourced: true, meaning: 'Measured.' },
+    guessed: { label: 'Guessed', color: '#e76624', sourced: false, meaning: 'Guessed.' },
+  },
+  sources: { ruler: { title: 'A ruler', url: 'https://example.com/ruler' }, nobody: { title: 'Nobody', url: 'javascript:alert(1)' } },
+  channels: [{ id: 'travel', label: 'Travel', unit: 'mm', decimals: 1, values: Array.from({ length: 101 }, (_, i) => i / 10) }],
+};
+
+export function glb() {
+  const chunks = [];
+  const doc = {
+    asset: { version: '2.0', extras: { explorer: info } },
+    scene: 0, scenes: [{ nodes: [1, 3] }],
+    nodes: [
+      { mesh: 0, extras: { part: 'base' }, translation: [0, 0, 0] }, { children: [0], extras: { offset: 'base' } },
+      { mesh: 1, extras: { part: 'slider' }, translation: [0, 1, 0] }, { children: [2], extras: { offset: 'slider' } },
+    ],
+    materials: [0, 1].map(() => ({ pbrMetallicRoughness: { baseColorFactor: [0.5, 0.5, 0.5, 1] } })),
+    meshes: [0, 1].map((material) => ({ primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, indices: 2, material }] })),
+    accessors: [], bufferViews: [],
+    animations: [{ samplers: [{ input: 3, output: 4 }], channels: [{ sampler: 0, target: { node: 2, path: 'translation' } }] }],
+  };
+  const add = (array, componentType, type, width, extra = {}) => {
+    const byteOffset = chunks.reduce((n, c) => n + c.length, 0);
+    doc.bufferViews.push({ buffer: 0, byteOffset, byteLength: array.byteLength });
+    doc.accessors.push({ bufferView: doc.bufferViews.length - 1, componentType, type, count: array.length / width, ...extra });
+    const bytes = Buffer.from(array.buffer);
+    chunks.push(Buffer.concat([bytes, Buffer.alloc((4 - (bytes.length % 4)) % 4)]));
+  };
+  const points = [], normals = [], faces = [];
+  for (const axis of [0, 1, 2]) for (const sign of [-1, 1]) {
+    const start = points.length / 3;
+    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const p = [0, 0, 0], n = [0, 0, 0];
+      p[axis] = 0.4 * sign; p[(axis + 1) % 3] = 0.4 * u; p[(axis + 2) % 3] = 0.4 * v; n[axis] = sign;
+      points.push(...p); normals.push(...n);
+    }
+    faces.push(...(sign > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map((i) => start + i));
+  }
+  add(new Float32Array(points), 5126, 'VEC3', 3, { min: [-0.4, -0.4, -0.4], max: [0.4, 0.4, 0.4] });
+  add(new Float32Array(normals), 5126, 'VEC3', 3);
+  add(new Uint16Array(faces), 5123, 'SCALAR', 1);
+  add(new Float32Array([0, 4]), 5126, 'SCALAR', 1, { min: [0], max: [4] });
+  add(new Float32Array([0, 1, 0, 3, 1, 0]), 5126, 'VEC3', 3);
+  const blob = Buffer.concat(chunks);
+  doc.buffers = [{ byteLength: blob.length }];
+  let json = Buffer.from(JSON.stringify(doc));
+  json = Buffer.concat([json, Buffer.alloc((4 - (json.length % 4)) % 4, ' ')]);
+  const head = Buffer.alloc(20);
+  head.write('glTF', 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + json.length + blob.length, 8);
+  head.writeUInt32LE(json.length, 12); head.write('JSON', 16);
+  const mid = Buffer.alloc(8);
+  mid.writeUInt32LE(blob.length, 0); mid.write('BIN\0', 4);
+  return Buffer.concat([head, json, mid, blob]);
+}

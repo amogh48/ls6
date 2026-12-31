@@ -1,0 +1,29 @@
+[project]
+name = "ls6"
+version = "0.1.0"
+description = "Build-time CAD and kinematics for the LS6 explorer"
+requires-python = "==3.12.*"
+dependencies = [
+    "build123d==0.15.0",
+    "nanocct==8.0.2.2",
+    "numpy==2.6.0",
+    "scipy==1.18.1",
+    "trimesh==5.2.6",
+    "python-fcl==0.7.0.11",
+]
+
+[project.scripts]
+ls6-build = "ls6.export:main"
+ls6-check = "ls6.collide:main"
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "pytest-xdist==3.9.0"]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-n 6 --dist worksteal"
+markers = ["long: runs for most of a minute; spread across workers"]

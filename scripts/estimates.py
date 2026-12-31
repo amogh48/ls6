@@ -1,0 +1,41 @@
+"""Lists every estimated dimension in README.md. Run after changing data/ls6.toml.
+
+uv run scripts/estimates.py
+"""
+
+from pathlib import Path
+
+from ls6.spec import load
+
+README = Path(__file__).resolve().parents[1] / "README.md"
+START, END = "<!-- estimates:start -->\n", "<!-- estimates:end -->"
+NAMES = {"block": "Block (bore and deck)", "pin": "Wrist pin", "cam": "Camshaft", "rod": "Connecting rod",
+         "crank": "Crankshaft", "spring": "Spring, retainer and locks", "rocker": "Rocker, trunnion and bolt"}
+UNITS = {"in": " in", "deg": "°", "ratio": "", "count": ""}
+
+
+def table() -> str:
+    spec = load()
+    sources = spec.raw["sources"]
+    guesses = [d for d in spec.dims.values() if d.confidence == "estimated"]
+    lines, group = [f"**{len(guesses)} of the {len(spec.dims)} dimensions are estimates.**", ""], None
+    for d in guesses:
+        name = d.key.split(".")[0]
+        if name != group:
+            lines += [""] * (group is not None) + [f"**{NAMES.get(name, name.capitalize())}**", "", "| Item | Value | Basis |", "|---|---|---|"]
+            group = name
+        cited = [f"[{sources[s]['title']}]({sources[s]['url']})" for s in d.source if "url" in sources[s]]
+        basis = [f"From {', '.join(cited)}." if cited else "Follows from other values." if d.expr else "Chosen."]
+        basis += [d.note] if d.note else []
+        lines.append(f"| {d.label} | {round(d.value, 4):g}{UNITS[d.unit]} | {' '.join(basis)} |")
+    return "\n" + "\n".join(lines) + "\n\n"  # blank lines keep GitHub from joining the table to the markers
+
+
+def update(text: str) -> str:
+    head, rest = text.split(START)
+    return head + START + table() + END + rest.split(END)[1]
+
+
+if __name__ == "__main__":
+    README.write_text(update(README.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+    print("README.md")
