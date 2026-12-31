@@ -27,6 +27,11 @@ export function buildCharts(host, model, onScrub) {
   return {
     move: () => charts.forEach((c) => c.move()),
     refocus: () => charts.forEach((c) => c.refocus()),
+    /** Keep just the chart of one kind in a crowded panel, or null for the usual ones. */
+    only: (name) => {
+      host.classList.toggle('one', Boolean(name));
+      charts.forEach((c) => c.node.classList.toggle('wanted', c.name === name));
+    },
   };
 }
 
@@ -39,7 +44,7 @@ function niceStep(span) {
 /** Sizing, cursor, scrubbing and hover. Subclasses draw, and say what the pointer is over. */
 class Chart {
   constructor(model, onScrub, name, title, pad) {
-    Object.assign(this, { model, title, pad });
+    Object.assign(this, { model, name, title, pad });
     this.svg = svg('svg', { role: 'img' });
     this.tip = el('div', { class: 'tip', hidden: true });
     this.plot = el('div', { class: 'plot' }, this.svg, this.tip);
@@ -226,7 +231,7 @@ class Strips extends Chart {
     const thick = Math.max(pitch - 2, 2);
     return this.rows.flatMap(({ id }, i) => {
       const y = this.pad.top + i * pitch + (pitch - thick) / 2;
-      const mine = id === model.focus;
+      const mine = (model.litSets ?? [model.focus]).includes(id);
       return [
         ...model.phaseSpans(id).map(({ phase, from, to }) => svg('rect', {
           class: 'span', x: this.x(from) + 1, width: Math.max(this.x(to) - this.x(from) - 2, 0), y, height: thick, rx: Math.min(2, thick / 3), fill: this.#color(phase),

@@ -29,6 +29,34 @@ const paired = {
   channels: [{ ...info.channels[0], values: Array.from({ length: 101 }, (_, i) => (i <= 50 ? i : 100 - i) * 0.06) }],
 };
 
+/** A made-up lesson for the paired rig, with a turn past the end of the cycle and one all the way round. */
+const both = { sets: ['east', 'west'], parts: ['slider'], view: { from: [1, 1, 1], frame: ['slider'] } };
+export const lesson = {
+  id: 'lanes', title: 'Which lane is first?', about: 'Two blocks.', phase: 'Leg',
+  views: { together: 'Mixed', apart: 'Split', note: 'One is turned round.' },
+  column: { part: 'slider', along: [0, 1, 0], reads: 'travel', wide: 0.6, most: 3, rest: 0.5, unit: 1, label: 'Filling (drawn)', say: 'Show the filling', note: 'Only drawn.' },
+  steps: [
+    {
+      ...both, id: 'ask', title: 'Which is coming back?', text: 'Both are moving.', at: 60, compare: ['travel'],
+      ask: { hidden: 'Hidden for now.', settles: 90, found: 'You saw it.', choices: [{ say: 'Lane east', reply: 'Yes.', right: true }, { say: 'Lane west', reply: 'No.' }], after: { compare: ['phase', 'travel'] } },
+    },
+    { ...both, id: 'on', title: 'On to the start', text: 'Past the end.', at: 80, turn: { by: 20, seconds: 0.4, say: 'Go on', then: 'Back at the start.' } },
+    { ...both, id: 'round', title: 'Once round', text: 'All of it.', at: 10, turn: { by: 100, seconds: 1, say: 'All the way', then: 'Once round.' } },
+    {
+      ...both, id: 'split', title: 'One each', text: 'Side by side.', at: 10, apart: true, beside: both.view, parts: ['slider', 'base'],
+      marks: [{ part: 'base', face: [0, 0, 1], along: [0, 1, 0], from: 0.1, to: 0.5, wide: 0.1 }],
+    },
+    { ...both, id: 'starts', title: 'In turn', text: 'One, then the other.', at: 75, names: 'slider', next: { say: 'On', seconds: 0.2, hidden: 'Not yet.', then: 'Both.' } },
+    {
+      sets: ['east'], parts: ['base', 'slider'], view: both.view, id: 'under', title: 'What is under the plate?', text: 'Take it off.', at: 20, compare: ['travel'], names: 'slider',
+      layers: [{ say: 'Plate off', then: 'It is off.', parts: ['slider'], view: { from: [1, 0, 0], up: [0, 0, 1], frame: ['slider'] } }],
+      places: { say: 'Go there', seconds: 0.4, then: 'All of them.', items: [{ at: [50], say: 'Far end', then: 'As far as it goes.' }] },
+      ask: { hidden: 'Hidden for now.', found: 'There it is.', choices: [{ say: 'Plate', reply: 'No.', parts: ['base'] }, { say: 'Block', reply: 'Yes.', parts: ['slider'], right: true }], after: { column: true } },
+    },
+    { ...both, id: 'pair', title: 'The pair', text: 'Half a cycle apart.', at: 0, names: 'slider', pairs: { rows: ['One', 'Two'], then: 'Together.' } },
+  ],
+};
+
 export function glb({ sets = false } = {}) {
   const chunks = [];
   const doc = {

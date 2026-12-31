@@ -1,0 +1,203 @@
+# Which cylinder fires next?
+#
+# Angles are the crank angle on the slider: 0 is cylinder 1 at the start of its power stroke.
+# Numbers from the model are written {channel cylinder@angle} and filled in by scripts/lessons.py.
+# `facts` are checked against the exported model. They are not shown.
+
+id = "fires-next"
+order = 2
+title = "Which cylinder fires next?"
+about = "Two pistons rise together. Only one of them is about to fire."
+phase = "Stroke" # what the readouts call the part of the cycle a cylinder is in
+
+[views] # two ways to look at the same cylinders
+together = "In the engine"
+apart = "Side by side"
+note = "Cylinder 6 is turned around to match cylinder 1, so you see both from the same side."
+
+[groups]
+gas = ["valve_intake", "valve_exhaust", "spring_intake", "spring_exhaust", "retainer_intake", "retainer_exhaust"]
+moving = ["crank", "rod", "pin", "piston", "rings", "plug", "gas"]
+
+[[step]]
+id = "together"
+title = "Two pistons, moving together"
+text = "Cylinders 1 and 6 sit on opposite sides of the engine. Their pistons are at the same height, and both are rising. Drag the crank a little and watch them move as one."
+at = 300
+sets = ["1", "6"]
+parts = ["moving"]
+lit = ["piston", "rings", "rod", "pin"]
+view = { from = [0, 0, 1], lens = 10, frame = ["piston", "gas", "plug", "rod"] }
+labels = [{ part = "piston", set = "1" }, { part = "piston", set = "6" }]
+compare = ["piston_from_deck"]
+facts = [
+  { same = "piston_from_deck", sets = ["1", "6"] },
+  { rising = "piston_from_deck", sets = ["1", "6"], at = 300 },
+]
+
+[[step]]
+id = "predict"
+title = "Which of these two fires next?"
+text = "One of them is about to start its power stroke, the stroke where burning fuel pushes the piston down. Look around before you decide."
+at = 300
+sets = ["1", "6"]
+parts = ["moving"]
+view = { from = [0, 0, 1], lens = 10, frame = ["piston", "gas", "plug", "rod"] }
+beside = { from = [1, -0.45, 0], lens = 10, frame = ["piston", "gas", "plug"], room = [0, 180] }
+labels = [{ part = "piston", set = "1" }, { part = "piston", set = "6" }]
+compare = ["piston_from_deck"]
+facts = [
+  { next = "6", at = 300 },
+  { phase = "Exhaust", set = "1", at = 300 },
+  { phase = "Compression", set = "6", at = 300 },
+  { open = "exhaust_lift", set = "1", at = 300 },
+  { shut = "intake_lift", set = "6", at = 300 },
+  { shut = "exhaust_lift", set = "6", at = 300 },
+]
+
+[step.ask]
+hint = "Look above each piston. What are the valves doing? They are easier to compare side by side."
+hidden = "Valve readings and stroke names stay hidden until you answer."
+settles = 360 # turning the crank past here shows the answer
+found = "You just watched it happen. Cylinder 6 fired, and cylinder 1 didn't."
+choices = [
+  { say = "Cylinder 1", reply = "Natural guess, since it's rising too. But its exhaust valve is open, so there's nothing sealed in to burn." },
+  { say = "Cylinder 6", right = true, reply = "Yes. Both its valves are shut. Everything inside is trapped and being squeezed." },
+  { say = "Can't tell from the pistons", reply = "Exactly right about the pistons. Now check the valves. Cylinder 1's exhaust valve is open. Cylinder 6 is sealed." },
+]
+after.lit = ["gas"]
+after.compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+
+[[step]]
+id = "watch"
+title = "Watch it happen"
+text = "Cylinder 6 fires. Cylinder 1 reached the same height at the same instant and didn't."
+at = 300
+sets = ["1", "6"]
+parts = ["moving"]
+lit = ["piston", "rings", "plug", "gas"]
+view = { from = [0, 0, 1], lens = 10, frame = ["piston", "gas", "plug", "rod"] }
+beside = { from = [1, -0.45, 0], lens = 10, frame = ["piston", "gas", "plug"], room = [0, 180] }
+labels = [{ part = "piston", set = "1" }, { part = "piston", set = "6" }]
+compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+turn = { by = 60, seconds = 3, say = "Watch it happen", auto = true }
+deeper = "Here, firing means the start of the modeled power stroke. In a real engine the spark comes a little earlier, while the piston is still rising."
+source = { title = "x-engineer.org, The pressure-volume (pV) diagram", url = "https://x-engineer.org/automotive-engineering/internal-combustion-engines/ice-components-systems/pressure-volume-pv-diagram-work-ice/" } # its example sparks about 25° early
+facts = [
+  { starts = "6", at = 360 },
+  { phase = "Power", set = "6", at = 360 },
+  { phase = "Intake", set = "1", at = 360 },
+]
+
+[[step]]
+id = "turn"
+title = "Turn the crank all the way round"
+text = "Back to where we were. After exactly one crank turn, both pistons will return to this height. What will be different?"
+at = 300
+sets = ["1", "6"]
+parts = ["moving"]
+lit = ["piston", "rings", "gas"]
+view = { from = [0, 0, 1], lens = 10, frame = ["piston", "gas", "plug", "rod"] }
+beside = { from = [1, -0.45, 0], lens = 10, frame = ["piston", "gas", "plug"], room = [0, 180] }
+apart = true
+labels = [{ part = "piston", set = "1" }, { part = "piston", set = "6" }]
+compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+turn = { by = 360, seconds = 7, say = "Turn the crank 360°", then = "Same heights, opposite jobs. Now cylinder 1 is sealed and squeezing, and cylinder 6 is emptying." }
+facts = [
+  { phase = "Compression", set = "1", at = 660 },
+  { phase = "Exhaust", set = "6", at = 660 },
+  { shut = "exhaust_lift", set = "1", at = 660 },
+  { shut = "intake_lift", set = "1", at = 660 },
+  { open = "exhaust_lift", set = "6", at = 660 },
+]
+
+[step.ask]
+choices = [
+  { say = "Nothing", reply = "The pistons would agree with you. Turn the crank and keep an eye on the valves." },
+  { say = "The two cylinders swap jobs", right = true, reply = "Good instinct. Turn the crank and check." },
+  { say = "Not sure", reply = "Then it's worth watching. Turn the crank and keep an eye on the valves." },
+]
+
+[[step]]
+id = "two-tops"
+title = "Two kinds of top"
+text = "Each piston reaches the top twice per cycle: once to squeeze, once to empty. Cylinders 1 and 6 always arrive together, one of each kind. They're called companion cylinders. Flip between the two turns and watch only the valves change."
+at = 300
+sets = ["1", "6"]
+parts = ["moving"]
+lit = ["gas"]
+view = { from = [0, 0, 1], lens = 10, frame = ["piston", "gas", "plug", "rod"] }
+beside = { from = [1, -0.45, 0], lens = 10, frame = ["piston", "gas", "plug"], room = [0, 180] }
+apart = true
+labels = [{ part = "piston", set = "1" }, { part = "piston", set = "6" }]
+compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+flip = [300, 660]
+deeper = "The top of the squeeze is called compression top dead center. The other is exhaust top dead center. At 360° cylinder 1 is at the second kind, and both of its valves are slightly open: {intake_lift 1@360} and {exhaust_lift 1@360}."
+source = { title = "MOTOR Magazine, Performance Perspectives, March 2009", url = "https://www.motor.com/magazine-summary/performance-perspectives-march-2009/" } # companion cylinders
+facts = [
+  { open = "intake_lift", set = "1", at = 360 },
+  { open = "exhaust_lift", set = "1", at = 360 },
+]
+
+[[step]]
+id = "memory"
+title = "What remembers which turn it is?"
+text = "The crank looks identical at 300° and 660°. So how does the engine know the difference? We've put a chalk mark on each sprocket. Turn the crank once and see where the marks end up."
+at = 300
+sets = ["1", "6"]
+parts = ["crank", "crank_sprocket", "cam_sprocket", "cam_sprocket_bolts", "chain", "cam"]
+lit = ["crank_sprocket", "cam_sprocket"]
+view = { from = [0.32, 0.12, 1], lens = 14, frame = ["crank_sprocket", "cam_sprocket", "chain"] }
+labels = [{ part = "cam_sprocket", say = "Camshaft" }, { part = "crank_sprocket", say = "Crankshaft" }]
+marks = [
+  { part = "crank_sprocket", face = [0, 0, 1], along = [1, 7, 0], from = 0.72, to = 0.99, wide = 0.16 }, # one whole tooth
+  { part = "cam_sprocket", face = [0, 0, 1], along = [0, 1, 0], from = 0.42, to = 0.88, wide = 0.08 }, # between two of its holes
+]
+compare = ["phase", "cam_angle"]
+turn = { by = 360, seconds = 7, say = "Turn the crank 360°", then = "The crank's mark came back. The cam's is on the opposite side. The cam turns once for every two crank turns, so it's the engine's memory." }
+flip = [300, 660]
+deeper = "The cam's sprocket has twice as many teeth as the crank's, and the chain moves both one tooth at a time. So the crank has to go round twice to bring the cam round once. Each valve has its own lobe on the cam, which opens it once per cam turn."
+facts = [{ moves = "cam_angle", from = 300, to = 660, by = 180 }]
+
+[[step]]
+id = "all-eight"
+title = "All eight"
+text = "Eight cylinders share two crank turns. Press Next to fire to turn the crank to the next one, and watch the order fill in."
+at = 660
+sets = ["1", "2", "3", "4", "5", "6", "7", "8"]
+parts = ["crank", "rod", "pin", "piston", "rings", "plug", "valve_intake", "valve_exhaust"]
+names = "piston"
+view = { from = [1, 0.9, 0.35], lens = 16, frame = ["crank", "piston", "plug", "valve_intake", "valve_exhaust"] }
+chart = "strips"
+facts = [{ order = ["1", "8", "7", "2", "6", "5", "4", "3"], every = 90 }]
+
+[step.next]
+say = "Next to fire"
+seconds = 1.2
+hidden = "The chart of all eight appears here once you have the whole order."
+then = "All eight in two crank turns, one every 90°. The chart shows the same thing: each row starts its power stroke 90° after the one above."
+
+[[step]]
+id = "pattern"
+title = "The pattern in the numbers"
+text = "Split the order into two rows of four. Each column is a pair of pistons that always move together. Pick a column, then press Play and watch them."
+at = 0
+sets = ["1", "2", "3", "4", "5", "6", "7", "8"]
+parts = ["crank", "rod", "pin", "piston", "rings", "plug", "valve_intake", "valve_exhaust"]
+names = "piston"
+view = { from = [1, 0.9, 0.35], lens = 16, frame = ["crank", "piston", "plug", "valve_intake", "valve_exhaust"] }
+chart = "strips"
+deeper = "Older small-block Chevys fire 1-8-4-3-6-5-7-2. The columns are the same, but two of them are flipped: 7 with 4, and 2 with 3. Each pair's pistons reach the top together, so one crank can suit either order. The camshaft is what has to change."
+source = { title = "MOTOR Magazine, Performance Perspectives, March 2009", url = "https://www.motor.com/magazine-summary/performance-perspectives-march-2009/" }
+facts = [
+  { same = "piston_from_deck", sets = ["1", "6"] },
+  { same = "piston_from_deck", sets = ["8", "5"] },
+  { same = "piston_from_deck", sets = ["7", "4"] },
+  { same = "piston_from_deck", sets = ["2", "3"] },
+  { phase = "Power", set = "1", at = 0 },
+  { phase = "Intake", set = "6", at = 0 },
+]
+
+[step.pairs]
+rows = ["First turn", "Second turn"]
+then = "Always at the same height, and always one crank turn apart. As one starts its power stroke, the other starts its intake stroke."

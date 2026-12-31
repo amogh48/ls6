@@ -10,6 +10,7 @@
   <body>
     <main id="stage">
       <canvas id="view" role="img" aria-label="3D model. Drag to rotate, pinch or scroll to zoom, tap a part for details."></canvas>
+      <div id="labels" aria-hidden="true"></div>
       <header>
         <h1 id="title"></h1>
         <p id="subtitle"></p>
@@ -17,6 +18,7 @@
         <div id="legend" hidden>Sourced dimensions<div id="ramp"></div><span>0%</span><span>100%</span></div>
       </header>
       <button id="fit" type="button" hidden>Fit view</button>
+      <button id="restore" type="button" hidden>Restore view</button>
       <p id="message" role="status">Loading model…</p>
     </main>
     <section id="panel" aria-label="Controls" hidden>
@@ -30,7 +32,7 @@
           </label>
         </div>
         <div class="row">
-          <label class="slider">
+          <label class="slider explode">
             <span>Explode <output id="explode-value"></output></span>
             <input id="explode" type="range" min="0" max="100" step="1" value="0" />
           </label>
@@ -40,20 +42,30 @@
       </div>
       <div id="charts"></div>
       <dl id="readouts"></dl>
+      <div id="data"></div>
       <p id="note"></p>
     </section>
     <aside id="side" aria-label="Parts" hidden>
       <div id="handle" aria-hidden="true"></div>
-      <div id="side-list">
+      <div id="side-home">
         <div class="side-top">
-          <h2>Parts</h2>
+          <h2 id="side-title">Parts</h2>
+          <div id="side-tabs" role="group" aria-label="Side panel" hidden>
+            <button type="button" value="list" aria-label="Parts list">Parts</button><button type="button" value="learn">Learn</button>
+          </div>
           <button id="show-all" type="button" hidden>Show all</button>
           <button class="close" type="button" aria-label="Close parts">✕</button>
         </div>
+        <div id="paused" hidden>
+          <span>Lesson paused</span><button id="resume" type="button">Resume</button><button id="end" type="button">End</button>
+        </div>
+      </div>
+      <div id="side-list">
         <label class="check"><input id="by-confidence" type="checkbox" /> Color by confidence</label>
         <p id="meaning" class="muted" hidden></p>
         <div id="groups"></div>
       </div>
+      <div id="side-learn" hidden></div>
       <div id="side-detail" hidden></div>
     </aside>
     <script type="module" src="/src/main.js"></script>

@@ -1,10 +1,12 @@
-// Parts panel: the list, and one part's dimensions with their sources. A bottom sheet on phones.
+// Side panel: the list of parts, one part's dimensions with their sources, and room for a second
+// page beside the list. A bottom sheet on phones.
 import { el, groupBy, withUnit } from './dom.js';
 
 const $ = (id) => document.getElementById(id);
 
 export class Side {
   #refreshDetailButtons = null;
+  #page = 'list'; // what shows when no part is open: this, or 'learn'
 
   /** `changed` runs after anything that alters the picture. */
   constructor(model, changed) {
@@ -14,6 +16,7 @@ export class Side {
     this.levels = Object.entries(model.info.confidence);
     this.sheet = matchMedia('(max-width: 899px)');
     this.open = false;
+    this.backName = () => (this.#page === 'list' ? '‹ Parts' : '‹ Learn');
 
     this.rows = new Map();
     this.repeated = (p) => p.copies.length > 1;
@@ -85,7 +88,7 @@ export class Side {
       box.checked = shown === parts.length;
       box.indeterminate = shown > 0 && shown < parts.length;
     }
-    $('show-all').hidden = model.parts.every((p) => model.isVisible(p));
+    $('show-all').hidden = this.#page !== 'list' || model.parts.every((p) => model.isVisible(p));
     $('legend').hidden = $('meaning').hidden = !model.byConfidence;
     this.#refreshDetailButtons?.();
   }
@@ -101,20 +104,54 @@ export class Side {
   /** Shows the details of { id, set }, or the list for null. `inside` if it was chosen from the list. */
   select(target, inside) {
     const from = this.model.selected;
+    const inPanel = this.panel.contains(document.activeElement);
     this.model.select(target, inside);
-    this.#refreshDetailButtons = null;
-    const part = target && this.model.part(target.id);
-    $('side-list').hidden = Boolean(part);
-    $('side-detail').hidden = !part;
-    if (part) {
-      $('side-detail').replaceChildren(...this.#detail(part));
+    this.sync();
+    if (target) {
       this.setOpen(true);
       this.panel.scrollTop = 0;
-    } else if (from && this.panel.contains(document.activeElement)) {
-      this.rows.get(from.id).row.querySelector('.name').focus();
+    } else if (from && inPanel) {
+      const last = this.#page === 'list' ? this.rows.get(from.id).row.querySelector('.name') : $('side-learn').querySelector('h2');
+      last?.focus();
     }
-    this.refresh();
     this.changed();
+  }
+
+  /** Match the panel to the model, however it got the way it is. */
+  sync() {
+    const { selected } = this.model;
+    this.#refreshDetailButtons = null;
+    $('side-home').hidden = Boolean(selected);
+    for (const page of ['list', 'learn']) $(`side-${page}`).hidden = Boolean(selected) || page !== this.#page;
+    $('side-detail').hidden = !selected;
+    if (selected) $('side-detail').replaceChildren(...this.#detail(this.model.part(selected.id)));
+    $('by-confidence').checked = this.model.byConfidence;
+    this.refresh();
+  }
+
+  /** Put a second page beside the list. `opened` hears which of the two the user picks. */
+  addPage(opened) {
+    $('side-title').hidden = true;
+    $('side-tabs').hidden = false;
+    for (const tab of $('side-tabs').children) {
+      tab.addEventListener('click', () => {
+        this.show(tab.value);
+        opened(tab.value);
+      });
+    }
+    this.show(this.#page);
+  }
+
+  show(page) {
+    this.#page = page;
+    for (const tab of $('side-tabs').children) tab.setAttribute('aria-pressed', tab.value === page);
+    this.sync();
+    this.panel.scrollTop = 0;
+  }
+
+  /** For when the button that had the focus is gone. */
+  focusTab() {
+    $('side-tabs').querySelector('[aria-pressed=true]').focus();
   }
 
   #detail(p) {
@@ -137,7 +174,7 @@ export class Side {
       el('span', { title: level.meaning }, this.#dot(id), `${p.count[id]} ${level.label.toLowerCase()}`)));
     return [
       el('div', { class: 'side-top' },
-        el('button', { class: 'back', type: 'button', onclick: () => this.select(null) }, '‹ Parts'),
+        el('button', { class: 'back', type: 'button', onclick: () => this.select(null) }, this.backName()),
         el('button', { class: 'close', type: 'button', 'aria-label': 'Close details', onclick: () => { this.select(null); this.setOpen(false); } }, '✕')),
       el('h2', {}, p.label), whose,
       el('div', { class: 'row' }, hide, only),

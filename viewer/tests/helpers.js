@@ -76,8 +76,16 @@ export const setSlider = (page, id, value) =>
     el.value = v;
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }, value);
-/** Drawing is slow in software and tested on its own, so tests of everything else can skip it. */
-export const skipDrawing = (page) => page.evaluate(() => (window.explorer.renderer.render = () => {}));
+/** Drawing is slow in software and tested on its own, so tests of everything else can skip it. Everything still moves to its place. */
+export const skipDrawing = (page) => page.evaluate(() => {
+  const { renderer } = window.explorer;
+  window.reallyDraw ??= renderer.render;
+  renderer.render = (scene, camera) => {
+    scene.updateMatrixWorld();
+    camera.updateMatrixWorld();
+  };
+});
+export const drawAgain = (page) => page.evaluate(() => (window.explorer.renderer.render = window.reallyDraw));
 export const pickSet = (page, name) => page.locator('#set-buttons').getByRole('button', { name, exact: true }).click();
 /** Draw what surrounds the rest as 'solid', 'clear' or 'off'. */
 export const setOuter = (page, how) => page.locator('#outer').getByRole('button', { name: info.outer.choices[how], exact: true }).click();
@@ -139,7 +147,9 @@ export const offscreen = (page, { clear = false } = {}) =>
       }
       return false;
     };
-    return model.parts.flatMap((p) => p.copies.filter((c) => c.offsetNode.visible && c.meshes.some(out)).map((c) => (c.set ? `${p.id}.${c.set}` : p.id)));
+    const names = () => model.parts.flatMap((p) => p.copies.filter((c) => c.offsetNode.visible && c.meshes.some(out)).map((c) => (c.set ? `${p.id}.${c.set}` : p.id)));
+    const { panes } = window.explorer.stage;
+    return panes ? panes.flatMap((set) => model.alone(set, panes[0], names)) : names();
   }, clear);
 
 /** What surrounds the moving parts out of the way, then seen from the side and as large as they fit. */

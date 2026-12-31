@@ -173,7 +173,7 @@ def main() -> None:
     MODELS.mkdir(parents=True, exist_ok=True)
     REPORT.parent.mkdir(exist_ok=True)
     (MODELS / "ls6.glb").write_bytes(data)
-    index = {"default": "ls6", "models": [{"id": "ls6", "file": "ls6.glb"}]}
+    index = {"default": "ls6", "models": [{"id": "ls6", "file": "ls6.glb", "lessons": "ls6.lessons.json"}]}  # scripts/lessons.py
     (MODELS / "index.json").write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8", newline="\n")
     REPORT.write_text(rocker_report(m), encoding="utf-8", newline="\n")
     print(f"viewer/public/models/ls6.glb  {len(data):,} bytes")
