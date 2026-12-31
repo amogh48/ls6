@@ -3,8 +3,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  copies, eye, filePosition, fingers, info, nameOf, offscreen, open, pickSet, pointOn, positions, selected, setIds, setSlider,
-  skipDrawing, tap, visible, visibleCopies, watch,
+  copies, eye, filePosition, fingers, info, lookInside, movingInside, nameOf, offscreen, open, outerNow, pickSet, piecePosition, pointOn, positions, reachable, selected, setIds,
+  setOuter, setSlider, skipDrawing, tap, visible, visibleCopies, watch,
 } from './helpers.js';
 import * as rig from './two-parts.js';
 
@@ -43,6 +43,20 @@ test.describe('the site', () => {
     for (const at of [0, 90, 245, 360, 480, 719, 720]) {
       await setSlider(page, '#cycle', at);
       await matchesFile(page, at);
+    }
+  });
+
+  test('pieces that move within a part follow the file too', async ({ page }) => {
+    await skipDrawing(page);
+    expect(movingInside).not.toEqual([]);
+    for (const at of [0, 1, 45, 200, 360, 719, 720]) {
+      await setSlider(page, '#cycle', at);
+      for (const [id, nodes] of movingInside) {
+        const shown = await page.evaluate((id) => window.explorer.model.part(id).copies[0].node.children.map((c) => c.position.toArray()), id);
+        expect(shown.length).toBe(nodes.length);
+        nodes.forEach((node, n) => piecePosition(node, at).forEach((v, k) =>
+          expect(Math.abs(shown[n][k] - v), `${id} ${n} at ${at}`).toBeLessThan(3e-6)));
+      }
     }
   });
 
@@ -162,7 +176,7 @@ test.describe('the site', () => {
     await page.getByRole('button', { name: 'Fit view' }).click();
     expect(await offscreen(page, { clear: true }), 'under the title or the buttons').toEqual([]);
     // The check itself must notice when parts leave the view.
-    await page.evaluate(() => window.explorer.camera.position.lerp(window.explorer.controls.target, 0.5));
+    await page.evaluate(() => window.explorer.camera.position.lerp(window.explorer.controls.target, 0.75));
     expect((await offscreen(page)).length).toBeGreaterThan(0);
     const layout = await page.evaluate(() => {
       const { renderer } = window.explorer;
@@ -183,6 +197,7 @@ test.describe('the site', () => {
 
   test('a tap selects the part under it and shows every dimension with its source', async ({ page }, testInfo) => {
     await skipDrawing(page);
+    await lookInside(page); // the solid covers would hide most pistons
     await setSlider(page, '#cycle', 440);
     for (const [id, set] of [['piston', '3'], ['crank', null]]) {
       await tap(page, await pointOn(page, nameOf(id, set)), isPhone(testInfo));
@@ -210,12 +225,31 @@ test.describe('the site', () => {
     expect(await selected(page)).toBeNull();
   });
 
+  test('every part has a card that fits the panel', async ({ page }, testInfo) => {
+    await skipDrawing(page);
+    await openParts(page, testInfo);
+    for (const p of info.parts) {
+      await page.locator('#side button.name').evaluateAll((all, i) => all[i].click(), info.parts.indexOf(p));
+      const card = page.locator('#side-detail');
+      await expect(card.getByRole('heading', { name: p.label })).toBeAttached();
+      await card.locator('details').evaluateAll((all) => all.forEach((d) => { d.open = true; }));
+      const bad = await card.locator('.dims .top').evaluateAll((rows) => rows
+        .filter((r) => r.scrollWidth > r.clientWidth || r.firstElementChild.clientWidth < 90 && r.firstElementChild.scrollHeight > 50)
+        .map((r) => r.textContent));
+      expect(bad, p.id).toEqual([]);
+      await card.getByRole('button', { name: '‹ Parts' }).evaluate((b) => b.click());
+    }
+  });
+
   test('a tap lights one copy and points the readouts at its set', async ({ page }, testInfo) => {
     await skipDrawing(page);
+    await lookInside(page); // the solid covers would hide piston 5
     const lit = () => page.evaluate(() => window.explorer.model.parts.flatMap((p) => p.copies.filter((c) => c.material.emissiveIntensity > 0).map((c) => (c.set ? `${p.id}.${c.set}` : p.id))));
     const whose = () => page.locator('#focus').textContent();
     expect(await lit()).toEqual([]);
     await tap(page, await pointOn(page, 'piston.5'), isPhone(testInfo));
+    expect(await lit()).toEqual(['piston.5']);
+    await setOuter(page, 'clear');
     expect(await lit()).toEqual(['piston.5']);
     expect(await whose()).toBe(`${info.sets.label} 5`);
     expect(await page.evaluate(() => window.explorer.model.shownSet)).toBeNull(); // the rest stay on screen
@@ -230,6 +264,7 @@ test.describe('the site', () => {
     // A part that serves every set leaves the readouts alone.
     await page.keyboard.press('Escape');
     if (isPhone(testInfo)) await page.getByRole('button', { name: 'Close parts' }).click();
+    await setOuter(page, 'off');
     await tap(page, await pointOn(page, 'crank'), isPhone(testInfo));
     expect(await lit()).toEqual(['crank']);
     expect(await whose()).toBe(`${info.sets.label} 5`);
@@ -247,6 +282,7 @@ test.describe('the site', () => {
 
   test('dragging turns the model and never selects', async ({ page }) => {
     await skipDrawing(page);
+    await lookInside(page, 'clear');
     const { x, y } = await pointOn(page, 'crank');
     const before = await eye(page);
     await page.mouse.move(x, y);
@@ -282,6 +318,7 @@ test.describe('the site', () => {
 
   test('a shaky tap counts, a pinch zooms and never selects', async ({ page }) => {
     await skipDrawing(page);
+    await lookInside(page, 'clear');
     const { x, y } = await pointOn(page, 'crank');
     await fingers(page, [['pointerdown', 1, x, y], ['pointermove', 1, x + 3, y + 3], ['pointerup', 1, x + 3, y + 3]]);
     expect(await selected(page)).toEqual({ id: 'crank', set: null });
@@ -330,17 +367,71 @@ test.describe('the site', () => {
     await pointOn(page, null);
   });
 
-  test('reference surfaces are never tapped', async ({ page }) => {
+  const ids = (test) => info.parts.filter(test).map((p) => p.id);
+  const [clears, solids, inside] = [ids((p) => p.outer === 'clear'), ids((p) => p.outer === 'solid'), ids((p) => !p.outer)];
+  const fadedIn = (page) => page.evaluate(() => window.explorer.model.parts.filter((p) => p.copies.some((c) => c.materials.some((m) => m.opacity < 1))).map((p) => p.id));
+
+  test('the page opens solid, and what surrounds the rest hides it', async ({ page }) => {
     await skipDrawing(page);
-    const found = await page.evaluate(() => {
-      const { model, partAt } = window.explorer;
-      model.setVisible(model.parts.filter((p) => !p.reference).map((p) => p.id), false);
-      const box = document.getElementById('view').getBoundingClientRect();
-      const hits = new Set();
-      for (let x = box.left; x < box.right; x += 10) for (let y = box.top; y < box.bottom; y += 10) hits.add(partAt(x, y));
-      return [...hits];
-    });
-    expect(found).toEqual([null]);
+    for (const list of [clears, solids, inside]) expect(list.length).toBeGreaterThan(3);
+    await expect(page.locator('#outer button')).toHaveText(Object.values(info.outer.choices));
+    await expect(page.getByRole('group', { name: info.outer.label })).toBeVisible();
+
+    expect(await outerNow(page)).toBe(info.outer.choices.solid); // how the page opens
+    expect(await fadedIn(page)).toEqual([]);
+    const whole = await reachable(page);
+    expect(whole).toEqual(expect.arrayContaining(['block', 'head_driver', 'cover_driver']));
+    expect(whole).not.toContain('piston');
+  });
+
+  test('what surrounds the rest can go clear, off and back to solid', async ({ page }, testInfo) => {
+    await skipDrawing(page);
+    await setOuter(page, 'clear');
+    expect(await fadedIn(page)).toEqual(clears);
+    const open = await reachable(page);
+    expect(open).toEqual(expect.arrayContaining(['piston', 'crank', 'valve_intake', 'cover_driver'])); // straight through to the parts inside
+    expect(open.filter((id) => clears.includes(id))).toEqual([]);
+    await lookInside(page, 'clear');
+    await tap(page, await pointOn(page, 'crank'), isPhone(testInfo));
+    expect(await selected(page)).toEqual({ id: 'crank', set: null });
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Close parts' }).click({ timeout: 500 }).catch(() => {}); // phones only
+
+    await setOuter(page, 'off');
+    expect(await visible(page)).toEqual(inside);
+    await setOuter(page, 'solid');
+    expect(await visible(page)).toEqual(info.parts.map((p) => p.id));
+    expect(await fadedIn(page)).toEqual([]);
+  });
+
+  test('asking for something inside clears the way, and going back closes it', async ({ page }, testInfo) => {
+    await skipDrawing(page);
+    const { solid, clear, off } = info.outer.choices;
+    await pickSet(page, `${info.sets.label} 3`);
+    expect(await outerNow(page)).toBe(clear);
+    await pickSet(page, 'All');
+    expect(await outerNow(page)).toBe(solid);
+    // If it was the user's own choice, it stays.
+    for (const how of ['clear', 'off']) {
+      await setOuter(page, how);
+      await pickSet(page, `${info.sets.label} 5`);
+      await pickSet(page, 'All');
+      expect(await outerNow(page)).toBe({ clear, off }[how]);
+    }
+    await setOuter(page, 'solid');
+    // From the list, only a part that is hidden inside does it.
+    const choose = async (id) => {
+      if (isPhone(testInfo) && !(await page.locator('#side').isVisible())) await openParts(page, testInfo);
+      await page.locator('#groups li', { hasText: label(id) }).first().locator('.name').click();
+      const now = await outerNow(page);
+      await page.getByRole('button', { name: '‹ Parts' }).click();
+      return now;
+    };
+    expect(await choose('block')).toBe(solid);
+    expect(await choose('crank')).toBe(clear);
+    // On its own, a part that would be clear is drawn solid.
+    await page.getByRole('button', { name: `Show only ${label('block')}`, exact: true }).click();
+    expect(await page.evaluate(() => window.explorer.model.part('block').copies[0].material.opacity)).toBe(1);
   });
 
   test('colors parts by the share of their dimensions that are sourced', async ({ page }, testInfo) => {
@@ -361,7 +452,6 @@ test.describe('the site', () => {
     for (const [i, p] of info.parts.entries()) {
       const [good, total] = share[i];
       await expect(page.locator('#groups li', { hasText: p.label }).first()).toContainText(`${good} of ${total} sourced`);
-      if (p.reference) expect(scored[i]).toBe(own[i]);
       if (!good && p.shade === 1) expect(scored[i]).toBe(info.confidence.estimated.color);
     }
     // A shaded part keeps the legend's hue in the list, and stands out from its neighbor in the view.
@@ -597,15 +687,18 @@ test.describe('files', () => {
   test('viewer code has no words from the assembly', () => {
     // Every word used to name a part, readout or phase, except ones any viewer would use.
     const names = [info.assembly.title, ...info.parts.flatMap((p) => [p.id, p.label, p.group]), ...info.channels.flatMap((c) => [c.id, c.label, c.chart ?? '']), ...info.cycle.phases.map((p) => p.label), info.cycle.label, info.cycle.order_label, info.sets.label];
-    const common = new Set(['and', 'its', 'from', 'live', 'angle', 'reference', 'surface', 'ratio', 'power', 'assembly', 'throw', 'order']); // throw is also JavaScript
+    const common = new Set(['and', 'its', 'from', 'live', 'angle', 'reference', 'surface', 'ratio', 'power', 'assembly', 'throw', 'order', 'side']); // throw is also JavaScript
     const words = [...new Set(names.flatMap((n) => n.toLowerCase().split(/[^a-z0-9]+/)))].filter((w) => w.length > 2 && !common.has(w));
     expect(words).toEqual(expect.arrayContaining(['ls6', 'crank', 'piston', 'rocker', 'intake', 'lift', 'cylinder', 'firing']));
     const sources = [join(ROOT, 'viewer/index.html'), ...readdirSync(join(ROOT, 'viewer/src')).map((f) => join(ROOT, 'viewer/src', f))];
     // Splits camAngle into cam and angle, so names inside identifiers count but "camera" does not.
     const split = (text) => new Set(text.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/));
     expect([...split('const camAngle = pistons[0]')]).toEqual(expect.arrayContaining(['cam', 'pistons']));
+    // HTML, CSS and JavaScript have words of their own that also name parts. Only these exact uses are skipped.
+    const syntax = /<\/?(head|main)\b|\/src\/main\.js|viewport-fit=cover|display: (inline-)?block|\.toLowerCase\(/g;
+    expect([...split('<head> head display: block; block'.replace(syntax, ' '))]).toEqual(expect.arrayContaining(['head', 'block']));
     const found = sources.flatMap((path) => {
-      const used = split(readFileSync(path, 'utf8'));
+      const used = split(readFileSync(path, 'utf8').replace(syntax, ' '));
       return words.filter((w) => used.has(w) || used.has(`${w}s`)).map((w) => `${path}: ${w}`);
     });
     expect(found).toEqual([]);

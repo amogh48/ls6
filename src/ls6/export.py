@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
+import tempfile
+from pathlib import Path
 
 import numpy as np
 
-from . import parts
+from . import parts, timing
 from .glb import METERS, Writer, mesh_shape
 from .kinematics import Mechanism, Pose
 from .layout import Engine, shape_of
@@ -16,18 +19,22 @@ from .spec import DATA_FILE, ROOT, Spec, load
 
 MODELS = ROOT / "viewer" / "public" / "models"
 REPORT = ROOT / "reports" / "rocker.md"
+PACKER = ROOT / "scripts" / "meshopt.mjs"
+CHAIN_STEPS = 8  # samples stored for each link the chain moves
 CYCLE_SECONDS = 4.0  # animation length for one full cycle; the viewer maps the crank to it
 
 # Mesh limits by shape: distance in mm, angle in radians. The lobes set their own detail.
 NORMAL = (0.05, 0.30)
-MESH = {"bore": (0.02, 0.10), "spring": (0.10, 0.60)}
+CAST = (0.50, 0.80)
+MESH = {"spring": (0.10, 0.60), "link_inner": (0.10, 0.60), "link_outer": (0.10, 0.60), "head": CAST, "gasket": CAST, "block": CAST, "intake": CAST, "cover_driver": (0.20, 0.40), "cover_passenger": (0.20, 0.40), "cover_lettering": (0.20, 0.40),
+        "balancer_ring": (0.20, 0.40), "balancer_hub": (0.10, 0.40), "flywheel": (0.20, 0.40), "starter": (0.10, 0.40)}
 SIZE_LIMIT = 2_200_000  # bytes; with about 700 KB of viewer this keeps the site under 3 MB
 
 
 def source_hash() -> str:
     """Fingerprint of everything that decides the GLB's contents."""
     digest = hashlib.sha256()
-    files = [DATA_FILE, ROOT / "uv.lock", *sorted((ROOT / "src" / "ls6").glob("*.py"))]
+    files = [DATA_FILE, ROOT / "uv.lock", *sorted((ROOT / "src" / "ls6").glob("*.py")), PACKER]
     for path in files:
         digest.update(path.name.encode() + b"\0" + path.read_bytes().replace(b"\r\n", b"\n"))
     return digest.hexdigest()
@@ -71,7 +78,7 @@ def describe(engine: Engine, crank: np.ndarray, read: dict[str, set[str]]) -> di
         shift = m.explode_shift(key) * METERS
         listed.append({
             "id": key, "label": p["label"], "group": p["group"], "color": p["color"], "shared": p.get("shared", False),
-            "reference": p.get("reference", False), "shade": p.get("shade", 1), "explode": np.round(shift, 6).tolist(), "dims": p["dims"],
+            "shade": p.get("shade", 1), "outer": p.get("outer", ""), "explode": np.round(shift, 6).tolist(), "dims": p["dims"],
             "shape": shape[key],
         })
     return {
@@ -79,6 +86,7 @@ def describe(engine: Engine, crank: np.ndarray, read: dict[str, set[str]]) -> di
         "sets": {"label": raw["assembly"]["set"], "items": [{"id": str(c.number), "shift": c.fires} for c in engine.cylinders]},
         "cycle": raw["cycle"] | {"seconds": CYCLE_SECONDS},
         "options": spec.options,
+        "outer": raw["outer"],
         "parts": listed,
         "dims": dict(sorted(dims.items())),
         "confidence": raw["confidence"],
@@ -86,6 +94,19 @@ def describe(engine: Engine, crank: np.ndarray, read: dict[str, set[str]]) -> di
         "channels": [c | {"values": np.round(values[c["id"]], 5).tolist()} for c in raw["channels"]],
         "sourceHash": source_hash(),
     }
+
+
+def chain_path(engine: Engine) -> tuple[Pose, list[int], np.ndarray]:
+    """One link's way round the loop and as far again as the chain moves in a cycle, where each link starts on it, and when.
+
+    A cycle moves the chain an even number of links, so at the end every link is where another of
+    its own kind began.
+    """
+    drive = engine.drive
+    moves = round(drive.travel(engine.period)[0])
+    along = np.arange((drive.links + moves) * CHAIN_STEPS + 1) / CHAIN_STEPS
+    path = drive.link(drive.first + along, timing.plane(engine.m))
+    return path, [k * CHAIN_STEPS for k in range(drive.links)], np.linspace(0, CYCLE_SECONDS, moves * CHAIN_STEPS + 1)
 
 
 def build_glb(m: Mechanism) -> bytes:
@@ -101,11 +122,17 @@ def build_glb(m: Mechanism) -> bytes:
             morph = parts.Spring(m).morph(mesh.points / METERS, m.full_lift) * METERS
         writer.add_shape(shape, mesh, morph)
     for part, p in info.items():
-        writer.add_material(part, p["color"], p.get("reference", False))
+        writer.add_material(part, p["color"], p.get("finish", "machined"))
+        if "trim" in p:
+            writer.add_material(f"{part} trim", p["trim"], p.get("finish", "machined"))
 
-    shared = m.poses(crank)
+    shared = engine.shared_poses(crank)
     for part in [part for part, p in info.items() if p.get("shared")]:
-        writer.add_part(part, [(p.shape, p.rotation, p.position) for p in engine.pieces(part)], shared[part])
+        pieces = [(p.shape, p.rotation, p.position, p.trim) for p in engine.pieces(part)]
+        if info[part].get("turns") == "chain":
+            writer.add_chain(part, pieces, *chain_path(engine))
+        else:
+            writer.add_part(part, pieces, shared[part])
     # Two cycles of cylinder 1's motion, forward and with the crank reversed. Every cylinder plays
     # one cycle of it, starting where the firing order puts it.
     period = engine.period
@@ -115,14 +142,23 @@ def build_glb(m: Mechanism) -> bytes:
         group = writer.add_group(f"{m.spec.raw['assembly']['set']} {c.number}", *engine.frame(c))
         for part in [part for part, p in info.items() if not p.get("shared")]:
             pose: Pose = (back if engine.reversed(part, c) else ahead)[part]
-            pieces = [(shape_of(part), (0, 0, 0, 1), np.zeros(3))]
+            pieces = [(shape_of(part), (0, 0, 0, 1), np.zeros(3), False)]
             writer.add_part(part, pieces, pose, (period - c.fires) % period, group, str(c.number))
     return writer.tobytes()
 
 
+def compress(data: bytes, how: str = "pack") -> bytes:
+    """Run the GLB through meshoptimizer, which only ships for JavaScript here. `unpack` undoes it."""
+    with tempfile.TemporaryDirectory() as folder:
+        before, after = Path(folder) / "in.glb", Path(folder) / "out.glb"
+        before.write_bytes(data)
+        subprocess.run(["node", str(PACKER), how, str(before), str(after)], check=True, cwd=ROOT)
+        return after.read_bytes()
+
+
 def main() -> None:
     m = Mechanism(load())
-    data = build_glb(m)
+    data = compress(build_glb(m))
     if len(data) > SIZE_LIMIT:
         raise SystemExit(f"GLB is {len(data):,} bytes, over the {SIZE_LIMIT:,} limit. Nothing written.")
     MODELS.mkdir(parents=True, exist_ok=True)

@@ -9,77 +9,29 @@ from __future__ import annotations
 
 import math
 from functools import partial
-from typing import NamedTuple
 
 import build123d as b
 import numpy as np
 
+from . import block, castings, covers, ends, timing
 from .kinematics import VALVES, Mechanism
+from .solids import Arc, ball_y, box, hex_y, prism, rod_y, rod_z, turned
 
 LOBE_POINTS = 360
 
 
-def rod_z(radius: float, length: float, x=0.0, y=0.0, z=0.0) -> b.Part:
-    """Cylinder along the crank axis, centered on (x, y, z)."""
-    return b.Pos(x, y, z) * b.Cylinder(radius, length)
-
-
-def rod_y(radius: float, y0: float, y1: float) -> b.Part:
-    """Cylinder along +Y from y0 to y1."""
-    return b.Pos(0, (y0 + y1) / 2, 0) * b.Rot(90, 0, 0) * b.Cylinder(radius, y1 - y0)
-
-
-def box(x0, x1, y0, y1, depth, z=0.0) -> b.Part:
-    return b.Pos((x0 + x1) / 2, (y0 + y1) / 2, z) * b.Box(x1 - x0, y1 - y0, depth)
-
-
-class Arc(NamedTuple):
-    """True circular arc, angles in degrees."""
-
-    center: tuple[float, float]
-    radius: float
-    start: float
-    end: float
-
-    def at(self, share: float) -> b.Vector:
-        a = math.radians(self.start + share * (self.end - self.start))
-        x, y = self.center
-        return b.Vector(x + self.radius * math.cos(a), y + self.radius * math.sin(a), 0)
-
-
-def prism(pieces, depth: float, z=0.0) -> b.Part:
-    """Outline of points and arcs, joined by straight lines, extruded along the crank axis."""
-    edges, ends = [], []
-    for piece in pieces:
-        if isinstance(piece, Arc):
-            edges.append(b.Edge.make_three_point_arc(piece.at(0), piece.at(0.5), piece.at(1)))
-            ends.append((piece.at(0), piece.at(1)))
-        else:
-            ends.append((b.Vector(*map(float, piece), 0),) * 2)
-    for (_, here), (there, _) in zip(ends, ends[1:] + ends[:1]):
-        if (there - here).length > 1e-7:
-            edges.append(b.Edge.make_line(here, there))
-    face = b.Face(b.Wire.combine(edges)[0])
-    return b.Pos(0, 0, z - depth / 2) * b.extrude(face, depth, dir=(0, 0, 1))
-
-
-def ball_y(radius: float) -> b.Part:
-    """Sphere with its poles on Y. A pole on a socket's edge makes an invalid solid."""
-    return b.Rot(90, 0, 0) * b.Sphere(radius)
-
-
-def turned(points) -> b.Part:
-    """(radius, height) polygon revolved about +Y."""
-    face = b.Face(b.Wire.make_polygon([b.Vector(x, y, 0) for x, y in points], close=True))
-    return b.revolve(face, b.Axis.Y)
-
-
-def throw(m: Mechanism) -> b.Part:
+def throw(m: Mechanism, row: int) -> b.Part:
     """One crank throw, out to the middle of the main journal on each side.
 
-    Rod journal toward +Y, z = 0 at its middle. Throws placed end to end share their journals.
+    Rod journal toward +Y, z = 0 at its middle, `row` counted from the front. Throws placed end to
+    end share their journals. The webs left without a counterweight are the ones beside the middle
+    main. The center drilling comes in from the rear and stops in the first throw, so it never
+    reaches the front main. The crank bolt's hole comes in from the front and ends in the first web.
+    The last web is thinner, to make room for the sensor wheel and the step it is pressed onto.
     """
     s = m.spec
+    throws = round(s["block.cylinders"]) // 2
+    bare = (throws + 1 - round(s["crank.counterweights"]) // 2, round(s["crank.counterweights"]) // 2)
     r, half = m.crank_radius, s["crank.rod_journal_width"] / 2
     journal, main_w, cheek = s["crank.rod_journal"] / 2, s["crank.main_journal_width"], s["crank.cheek"]
     end = s["block.bore_spacing"] / 2 - main_w / 2  # outer face of each web
@@ -95,20 +47,20 @@ def throw(m: Mechanism) -> b.Part:
     outline = [Arc((0, r), small, lean, 180 - lean), Arc((0, 0), big, 180 - lean, 360 + lean)]
     spread, weight = s["crank.counterweight_half_angle"], s["crank.counterweight_radius"]
     sector = [(0, 0), Arc((0, 0), weight, -90 - spread, -90 + spread)]
-    web = end - half - cheek
     for side in (-1, 1):
+        web, wheel = end - half - cheek, s["reluctor.width"] * ((row, side) == (throws, -1))
+        if wheel:
+            web -= wheel
+            shape += rod_z(s["reluctor.bore"] / 2, wheel, z=side * (end - wheel / 2))
         z = side * (half + cheek + web / 2)
-        shape += prism(outline, web, z) + prism(sector, web, z)
+        shape += prism(outline, web, z)
+        if (row, side) not in ((bare[0], -1), (bare[1], 1)):
+            shape += prism(sector, web, z)
         shape += rod_z(s["crank.main_journal"] / 2, main_w / 2, z=side * (end + main_w / 4))
         shape -= b.Pos(journal / 2 + 0.05, r, side * m.bore_z) * b.Rot(0, 90, 0) * b.Cylinder(s["crank.oil_hole"] / 2, journal + 0.1)
-    return shape - rod_z(s["crank.main_drilling"] / 2, 2 * s["block.bore_spacing"])
-
-
-def crank_end(m: Mechanism) -> b.Part:
-    """The outer half of the first or last main journal. z = 0 at its middle."""
-    s = m.spec
-    half = s["crank.main_journal_width"] / 2
-    return rod_z(s["crank.main_journal"] / 2, half) - rod_z(s["crank.main_drilling"] / 2, 2 * half)
+    long = 2 * s["block.bore_spacing"]
+    shape -= rod_z(s["crank.main_drilling"] / 2, long, z=-long / 2 if row == 1 else 0)
+    return shape - ends.crank_bolt_hole(m) if row == 1 else shape
 
 
 def rod(m: Mechanism) -> b.Part:
@@ -137,14 +89,8 @@ def rod(m: Mechanism) -> b.Part:
     shape -= rod_z(s["pin.diameter"] / 2, 2 * width, y=length)  # pressed onto the pin
     for x in (-bolt_x, bolt_x):
         shape += b.Pos(x, 0, 0) * rod_y(s["rod.bolt"] / 2, -tall, tall + s["rod.bolt_end"] * s["rod.bolt"])
-        shape += b.Pos(x, 0, 0) * _hex(s["rod.bolt_head"], -tall - s["rod.bolt_head_height"], -tall)
+        shape += b.Pos(x, 0, 0) * hex_y(s["rod.bolt_head"], -tall - s["rod.bolt_head_height"], -tall)
     return shape
-
-
-def _hex(corners: float, y0: float, y1: float) -> b.Part:
-    """Hexagon bolt head along +Y, sized across its corners."""
-    flat = b.extrude(b.RegularPolygon(corners / 2, 6), y1 - y0)
-    return b.Pos(0, y1, 0) * b.Rot(90, 0, 0) * flat
 
 
 def pin(m: Mechanism) -> b.Part:
@@ -221,7 +167,7 @@ def cam_core(m: Mechanism) -> b.Part:
     shape = rod_z(s["cam.core"] / 2, length, z=middle)
     for k in range(rows + 1):
         shape += rod_z(s["cam.journal"] / 2, width, z=step / 2 - k * step)
-    return shape - rod_z(s["cam.drilling"] / 2, 2 * length, z=middle)
+    return shape - rod_z(s["cam.drilling"] / 2, 2 * length, z=middle) - timing.cam_bolt_holes(m)
 
 
 def lifter(m: Mechanism) -> b.Part:
@@ -296,7 +242,7 @@ def trunnion(m: Mechanism) -> b.Part:
     seat, slot = s["rocker.bolt_seat"], s["rocker.slot"]
     shape = rod_z(s["rocker.trunnion"] / 2, s["rocker.trunnion_length"]) - box(-1, 1, seat, 1, slot)
     shape += rod_y(s["rocker.bolt"] / 2, -s["rocker.bolt_reach"], seat)
-    return shape + _hex(s["rocker.bolt_head"], seat, seat + s["rocker.bolt_head_height"])
+    return shape + hex_y(s["rocker.bolt_head"], seat, seat + s["rocker.bolt_head_height"])
 
 
 def valve(m: Mechanism, which: str) -> b.Part:
@@ -410,44 +356,11 @@ def spring(m: Mechanism) -> b.Part:
     return Spring(m).solid()
 
 
-def bore(m: Mechanism) -> b.Face:
-    """Reference surface only: the wall of the cylinder, open at both ends."""
-    s = m.spec
-    deck = s["block.deck_height"]
-    wall = rod_y(s["block.bore"] / 2, deck - s["block.bore_length"], deck)
-    return wall.faces().filter_by(b.GeomType.CYLINDER)[0]
-
-
-def deck(m: Mechanism) -> b.Face:
-    """One cylinder's share of the deck, reaching halfway to its neighbors along the crank."""
-    s = m.spec
-    across = s["block.bore"] + 2 * s["block.deck_border"]
-    plate = b.Rectangle(across, s["block.bore_spacing"]) - b.Circle(s["block.bore"] / 2)
-    return (b.Pos(0, s["block.deck_height"], 0) * b.Rot(90, 0, 0) * plate).faces()[0]
-
-
-def block(m: Mechanism) -> b.Part:
-    """One bank's bores and deck as one solid, used only by the intersection check.
-
-    A bar as wide as the bore spacing, under a wider deck plate. Same frame as the bank's first bore.
-    """
-    s = m.spec
-    deck, r, step = s["block.deck_height"], s["block.bore"] / 2, s["block.bore_spacing"]
-    half, bottom = r + s["block.deck_border"], deck - s["block.bore_length"]
-    rows = round(s["block.cylinders"]) // 2
-    long, middle = (rows - 1) * step + 2 * half, -(rows - 1) * step / 2
-    shape = box(-step / 2, step / 2, bottom, deck, long, middle)
-    shape += box(-half, half, deck - s["block.deck_plate"], deck, long, middle)
-    for k in range(rows):
-        shape -= b.Pos(0, 0, -k * step) * rod_y(r, bottom - 1, deck + 1)
-    return shape
-
-
 MAKERS = {
-    "throw": throw, "crank_end": crank_end, "rod": rod, "pin": pin, "piston": piston, "rings": rings,
+    "rod": rod, "pin": pin, "piston": piston, "rings": rings,
     "cam_core": cam_core, "lifter": lifter, "pushrod": pushrod, "rocker": rocker, "trunnion": trunnion,
-    "retainer": retainer, "spring": spring, "bore": bore, "deck": deck, "block": block,
-} | {f"lobe_{v}": partial(lobe, valve=v) for v in VALVES} | {f"valve_{v}": partial(valve, which=v) for v in VALVES}
+    "retainer": retainer, "spring": spring,
+} | {f"throw_{row}": partial(throw, row=row) for row in range(1, 5)} | block.MAKERS | castings.MAKERS | covers.MAKERS | ends.MAKERS | timing.MAKERS | {f"lobe_{v}": partial(lobe, valve=v) for v in VALVES} | {f"valve_{v}": partial(valve, which=v) for v in VALVES}
 
 
 def make(m: Mechanism, shape: str) -> b.Shape:

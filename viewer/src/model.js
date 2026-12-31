@@ -3,10 +3,18 @@
 //
 // A file can hold several sets of the same parts, each running a fixed distance behind the last.
 // A part is then one entry in the list with one copy per set. Parts outside every set have one copy.
-import { AnimationMixer, Box3, Color, Group, Vector3 } from 'three';
+//
+// Parts marked `outer` surround the rest. They can be drawn solid, drawn clear, or switched off
+// together. An outer part marked 'solid' stays solid while the others go clear.
+import { AnimationMixer, Box3, Color, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const MIDDLE = new Color('#8a8f98');
+const CLEAR = 0.2; // how much of a clear part shows
+const CLEAR_LIT = 0.5; // the same while it is selected
+// Drawn before the clear parts, so only the surface nearest the eye shows and not the ones behind it.
+const NEAREST = new MeshBasicMaterial({ colorWrite: false, transparent: true });
 
 /** The single-file build carries its models inside the page. The site fetches them. */
 function source(folder) {
@@ -31,7 +39,30 @@ export async function loadModel(folder) {
   const index = await from.index();
   const wanted = new URLSearchParams(location.search).get('model') ?? index.default;
   const entry = index.models.find((m) => m.id === wanted) ?? index.models[0];
-  return new Model(await new GLTFLoader().parseAsync(await from.file(entry.file), ''));
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  return new Model(await loader.parseAsync(await from.file(entry.file), ''));
+}
+
+/** Every direction from the middle of a cube to a grid of points on its surface, 98 in all. */
+const WAYS = [-2, -1, 0, 1, 2].flatMap((x) => [-2, -1, 0, 1, 2].flatMap((y) => [-2, -1, 0, 1, 2].map((z) => new Vector3(x, y, z))))
+  .filter((v) => Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) === 2);
+const outlines = new WeakMap();
+
+/** A shape's furthest points each way. They hug it better than the corners of its box. */
+function furthest(geometry) {
+  if (!outlines.has(geometry)) {
+    const at = geometry.attributes.position;
+    const [best, most, p] = [new Int32Array(WAYS.length), new Float64Array(WAYS.length).fill(-Infinity), new Vector3()];
+    for (let i = 0; i < at.count; i++) {
+      p.fromBufferAttribute(at, i);
+      WAYS.forEach((way, k) => {
+        const reach = p.dot(way);
+        if (reach > most[k]) [most[k], best[k]] = [reach, i];
+      });
+    }
+    outlines.set(geometry, [...new Set(best)].map((i) => new Vector3().fromBufferAttribute(at, i)));
+  }
+  return outlines.get(geometry);
 }
 
 export class Model {
@@ -47,6 +78,8 @@ export class Model {
     this.only = null; // { id, set } while one part is shown alone. A null set means every copy.
     this.selected = null; // the same
     this.byConfidence = false;
+    this.style = 'solid'; // or 'clear'. How the outer parts are drawn when they are on.
+    this.opened = false; // true if they went clear only to show something the user asked for
 
     const byId = new Map(this.info.parts.map((p) => [p.id, { ...p, copies: [] }]));
     gltf.scene.traverse((node) => {
@@ -62,12 +95,20 @@ export class Model {
           o.userData.owner = { id: p.id, set: copy.set };
           copy.meshes.push(o);
         });
-        // The loader hands every copy the same material. Each needs its own to light up alone.
-        copy.material = copy.meshes[0].material.clone();
-        if (p.reference) copy.material.depthWrite = false;
-        for (const mesh of copy.meshes) mesh.material = copy.material;
+        // The loader hands every copy the same materials. Each needs its own to light up alone.
+        const own = new Map(copy.meshes.map((mesh) => [mesh.material, mesh.material.clone()]));
+        copy.materials = [...own.values()];
+        for (const material of copy.materials) material.userData.own = material.color.clone();
+        for (const mesh of copy.meshes) mesh.material = own.get(mesh.material);
+        [copy.material] = copy.materials;
+        copy.nearest = p.outer !== 'clear' ? [] : copy.meshes.map((mesh) => {
+          const first = new Mesh(mesh.geometry, NEAREST);
+          first.renderOrder = 1;
+          first.frustumCulled = false;
+          mesh.add(first);
+          return first;
+        });
       }
-      p.ownColor = p.copies[0].material.color.clone();
       this.#score(p);
     }
 
@@ -123,6 +164,38 @@ export class Model {
     return `${this.info.sets.label} ${set}`;
   }
 
+  /** 'solid', 'clear' or 'off'. Off is simply every outer part hidden, so showing one brings them back. */
+  get outer() {
+    return this.parts.every((p) => !p.outer || this.hidden.has(p.id)) ? 'off' : this.style;
+  }
+
+  setOuter(how) {
+    const ids = this.parts.filter((p) => p.outer).map((p) => p.id);
+    const was = this.outer;
+    this.only = null;
+    this.opened = false;
+    if (how !== 'off') this.style = how;
+    if (how === 'off' || was === 'off') for (const id of ids) this.hidden[how === 'off' ? 'add' : 'delete'](id);
+    this.refresh();
+  }
+
+  /** Let the user see something they picked inside. `#close` puts it back. */
+  #open() {
+    if (this.outer !== 'solid' || !this.parts.some((p) => p.outer)) return;
+    this.style = 'clear';
+    this.opened = true;
+  }
+
+  #close() {
+    if (this.opened) this.style = 'solid';
+    this.opened = false;
+  }
+
+  /** Whether a part is drawn clear right now. On its own it is always solid. */
+  isClear(p) {
+    return p.outer === 'clear' && this.style === 'clear' && this.only?.id !== p.id;
+  }
+
   /** Whether a kind of part is switched on, in whichever sets are shown. */
   isVisible(p) {
     return this.only ? p.id === this.only.id : !this.hidden.has(p.id);
@@ -154,6 +227,7 @@ export class Model {
   showAll() {
     this.only = null;
     this.hidden.clear();
+    this.#close();
     this.refresh();
   }
 
@@ -161,7 +235,9 @@ export class Model {
   showSet(set) {
     this.shownSet = set;
     if (this.only) this.only = { ...this.only, set: null };
+    if (!set) this.#close();
     if (set) {
+      this.#open();
       this.focus = set;
       const part = this.selected && this.part(this.selected.id);
       if (part?.copies.length > 1) this.selected = { id: part.id, set };
@@ -169,9 +245,11 @@ export class Model {
     this.refresh();
   }
 
-  select(target) {
+  /** `inside` is for a part chosen by name, which may be out of sight. */
+  select(target, inside = false) {
     this.selected = target;
     if (target?.set) this.focus = target.set;
+    if (target && inside && !this.part(target.id).outer) this.#open();
     this.refresh();
   }
 
@@ -186,15 +264,24 @@ export class Model {
       const shown = new Set(this.isVisible(p) ? this.shownCopies(p) : []);
       for (const copy of p.copies) {
         copy.offsetNode.visible = shown.has(copy);
-        const { material } = copy;
-        const scored = this.byConfidence && !p.reference;
-        material.color.copy(scored ? p.scoreColor : p.ownColor);
-        if (scored) material.color.multiplyScalar(p.shade ?? 1);
-        // Selection changes brightness only, so a color always means the same thing.
-        const lit = p.id === selected?.id && (!selected.set || selected.set === copy.set) && !p.reference;
-        material.emissive.copy(material.color);
-        material.emissiveIntensity = lit ? 0.35 : 0;
-        if (selected && !lit && !p.reference) material.color.multiplyScalar(0.3);
+        const lit = p.id === selected?.id && (!selected.set || selected.set === copy.set);
+        const clear = this.isClear(p);
+        for (const mesh of copy.nearest) mesh.visible = clear;
+        for (const mesh of copy.meshes) mesh.renderOrder = clear ? 2 : 0; // over NEAREST
+        for (const material of copy.materials) {
+          material.color.copy(this.byConfidence ? p.scoreColor : material.userData.own);
+          if (this.byConfidence) material.color.multiplyScalar(p.shade ?? 1);
+          // Selection changes brightness only, so a color always means the same thing.
+          material.emissive.copy(material.color);
+          material.emissiveIntensity = lit ? 0.35 : 0;
+          if (selected && !lit) material.color.multiplyScalar(0.3);
+          material.opacity = clear ? (lit ? CLEAR_LIT : CLEAR) : 1;
+          material.depthWrite = !clear;
+          if (material.transparent !== clear) {
+            material.transparent = clear;
+            material.needsUpdate = true;
+          }
+        }
       }
     }
   }
@@ -209,22 +296,18 @@ export class Model {
       .filter((copy) => scope !== 'set' || !this.shownSet || copy.set).flatMap((copy) => copy.meshes);
   }
 
-  /** The nearest visible part under a ray, as { id, set }. Reference surfaces never count. */
+  /** The nearest part under a ray, as { id, set }. Clear parts let it through to what they show. */
   pick(raycaster) {
     this.root.updateMatrixWorld(true);
-    return raycaster.intersectObjects(this.#meshes('visible', (p) => !p.reference), false)[0]?.object.userData.owner ?? null;
+    return raycaster.intersectObjects(this.#meshes('visible', (p) => !this.isClear(p)), false)[0]?.object.userData.owner ?? null;
   }
 
-  /** Corners of a box around each part, in world space. Reference surfaces count only when alone. */
+  /** The points that reach furthest out of each part, in world space. */
   corners(scope = 'all') {
     this.root.updateMatrixWorld(true);
-    const choices = [this.#meshes(scope, (p) => !p.reference), this.#meshes(scope), this.#meshes('visible'), this.#meshes('all')];
-    return choices.find((meshes) => meshes.length).flatMap((mesh) => {
-      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-      const { min, max } = mesh.geometry.boundingBox;
-      return Array.from({ length: 8 }, (_, i) =>
-        new Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(mesh.matrixWorld));
-    });
+    const choices = [this.#meshes(scope), this.#meshes('visible'), this.#meshes('all')];
+    return choices.find((meshes) => meshes.length)
+      .flatMap((mesh) => furthest(mesh.geometry).map((p) => p.clone().applyMatrix4(mesh.matrixWorld)));
   }
 
   radius() {

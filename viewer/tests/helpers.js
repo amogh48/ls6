@@ -1,8 +1,9 @@
 import { expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { unpack } from '../../scripts/meshopt.mjs';
 
 // Reads the GLB directly, to compare with what the page actually shows.
-const glb = readFileSync(new URL('../public/models/ls6.glb', import.meta.url));
+const glb = Buffer.from(await unpack(readFileSync(new URL('../public/models/ls6.glb', import.meta.url))));
 const jsonSize = glb.readUInt32LE(12);
 export const doc = JSON.parse(glb.subarray(20, 20 + jsonSize));
 export const info = doc.asset.extras.explorer;
@@ -42,6 +43,21 @@ export function filePosition(part, set, at, explode = 0) {
   return turn(frame.rotation ?? [0, 0, 0, 1], place).map((v, k) => v + (frame.translation?.[k] ?? 0));
 }
 
+/** Parts whose own pieces move, each with its pieces in order. */
+const driven = new Map(doc.animations[0].channels.filter((c) => c.target.path === 'translation').map((c) => [c.target.node, doc.animations[0].samplers[c.sampler]]));
+export const movingInside = doc.nodes.filter((n) => n.extras?.part && n.children?.some((i) => driven.has(i))).map((n) => [n.extras.part, n.children]);
+/** Where the file puts such a piece within its part. Its motion can have a clock of its own. */
+export function piecePosition(node, at) {
+  const { input, output } = driven.get(node);
+  const last = doc.accessors[input].count - 1;
+  const time = (at / info.cycle.period) * row(input, last, 1)[0];
+  let i = 0;
+  while (i < last - 1 && row(input, i + 1, 1)[0] <= time) i += 1;
+  const [from, to] = [row(input, i, 1)[0], row(input, i + 1, 1)[0]];
+  const [a, b] = [row(output, i, 3), row(output, i + 1, 3)];
+  return a.map((v, k) => v + ((time - from) / (to - from)) * (b[k] - v));
+}
+
 /** Collects console errors, page errors and requests that leave the site. */
 export function watch(page, allowed) {
   const problems = [];
@@ -63,6 +79,17 @@ export const setSlider = (page, id, value) =>
 /** Drawing is slow in software and tested on its own, so tests of everything else can skip it. */
 export const skipDrawing = (page) => page.evaluate(() => (window.explorer.renderer.render = () => {}));
 export const pickSet = (page, name) => page.locator('#set-buttons').getByRole('button', { name, exact: true }).click();
+/** Draw what surrounds the rest as 'solid', 'clear' or 'off'. */
+export const setOuter = (page, how) => page.locator('#outer').getByRole('button', { name: info.outer.choices[how], exact: true }).click();
+export const outerNow = (page) => page.locator('#outer button[aria-pressed="true"]').textContent();
+/** Every part a tap could reach from here, on a grid over the view. */
+export const reachable = (page) => page.evaluate(() => {
+  const box = document.getElementById('view').getBoundingClientRect();
+  const hits = new Set();
+  for (let x = box.left + 2; x < box.right; x += 7) for (let y = box.top + 2; y < box.bottom; y += 7) hits.add(window.explorer.partAt(x, y)?.id);
+  hits.delete(undefined);
+  return [...hits];
+});
 /** Where every copy is, by name: 'part' or 'part.set'. */
 export const positions = (page) =>
   page.evaluate(() => {
@@ -87,21 +114,34 @@ export const offscreen = (page, { clear = false } = {}) =>
     camera.updateMatrixWorld();
     model.root.updateMatrixWorld(true);
     const box = (id) => document.getElementById(id).getBoundingClientRect();
-    const [view, title, bar] = [box('view'), box('title'), box('sets')];
+    const [view, title, bar, outer] = [box('view'), box('title'), box('sets'), box('outer')];
     const height = (y) => 1 - (2 * (y - view.top)) / view.height;
     const top = clear ? height(title.bottom) : 1;
+    const wide = (x) => (2 * (x - view.left)) / view.width - 1;
+    const under = (p) => clear && p.x > wide(outer.left) && p.x < wide(outer.right) && p.y < height(outer.top) && p.y > height(outer.bottom);
     const low = clear && bar.height && bar.left < view.right ? Math.max(-1, height(bar.top)) : -1;
     const point = camera.position.clone();
     const out = (mesh) => {
       const at = mesh.geometry.attributes.position;
       for (let i = 0; i < at.count; i += 7) {
         point.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).project(camera);
-        if (Math.abs(point.x) > 1 || point.y > top || point.y < low) return true;
+        if (Math.abs(point.x) > 1 || point.y > top || point.y < low || under(point)) return true;
       }
       return false;
     };
-    return model.parts.filter((p) => !p.reference).flatMap((p) => p.copies.filter((c) => c.offsetNode.visible && c.meshes.some(out)).map((c) => (c.set ? `${p.id}.${c.set}` : p.id)));
+    return model.parts.flatMap((p) => p.copies.filter((c) => c.offsetNode.visible && c.meshes.some(out)).map((c) => (c.set ? `${p.id}.${c.set}` : p.id)));
   }, clear);
+
+/** What surrounds the moving parts out of the way, then seen from the side and as large as they fit. */
+export async function lookInside(page, how = 'off') {
+  await setOuter(page, how);
+  await page.evaluate(() => {
+    const { camera, controls } = window.explorer;
+    const away = camera.position.distanceTo(controls.target);
+    camera.position.set(1, 0.25, 0.4).setLength(away).add(controls.target);
+  });
+  await page.getByRole('button', { name: 'Fit view' }).click();
+}
 
 /** A window point showing 'part' or 'part.set', away from its edges. Null finds empty background. */
 export async function pointOn(page, name) {

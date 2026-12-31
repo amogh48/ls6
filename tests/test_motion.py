@@ -166,8 +166,7 @@ def test_springs_follow_their_valves(model, v):
     for c in CYLINDERS:
         node = model.node(f"spring_{v}", c)
         weight = model.tracks[node, "weights"].ravel()
-        prim = model.doc["meshes"][model.doc["nodes"][node]["mesh"]]["primitives"][0]
-        move = model.read(prim["targets"][0]["POSITION"]).astype(float) / 0.0254
+        move = model.mesh_points(node, target=0)
         rest = model.points(f"spring_{v}", c)
         assert np.ptp(rest[:, 1]) == pytest.approx(1.800, abs=0.01)
         full = 1.800 - np.ptp((rest + move)[:, 1])
@@ -175,20 +174,41 @@ def test_springs_follow_their_valves(model, v):
 
 
 @pytest.mark.parametrize("c", CYLINDERS)
-def test_reference_surfaces_line_up_with_the_piston(model, mech, c):
-    """Placement is easy to lose in export, and nothing else touches these two parts."""
+def test_the_block_and_heads_line_up_with_the_piston(model, mech, c):
+    """Placement is easy to lose in export. The bore, deck and gasket hole are found on the exported meshes."""
     s, axis = mech.spec, bore_axis(c)
     center = np.array([0, 0, bore_z(c)])
-    wall = model.placed("bore", 0, model.points("bore", c), c) - center
-    along = wall @ axis
-    assert np.allclose(np.linalg.norm(wall - along[:, None] * axis, axis=1), 3.898 / 2, atol=1e-3)
-    assert along.max() == pytest.approx(9.240, abs=1e-3)
-    assert along.min() == pytest.approx(9.240 - s["block.bore_length"], abs=1e-3)
-    plate = model.placed("deck", 0, model.points("deck", c), c) - center
-    assert np.allclose(plate @ axis, 9.240, atol=1e-3)
-    assert np.abs(plate[:, 2]).max() == pytest.approx(SPACING / 2, abs=1e-3)  # meets its neighbor, no overlap
-    plate = plate - (plate @ axis)[:, None] * axis
-    assert np.linalg.norm(plate, axis=1).min() == pytest.approx(3.898 / 2, abs=1e-3)  # the hole
+    side = "driver" if int(c) % 2 else "passenger"
+
+    def seen(part):
+        p = model.placed(part, 0, model.points(part)) - center
+        along = p @ axis
+        return along, np.linalg.norm(p - along[:, None] * axis, axis=1)
+
+    along, away = seen("block")
+    end = 9.240 - s["block.bore_length"]
+    # Below the sleeve the same cut clips the webs beside it, so there the wall is only looked for above its end.
+    wall = (np.abs(away - 3.898 / 2) < 1e-3) & (along > end - 1e-3)
+    assert along[wall].max() == pytest.approx(9.240, abs=1e-3)
+    assert along[wall].min() == pytest.approx(end, abs=1e-3)
+    assert (np.abs(along[wall] - end) < 1e-3).sum() > 10  # a ring of points, not a stray one
+    inside = (away < 3.898 / 2 - 1e-3) & (along > end)
+    assert not inside.any()
+    along, away = seen(f"gasket_{side}")
+    assert (along.min(), along.max()) == pytest.approx((9.240, 9.240 + s["gasket.thickness"]), abs=1e-3)
+    assert away.min() == pytest.approx(s["gasket.bore"] / 2, abs=1e-3)
+    along, away = seen(f"head_{side}")
+    assert along.min() == pytest.approx(9.240 + s["gasket.thickness"], abs=1e-3)
+    head, up = model.placed(f"head_{side}", 0, model.points(f"head_{side}")), stem_axis(c)
+    for v in VALVES:
+        path = model.pose(f"valve_{v}", CYCLE, c)[0]
+        from_valve = head - path[np.argmax(path @ up)]  # where it sits when closed
+        height = from_valve @ up
+        out = np.linalg.norm(from_valve - height[:, None] * up, axis=1)
+        edge = s[f"valve.{v}_diameter"] / 2
+        rim = edge - s["head.seat_inset"]
+        ring = (np.abs(out - rim) < 1e-3) & (np.abs(height - (s["valve.margin"] + edge - rim)) < 1e-3)
+        assert ring.sum() > 10, v  # the outer edge of this valve's own seat
     for part in ("piston", "rings"):
         solid = model.placed(part, slice(0, 721, 30), model.points(part, c), c) - center
         across = solid - (solid @ axis)[..., None] * axis

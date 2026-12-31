@@ -7,9 +7,9 @@ import build123d as b
 import numpy as np
 import pytest
 
-from ls6 import parts
+from ls6 import block, castings, covers, ends, parts, solids, timing
 from ls6.export import shapes_of
-from ls6.layout import BLOCK, Engine
+from ls6.layout import Engine
 
 
 @pytest.fixture(scope="module")
@@ -20,13 +20,11 @@ def shapes(mech):
 def test_every_shape_is_sound(shapes, mech):
     engine = Engine(mech)
     used = {shape for part in mech.spec.raw["parts"] for shape in shapes_of(engine, part)}
-    assert set(shapes) == used | {BLOCK}
+    assert set(shapes) == used
     for name, shape in shapes.items():
         assert shape.is_valid, name
-        if name in ("bore", "deck"):
-            continue
-        assert len(shape.solids()) == (3 if name == "rings" else 1), name
-        assert shape.volume > 0.05, name
+        assert len(shape.solids()) == {"rings": 3, "cover_lettering": len("CORVETTE")}.get(name, 1), name
+        assert shape.volume > (0.03 if name.startswith("link_") else 0.05), name  # a chain link weighs 4 grams
 
 
 def test_rings_are_loose_in_their_grooves(shapes, mech):
@@ -49,22 +47,26 @@ def test_rings_are_loose_in_their_grooves(shapes, mech):
                 assert (volume > 1e-6) == touches, (inside.max.Y, way * move)
 
 
-def test_the_block_has_four_open_bores(shapes, mech):
+def test_the_block_has_eight_open_bores(shapes, mech):
+    """The driver side's are further forward."""
     s = mech.spec
-    for k in range(4):
-        z = -k * s["block.bore_spacing"]
+    for k in range(8):
+        side, z = 1 - 2 * (k % 2), (1 - 2 * (k % 2)) * 0.9488 / 2 - 4.4 * (k // 2)
+        up, out = np.array([side, 1, 0]) * np.sqrt(0.5), np.array([side, -1, 0]) * np.sqrt(0.5)
         for turn in range(0, 360, 30):
-            at = lambda r: b.Vector(r * np.cos(np.radians(turn)), s["block.deck_height"] - 1, z + r * np.sin(np.radians(turn)))  # noqa: B023, E731
+            round_ = np.cos(np.radians(turn)) * out + [0, 0, np.sin(np.radians(turn))]
+            at = lambda r: b.Vector(*(8.24 * up + [0, 0, z] + r * round_))  # noqa: B023, E731
             assert not shapes["block"].is_inside(at(s["block.bore"] / 2 - 0.001))
             assert shapes["block"].is_inside(at(s["block.bore"] / 2 + 0.001))
 
 
-def test_shapes_hold_no_numbers_of_their_own():
+@pytest.mark.parametrize("module", [parts, castings, block, covers, ends, timing, solids], ids=lambda m: m.__name__)
+def test_shapes_hold_no_numbers_of_their_own(module):
     """A proportion typed into the shape code would be an estimate that nobody can see."""
-    tree = ast.parse(Path(parts.__file__).read_text(encoding="utf-8"))
+    tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
     typed = {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, float) and not n.value.is_integer()}
     # The middle of an arc, comparison tolerances, and how far a drill runs past the surface.
-    assert typed == {0.5, 1e-6, 1e-7, 0.05, 0.1}
+    assert typed <= {0.5, 1e-6, 1e-7, 0.05, 0.1} | ({castings.MM} if module is castings else set())
 
 
 def around(points, x=0.0, y=0.0):
