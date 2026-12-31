@@ -1,0 +1,235 @@
+"""Turn build123d shapes into one animated GLB.
+
+build123d's exporter supplies the triangles and exact surface normals. It writes one
+primitive per CAD face plus unused texture coordinates, so the faces are merged here and
+the file is written directly, with two nested nodes per part:
+
+    <part>_offset   exploded-view offset, moved by the viewer
+      <part>        mesh plus crank motion, driven by the animation
+"""
+
+from __future__ import annotations
+
+import json
+import struct
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+import build123d as b
+import numpy as np
+from nanocct.BRepMesh import BRepMesh_IncrementalMesh
+
+from .kinematics import Pose
+
+METERS = 0.0254  # per inch
+MM = 25.4  # per inch
+CAD_UNIT = 0.001  # build123d writes one CAD unit as this many meters
+FLOAT, USHORT, UINT = 5126, 5123, 5125
+DTYPE = {FLOAT: "<f4", USHORT: "<u2", UINT: "<u4"}
+WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+
+
+@dataclass(frozen=True)
+class Mesh:
+    points: np.ndarray  # (n, 3) meters, in the part's own frame
+    normals: np.ndarray
+    triangles: np.ndarray  # (m, 3)
+
+
+def split_glb(data: bytes) -> tuple[dict, bytes]:
+    magic, _, _ = struct.unpack_from("<4sII", data)
+    if magic != b"glTF":
+        raise ValueError("not a GLB file")
+    size = struct.unpack_from("<I", data, 12)[0]
+    return json.loads(data[20 : 20 + size]), data[28 + size :]
+
+
+def read_accessor(doc: dict, blob: bytes, index: int) -> np.ndarray:
+    a = doc["accessors"][index]
+    view = doc["bufferViews"][a["bufferView"]]
+    dtype, width = np.dtype(DTYPE[a["componentType"]]), WIDTH[a["type"]]
+    start = view.get("byteOffset", 0) + a.get("byteOffset", 0)
+    stride = view.get("byteStride", dtype.itemsize * width)
+    raw = np.frombuffer(blob, np.uint8, stride * (a["count"] - 1) + dtype.itemsize * width, start)
+    rows = np.lib.stride_tricks.as_strided(raw, (a["count"], dtype.itemsize * width), (stride, 1))
+    return np.ascontiguousarray(rows).view(dtype).reshape(a["count"], width)
+
+
+def mesh_shape(shape: b.Shape, deflection: float, angle: float) -> Mesh:
+    """Tessellate a shape modeled in inches. `deflection` is in mm, the result in meters.
+
+    Meshed here rather than by the exporter, which treats its limit as a fraction of each
+    edge's size instead of a distance. The exporter then reuses this mesh and adds normals.
+    Inches become meters on the finished mesh, because Shape.scale() resizes a placed face
+    without moving it.
+    """
+    limit = deflection / MM
+    BRepMesh_IncrementalMesh(shape.wrapped, limit, False, angle, False)
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "part.glb"
+        if not b.export_gltf(shape, str(path), binary=True, linear_deflection=10 * limit, angular_deflection=angle):
+            raise RuntimeError("build123d could not export the shape")
+        doc, blob = split_glb(path.read_bytes())
+    points, normals, triangles, base = [], [], [], 0
+    for node, turn, move in _placed_meshes(doc):
+        for prim in doc["meshes"][node["mesh"]]["primitives"]:
+            p = read_accessor(doc, blob, prim["attributes"]["POSITION"]) @ turn.T + move
+            p = p / CAD_UNIT * METERS
+            points.append(p)
+            normals.append(read_accessor(doc, blob, prim["attributes"]["NORMAL"]) @ turn.T)
+            triangles.append(read_accessor(doc, blob, prim["indices"]).reshape(-1, 3).astype(np.int64) + base)
+            base += len(p)
+    both = np.hstack([np.vstack(points), np.vstack(normals)]).astype("<f4")
+    unique, inverse = np.unique(both, axis=0, return_inverse=True)
+    tri = inverse.reshape(-1)[np.vstack(triangles)]
+    flat = (tri[:, 0] == tri[:, 1]) | (tri[:, 1] == tri[:, 2]) | (tri[:, 0] == tri[:, 2])
+    result = Mesh(unique[:, :3], unique[:, 3:], tri[~flat])
+    _check_mesh(result, shape, deflection)
+    return result
+
+
+def _placed_meshes(doc: dict):
+    """Each mesh node with its rotation and offset in CAD axes.
+
+    Shapes that carry a location are exported as a node transform, not baked into the mesh.
+    glTF is Y-up and CAD is Z-up, so the exporter's root turn is undone here.
+    """
+    to_cad = np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]])
+
+    def walk(index, turn, move):
+        node = doc["nodes"][index]
+        if "matrix" in node or not np.allclose(node.get("scale", 1), 1):
+            raise ValueError("unexpected transform in build123d's export")
+        x, y, z, w = node.get("rotation", (0, 0, 0, 1))
+        own = np.array([
+            [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+            [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+            [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+        ])
+        move = turn @ np.array(node.get("translation", (0, 0, 0)), float) + move
+        turn = turn @ own
+        if "mesh" in node:
+            yield node, turn, move
+        for child in node.get("children", ()):
+            yield from walk(child, turn, move)
+
+    for root in doc["scenes"][doc.get("scene", 0)]["nodes"]:
+        yield from walk(root, to_cad, np.zeros(3))
+
+
+def _check_mesh(mesh: Mesh, shape: b.Shape, deflection: float) -> None:
+    """The mesh must lie on the CAD surface, in the same place, with nothing missing."""
+    points = mesh.points.astype(float) / METERS
+    ends = np.unique(np.r_[points.argmin(axis=0), points.argmax(axis=0)])
+    off = max(shape.distance_to(b.Vertex(*map(float, points[i]))) for i in ends)
+    if off > 2 * deflection / MM + 1e-4:
+        raise RuntimeError(f"mesh is {off:.4f} in off its CAD shape")
+    a, c, d = points[mesh.triangles].transpose(1, 0, 2)
+    area = np.linalg.norm(np.cross(c - a, d - a), axis=1).sum() / 2
+    if abs(area / shape.area - 1) > 0.03:
+        raise RuntimeError(f"mesh area {area:.3f} does not match CAD area {shape.area:.3f}")
+
+
+class Writer:
+    def __init__(self, extras: dict):
+        self.blob = bytearray()
+        self.doc = {
+            "asset": {"version": "2.0", "generator": "ls6-build", "extras": {"explorer": extras}},
+            "scene": 0,
+            "scenes": [{"nodes": []}],
+            "nodes": [], "meshes": [], "materials": [], "accessors": [], "bufferViews": [],
+            "animations": [{"name": "cycle", "channels": [], "samplers": []}],
+        }
+
+    def accessor(self, array: np.ndarray, kind: str, component=FLOAT, target=None, bounds=False) -> int:
+        array = np.ascontiguousarray(array, dtype=DTYPE[component])
+        self.blob += b"\0" * (-len(self.blob) % 4)
+        view = {"buffer": 0, "byteOffset": len(self.blob), "byteLength": array.nbytes}
+        if target:
+            view["target"] = target
+        self.doc["bufferViews"].append(view)
+        self.blob += array.tobytes()
+        out = {
+            "bufferView": len(self.doc["bufferViews"]) - 1, "componentType": component,
+            "count": array.size // WIDTH[kind], "type": kind,
+        }
+        if bounds:
+            rows = array.reshape(-1, WIDTH[kind])
+            out |= {"min": rows.min(axis=0).tolist(), "max": rows.max(axis=0).tolist()}
+        self.doc["accessors"].append(out)
+        return len(self.doc["accessors"]) - 1
+
+    def set_times(self, seconds: np.ndarray) -> None:
+        self.times = self.accessor(seconds, "SCALAR", bounds=True)
+
+    def _track(self, node: int, path: str, values: np.ndarray, kind: str) -> None:
+        anim = self.doc["animations"][0]
+        anim["samplers"].append({"input": self.times, "interpolation": "LINEAR", "output": self.accessor(values, kind)})
+        anim["channels"].append({"sampler": len(anim["samplers"]) - 1, "target": {"node": node, "path": path}})
+
+    def add_part(self, name: str, mesh: Mesh, pose: Pose, color: str, reference: bool, morph=None) -> None:
+        d = self.doc
+        small = len(mesh.points) < 65536
+        prim = {
+            "attributes": {
+                "POSITION": self.accessor(mesh.points, "VEC3", target=34962, bounds=True),
+                "NORMAL": self.accessor(mesh.normals, "VEC3", target=34962),
+            },
+            "indices": self.accessor(mesh.triangles, "SCALAR", USHORT if small else UINT, 34963),
+            "material": len(d["materials"]),
+        }
+        entry = {"name": name, "primitives": [prim]}
+        if morph is not None:
+            prim["targets"] = [{"POSITION": self.accessor(morph, "VEC3", target=34962, bounds=True)}]
+            entry |= {"weights": [0.0]}
+        rgb = [_linear(int(color[i : i + 2], 16) / 255) for i in (1, 3, 5)]
+        material = {
+            "name": name,
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [*rgb, 0.12 if reference else 1.0],
+                "metallicFactor": 0.0 if reference else 0.55,
+                "roughnessFactor": 0.9 if reference else 0.42,
+            },
+        }
+        if reference:
+            material |= {"alphaMode": "BLEND", "doubleSided": True}
+        d["materials"].append(material)
+        d["meshes"].append(entry)
+
+        position, rotation = pose.position * METERS, _continuous(pose.rotation)
+        node = len(d["nodes"])
+        d["nodes"].append({
+            "name": name, "mesh": len(d["meshes"]) - 1, "extras": {"part": name},
+            "translation": position[0].tolist(), "rotation": rotation[0].tolist(),
+        })
+        d["nodes"].append({"name": f"{name}_offset", "children": [node], "extras": {"offset": name}})
+        d["scenes"][0]["nodes"].append(node + 1)
+        if np.ptp(position, axis=0).max() > 1e-9:
+            self._track(node, "translation", position, "VEC3")
+        if np.ptp(rotation, axis=0).max() > 1e-9:
+            self._track(node, "rotation", rotation, "VEC4")
+        if morph is not None:
+            self._track(node, "weights", pose.morph, "SCALAR")
+
+    def tobytes(self) -> bytes:
+        self.blob += b"\0" * (-len(self.blob) % 4)
+        self.doc["buffers"] = [{"byteLength": len(self.blob)}]
+        text = json.dumps(self.doc, separators=(",", ":"), ensure_ascii=False).encode()
+        text += b" " * (-len(text) % 4)
+        size = 12 + 8 + len(text) + 8 + len(self.blob)
+        return b"".join([
+            struct.pack("<4sII", b"glTF", 2, size),
+            struct.pack("<I4s", len(text), b"JSON"), text,
+            struct.pack("<I4s", len(self.blob), b"BIN\0"), bytes(self.blob),
+        ])
+
+
+def _continuous(q: np.ndarray) -> np.ndarray:
+    """Flip signs so neighboring samples never interpolate the long way around."""
+    dots = np.einsum("ij,ij->i", q[1:], q[:-1])
+    return q * np.r_[1.0, np.cumprod(np.where(dots < 0, -1.0, 1.0))][:, None]
+
+
+def _linear(c: float) -> float:
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4

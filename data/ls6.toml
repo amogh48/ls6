@@ -1,0 +1,475 @@
+# Every dimension in the model, with its source and confidence. Inches and degrees.
+#
+# confidence
+#   published   printed by a manufacturer, retailer, reference or the project brief
+#   calculated  derived by `expr` from inputs that are all published or calculated
+#   estimated   forum-only, chosen, or derived from anything estimated
+# A length must name its two reference points in `from` and `to`. Diameters, radii
+# and thicknesses say so in `kind`. `expr` is always recomputed; `value` beside it is a check.
+# `select` ties an entry to a choice in [options]; the entry's own `id` is the default.
+# src/ls6/spec.py enforces all of this.
+
+[options]
+lift_set = "summit"            # summit | sdparts | chevrolet
+pushrod_length = "gauge"       # gauge | overall
+
+[assembly]
+title = "2002 Corvette Z06 LS6"
+subtitle = "Cylinder 1 and its valvetrain"
+note = "Shapes marked estimated are not measured from a real engine."
+
+[cycle]
+label = "Crank angle"
+unit = "°"
+period = 720
+start_note = "0 is cylinder 1 at top dead center, start of the power stroke"
+phases = [
+  { from = 0, to = 180, label = "Power" },
+  { from = 180, to = 360, label = "Exhaust" },
+  { from = 360, to = 540, label = "Intake" },
+  { from = 540, to = 720, label = "Compression" },
+]
+
+# --------------------------------------------------------------- confidence
+# How the viewer names and colors each level. `sourced` counts toward a part's share.
+
+[confidence.published]
+label = "Published"
+color = "#338ced"
+sourced = true
+meaning = "Printed by a manufacturer, retailer, reference or the project brief."
+
+[confidence.calculated]
+label = "Calculated"
+color = "#00a888"
+sourced = true
+meaning = "Worked out only from published values."
+
+[confidence.estimated]
+label = "Estimated"
+color = "#e76624"
+sourced = false
+meaning = "Forum-only, chosen for this model, or worked out from another estimate."
+
+# ------------------------------------------------------------------ sources
+
+[sources]
+brief = { kind = "brief", title = "Project brief" }
+summit = { kind = "retailer", title = "Summit Racing, Chevy LS6 Engine Specs", url = "https://help.summitracing.com/knowledgebase/article/he-04815/en-us" }
+sdparts = { kind = "retailer", title = "SD Parts, GM 12565308 listing", url = "https://sdparts.com/i-18726884-genuine-gm-parts-12565308-ls6-5-7l-2002-05-camshaft-204-218-551-547-117-5.html" }
+chevrolet_cam = { kind = "manufacturer", title = "Chevrolet Performance camshaft catalog, 12565308", url = "https://chevrolet.com/performance-parts/components/ls-lt-lsx-block-engines/camshafts-components" }
+chevrolet_spring = { kind = "manufacturer", title = "Chevrolet Performance valve springs, 12499224", url = "https://chevrolet.com/performance-parts/components/engine/ls-lt-lsx-series-blocks/valves-springs" }
+motor = { kind = "magazine", title = "Motor Magazine, Performance Perspectives, October 2010", url = "https://motor.com/magazine/pdfs/102010_07.pdf" }
+engine_pro = { kind = "magazine", title = "Engine Professional, Valvetrain Geometry", url = "https://engineprofessional.com/magazine/valvetrain-geometry/" }
+manley_intake = { kind = "retailer", title = "JEGS, Manley 11360-8 intake valves, stock length", url = "https://www.jegs.com/i/manley-660-11360-8-race-master-race-flo-intake-valves-ls1-ls2-ls6" }
+manley_exhaust = { kind = "retailer", title = "JEGS, Manley 11365-8 exhaust valves, stock length", url = "https://www.jegs.com/i/manley-660-11365-8-race-master-exhaust-valves-ls1-ls2-ls6" }
+stockwise = { kind = "retailer", title = "StockWise, ACDelco 10238852 pushrod", url = "https://stockwiseauto.com/acdelco-10238852-engine-push-rod" }
+comp_spring = { kind = "retailer", title = "JEGS, COMP 26915 beehive spring (aftermarket equivalent)", url = "https://www.jegs.com/i/comp-cams-249-26915-1-beehive-valve-spring-chevy-ls1-ls2-ls6" }
+ls1tech_dims = { kind = "forum", title = "LS1Tech, LS1/LS6 Engine Dimensions & Clearances", url = "https://ls1tech.com/forums/showthread.php?p=12096747" }
+ls1tech_cam = { kind = "forum", title = "LS1Tech, LS6 camshaft specs, post 7", url = "https://ls1tech.com/forums/generation-iii-internal-engine/432672-ls6-camshaft-specs.html" }
+ls1tech_mech = { kind = "forum", title = "LS1Tech, LS1 engine mechanical specifications", url = "https://ls1tech.com/forums/generation-iii-internal-engine/60507-ls1-engine-mechanical-specifications.html" }
+ls1tech_valves = { kind = "forum", title = "LS1Tech, OEM valve spacing, posts 3 and 5", url = "https://ls1tech.com/forums/advanced-engineering-tech/1818345-oem-valve-spacing.html" }
+ls1tech_order = { kind = "forum", title = "CorvetteForum and LS1Tech valve order threads", url = "https://www.corvetteforum.com/forums/c5-tech/2826563-ls6-exhaust-intake-valve-which-are-which.html" }
+ls1tech_pushrod = { kind = "forum", title = "LS1Tech, Stock LS1 pushrod length", url = "https://ls1tech.com/forums/generation-iii-internal-engine/898968-stock-ls1-pushrod-length.html" }
+cf_pushrod = { kind = "forum", title = "CorvetteForum, Pushrod length, quoting a GM parts listing", url = "https://www.corvetteforum.com/forums/c5-tech/2086981-pushrod-length.html" }
+model = { kind = "model", title = "Chosen for this model, no source found" }
+
+# --------------------------------------------------------------- dimensions
+
+[dims.block]
+bore = { label = "Cylinder bore", value = 3.898, kind = "diameter", confidence = "published", source = ["brief", "summit"] }
+bore_spacing = { label = "Bore spacing", value = 4.400, from = "bore center", to = "next bore center on the same bank", confidence = "published", source = ["brief", "motor"] }
+deck_height = { label = "Deck height", value = 9.240, from = "crank axis", to = "deck surface, along the bore", confidence = "published", source = ["brief", "summit"] }
+bank_offset = { label = "Bank offset", value = 0.949, from = "bank 1 bore center", to = "bank 2 bore center, along the crank", confidence = "published", source = ["brief", "ls1tech_dims"] }
+bank_angle = { label = "Bank angle from vertical", value = 45, unit = "deg", confidence = "published", source = ["motor"] }
+cylinders = { label = "Cylinders", value = 8, unit = "count", confidence = "published", source = ["brief"] }
+bore_length = { label = "Bore length shown", value = 5.4, from = "deck surface", to = "bottom of bore sleeve", confidence = "estimated", source = ["model"] }
+deck_plate = { label = "Deck thickness in the intersection check", value = 0.5, kind = "thickness", confidence = "estimated", source = ["model"], note = "Not drawn." }
+deck_border = { label = "Deck shown past the bore", value = 0.55, kind = "clearance", confidence = "estimated", source = ["model"] }
+
+[dims.crank]
+stroke = { label = "Stroke", value = 3.622, from = "piston at bottom center", to = "piston at top center", confidence = "published", source = ["brief", "summit"] }
+main_journal = { label = "Main journal", value = 2.559, kind = "diameter", confidence = "published", source = ["brief", "summit"] }
+rod_journal = { label = "Rod journal", value = 2.100, kind = "diameter", confidence = "published", source = ["brief", "summit"] }
+rod_journal_width = { label = "Rod journal width", value = 1.902, kind = "thickness", confidence = "estimated", source = ["ls1tech_dims"], note = "Forum list only. Carries two rods." }
+main_journal_width = { label = "Main journal width", value = 1.05, kind = "thickness", confidence = "estimated", source = ["model"] }
+counterweight_radius = { label = "Counterweight radius", value = 3.05, kind = "radius", confidence = "estimated", source = ["model"], note = "Limited by piston skirt clearance at bottom center." }
+cheek = { label = "Thrust face height on webs", value = 0.03, kind = "thickness", confidence = "estimated", source = ["model"] }
+fillet = { label = "Rod journal fillet", value = 0.06, kind = "radius", confidence = "estimated", source = ["model"] }
+web_at_pin = { label = "Web radius around rod journal", value = 1.32, kind = "radius", confidence = "estimated", source = ["model"] }
+web_at_main = { label = "Web radius around main journal", value = 1.6, kind = "radius", confidence = "estimated", source = ["model"] }
+counterweight_half_angle = { label = "Counterweight half angle", value = 62, unit = "deg", confidence = "estimated", source = ["model"] }
+main_drilling = { label = "Main journal drilling", value = 0.8, kind = "diameter", confidence = "estimated", source = ["model"] }
+oil_hole = { label = "Rod journal oil hole", value = 0.19, kind = "diameter", confidence = "estimated", source = ["model"] }
+
+[dims.rod]
+length = { label = "Rod length", value = 6.098, from = "big end center", to = "wrist pin center", confidence = "published", source = ["brief", "summit"] }
+side_clearance = { label = "Rod side clearance", value = 0.012, kind = "clearance", confidence = "estimated", source = ["ls1tech_dims"], note = "Listed range is 0.0043 to 0.020." }
+width = { label = "Rod big end width", value = 0.945, kind = "thickness", confidence = "estimated", source = ["model"], expr = "(crank.rod_journal_width - rod.side_clearance) / 2" }
+bearing_clearance = { label = "Rod bearing clearance, on diameter", value = 0.0015, kind = "clearance", confidence = "estimated", source = ["model"], note = "Listed range is 0.0006 to 0.0025." }
+big_end = { label = "Big end outside", value = 2.72, kind = "diameter", confidence = "estimated", source = ["model"] }
+bore_chamfer = { label = "Big end chamfer, web side", value = 0.08, kind = "thickness", confidence = "estimated", source = ["model"], note = "Clears the journal fillet." }
+bolt = { label = "Rod bolt", value = 0.354, kind = "diameter", confidence = "estimated", source = ["model"], note = "M9." }
+bolt_center = { label = "Rod bolt from big end center", value = 1.27, from = "big end center", to = "bolt axis, across the rod", confidence = "estimated", source = ["model"] }
+bolt_head = { label = "Rod bolt head", value = 0.5, kind = "diameter", confidence = "estimated", source = ["model"] }
+bolt_head_height = { label = "Rod bolt head height", value = 0.21, kind = "thickness", confidence = "estimated", source = ["model"] }
+bolt_end = { label = "Rod bolt past the shoulder, as a share of its diameter", value = 0.25, unit = "ratio", confidence = "estimated", source = ["model"] }
+shoulder = { label = "Shoulder half height", value = 0.6, kind = "thickness", confidence = "estimated", source = ["model"] }
+small_end = { label = "Small end outside", value = 1.38, kind = "diameter", confidence = "estimated", source = ["model"] }
+beam_wide = { label = "Beam width at big end", value = 1.16, kind = "thickness", confidence = "estimated", source = ["model"] }
+beam_narrow = { label = "Beam width at small end", value = 0.84, kind = "thickness", confidence = "estimated", source = ["model"] }
+beam_depth = { label = "Beam depth, fore and aft", value = 0.7, kind = "thickness", confidence = "estimated", source = ["model"] }
+beam_web = { label = "Beam web thickness", value = 0.17, kind = "thickness", confidence = "estimated", source = ["model"] }
+beam_flange = { label = "Beam flange thickness", value = 0.14, kind = "thickness", confidence = "estimated", source = ["model"] }
+pocket_start = { label = "Beam pocket from each end, in flange thicknesses", value = 2.0, unit = "ratio", confidence = "estimated", source = ["model"] }
+
+[dims.piston]
+tdc_protrusion = { label = "Piston above deck at top center", value = 0.008, from = "deck surface", to = "piston crown at top center", confidence = "published", source = ["brief", "ls1tech_dims"], alternates = [{ value = 0.006, source = ["ls1tech_mech"], note = "One owner's stock LS1." }] }
+compression_height = { label = "Compression height", value = 1.339, from = "wrist pin center", to = "piston crown", confidence = "calculated", source = ["brief"], expr = "block.deck_height + piston.tdc_protrusion - crank.stroke / 2 - rod.length", alternates = [{ value = 1.338, source = ["ls1tech_mech"], note = "Independent figure. Gives 0.007 above deck." }] }
+diameter = { label = "Piston diameter", value = 3.8965, kind = "diameter", confidence = "estimated", source = ["model"] }
+skirt_below_pin = { label = "Skirt below pin", value = 0.85, from = "wrist pin center", to = "bottom of skirt", confidence = "estimated", source = ["model"] }
+pin_offset = { label = "Wrist pin offset", value = 0.0, from = "piston centerline", to = "wrist pin center", confidence = "estimated", source = ["model"], note = "No source found. Zero matches the rest of the brief." }
+crown = { label = "Crown thickness", value = 0.32, kind = "thickness", confidence = "estimated", source = ["model"] }
+ring_belt = { label = "Ring belt height", value = 0.78, from = "piston crown", to = "bottom of ring belt", confidence = "estimated", source = ["model"] }
+wall = { label = "Wall behind skirt and rings", value = 0.26, kind = "thickness", confidence = "estimated", source = ["model"] }
+top_land = { label = "Top land height", value = 0.15, kind = "thickness", confidence = "estimated", source = ["model"] }
+second_land = { label = "Second land height", value = 0.16, kind = "thickness", confidence = "estimated", source = ["model"] }
+third_land = { label = "Third land height", value = 0.1, kind = "thickness", confidence = "estimated", source = ["model"] }
+compression_ring = { label = "Compression ring height", value = 0.059, kind = "thickness", confidence = "estimated", source = ["model"], note = "1.5 mm." }
+oil_ring = { label = "Oil ring height", value = 0.118, kind = "thickness", confidence = "estimated", source = ["model"], note = "3 mm." }
+ring_depth = { label = "Ring groove depth", value = 0.16, kind = "thickness", confidence = "estimated", source = ["model"] }
+ring_diameter = { label = "Ring outside", value = 3.8974, kind = "diameter", confidence = "estimated", source = ["model"], note = "Rings touch the bore in a real engine. This leaves an oil film." }
+ring_side_clearance = { label = "Ring clearance, sides and back", value = 0.002, kind = "clearance", confidence = "estimated", source = ["model"] }
+boss_inner = { label = "Gap between pin bosses", value = 1.1, kind = "thickness", confidence = "estimated", source = ["model"] }
+boss_outer = { label = "Width over pin bosses", value = 2.5, kind = "thickness", confidence = "estimated", source = ["model"] }
+boss_radius = { label = "Pin boss radius", value = 0.72, kind = "radius", confidence = "estimated", source = ["model"] }
+panel = { label = "Skirt panel thickness", value = 0.14, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.pin]
+diameter = { label = "Wrist pin", value = 0.945, kind = "diameter", confidence = "published", source = ["brief", "summit"] }
+length = { label = "Wrist pin length", value = 2.40, kind = "thickness", confidence = "estimated", source = ["model"] }
+bore = { label = "Wrist pin inside", value = 0.62, kind = "diameter", confidence = "estimated", source = ["model"] }
+clearance = { label = "Wrist pin clearance in piston, on diameter", value = 0.0006, kind = "clearance", confidence = "estimated", source = ["model"] }
+chamfer = { label = "Wrist pin end chamfer", value = 0.03, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.cam]
+cam_to_crank = { label = "Cam to crank", value = 4.914, from = "crank axis", to = "cam axis", confidence = "published", source = ["brief", "summit"] }
+journal = { label = "Cam journal", value = 2.165, kind = "diameter", confidence = "estimated", source = ["ls1tech_dims"], note = "The lobe tip must pass through this bearing." }
+base_radius = { label = "Lobe base circle", value = 0.748, kind = "radius", confidence = "estimated", source = ["ls1tech_dims"], note = "The source calls it base circle. It only fits the cam journal if it is a radius." }
+lobe_width = { label = "Lobe width", value = 0.55, kind = "thickness", confidence = "estimated", source = ["model"] }
+lsa = { label = "Lobe separation", value = 117.5, unit = "deg", confidence = "published", source = ["brief", "summit", "sdparts"] }
+intake_centerline = { label = "Intake centerline, after top center", value = 120, unit = "deg", confidence = "estimated", source = ["ls1tech_cam"], note = "Lobe separation alone does not set timing. Unsourced forum table, but it averages to 117.5." }
+exhaust_centerline = { label = "Exhaust centerline, before top center", value = 115, unit = "deg", confidence = "estimated", source = ["ls1tech_cam"], expr = "2 * cam.lsa - cam.intake_centerline" }
+intake_duration_050 = { label = "Intake duration at 0.050", value = 204, unit = "deg", confidence = "published", source = ["brief", "summit", "chevrolet_cam"] }
+exhaust_duration_050 = { label = "Exhaust duration at 0.050", value = 218, unit = "deg", confidence = "published", source = ["brief", "summit", "chevrolet_cam"] }
+intake_duration_006 = { label = "Intake duration at 0.006", value = 270, unit = "deg", confidence = "estimated", source = ["ls1tech_cam"] }
+exhaust_duration_006 = { label = "Exhaust duration at 0.006", value = 277, unit = "deg", confidence = "estimated", source = ["ls1tech_cam"] }
+intake_duration_200 = { label = "Intake duration at 0.200", value = 125, unit = "deg", confidence = "estimated", source = ["ls1tech_cam"] }
+exhaust_duration_200 = { label = "Exhaust duration at 0.200", value = 135, unit = "deg", confidence = "estimated", source = ["ls1tech_cam"] }
+ramp_half_angle = { label = "Lobe half-width at zero lift, cam degrees", value = 80, unit = "deg", confidence = "estimated", source = ["model"] }
+intake_valve_lift = { label = "Intake valve lift", id = "summit", select = "lift_set", value = 0.555, from = "valve closed", to = "valve at full lift", confidence = "published", source = ["brief", "summit"], alternates = [{ id = "sdparts", value = 0.551, source = ["brief", "sdparts", "ls1tech_dims"] }, { id = "chevrolet", value = 0.550, source = ["chevrolet_cam"] }] }
+exhaust_valve_lift = { label = "Exhaust valve lift", id = "summit", select = "lift_set", value = 0.551, from = "valve closed", to = "valve at full lift", confidence = "published", source = ["brief", "summit"], alternates = [{ id = "sdparts", value = 0.547, source = ["brief", "sdparts", "ls1tech_dims"] }, { id = "chevrolet", value = 0.550, source = ["chevrolet_cam"] }] }
+intake_lobe_lift = { label = "Intake lobe lift", value = 0.3265, from = "base circle", to = "lobe nose", confidence = "calculated", source = ["brief"], expr = "cam.intake_valve_lift / rocker.ratio" }
+exhaust_lobe_lift = { label = "Exhaust lobe lift", value = 0.3241, from = "base circle", to = "lobe nose", confidence = "calculated", source = ["brief"], expr = "cam.exhaust_valve_lift / rocker.ratio" }
+core = { label = "Cam core", value = 1.15, kind = "diameter", confidence = "estimated", source = ["model"] }
+drilling = { label = "Cam center drilling", value = 0.62, kind = "diameter", confidence = "estimated", source = ["model"] }
+stub = { label = "Core past the lobes", value = 0.3, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.lifter]
+body = { label = "Lifter body", value = 0.842, kind = "diameter", confidence = "published", source = ["brief", "summit"] }
+roller = { label = "Lifter roller", value = 0.700, kind = "diameter", confidence = "estimated", source = ["ls1tech_dims"] }
+bore_angle = { label = "Lifter bore angle from vertical", value = 45, unit = "deg", confidence = "estimated", source = ["model"], expr = "block.bank_angle", note = "Assumed parallel to the cylinder and through the cam axis. No source found." }
+plane_offset = { label = "Lifter to rocker, along the crank", value = 0.100, from = "lifter plane", to = "rocker plane, away from the bore center", confidence = "estimated", source = ["model"] }
+seat_height = { label = "Lifter seat height", value = 2.5510, from = "roller contact on base circle", to = "lower pushrod ball center", confidence = "estimated", source = ["model"], note = "Closes the linkage. It absorbs error in every other estimate.", expr = "block.deck_height + rocker.pivot_above_deck - rocker.ball_below_pivot - sqrt(pushrod.center_distance**2 - (rocker.ball_inboard - cam.cam_to_crank * sind(block.bank_angle))**2 - lifter.plane_offset**2) - cam.cam_to_crank * cosd(block.bank_angle) - cam.base_radius" }
+roller_width = { label = "Roller width", value = 0.44, kind = "thickness", confidence = "estimated", source = ["model"], note = "The roller's corners must stay inside the lifter body, which allows 0.468 at most." }
+roller_side_gap = { label = "Roller side clearance", value = 0.012, kind = "clearance", confidence = "estimated", source = ["model"] }
+axle = { label = "Roller axle", value = 0.28, kind = "diameter", confidence = "estimated", source = ["model"] }
+skirt = { label = "Body below roller axle", value = 0.1, kind = "thickness", confidence = "estimated", source = ["model"] }
+rim = { label = "Body rim above ball center", value = 0.06, kind = "thickness", confidence = "estimated", source = ["model"] }
+rim_bore = { label = "Body bore at the top", value = 0.62, kind = "diameter", confidence = "estimated", source = ["model"] }
+flat = { label = "Across the guide flats", value = 0.74, kind = "thickness", confidence = "estimated", source = ["model"] }
+flat_length = { label = "Guide flat length", value = 0.62, kind = "thickness", confidence = "estimated", source = ["model"] }
+oil_band_height = { label = "Oil band height", value = 0.18, kind = "thickness", confidence = "estimated", source = ["model"] }
+oil_band_depth = { label = "Oil band depth", value = 0.03, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.pushrod]
+length = { label = "Pushrod length", value = 7.385, from = "gauge point on one end", to = "gauge point on the other end", confidence = "published", source = ["brief", "summit"], note = "Summit does not say how it is measured. See the measuring point entry.", alternates = [{ value = 7.325, source = ["cf_pushrod"], note = "Unresolved conflict. GM part 10238852 as quoted in a parts listing." }] }
+ball = { label = "Pushrod ball end", value = 0.3125, kind = "diameter", confidence = "published", source = ["stockwise"], note = "5/16. The listing rounds it to 0.312." }
+gauge_hole = { label = "Length gauge hole", value = 0.140, kind = "diameter", confidence = "published", source = ["engine_pro"] }
+end_offset = { label = "Pushrod length measuring point", id = "gauge", select = "pushrod_length", value = 0.1397, from = "ball center", to = "point the length is measured to", confidence = "estimated", source = ["ls1tech_pushrod", "engine_pro"], note = "Reads 7.385 as gauge length. One owner measured exactly that.", expr = "sqrt((pushrod.ball / 2)**2 - (pushrod.gauge_hole / 2)**2)", alternates = [{ id = "overall", expr = "pushrod.ball / 2", source = ["model"], note = "Reads 7.385 as tip to tip with no oil hole." }] }
+center_distance = { label = "Pushrod ball centers", value = 7.1056, from = "lower ball center", to = "upper ball center", confidence = "estimated", source = ["ls1tech_pushrod"], expr = "pushrod.length - 2 * pushrod.end_offset" }
+tube = { label = "Pushrod tube", value = 0.3125, kind = "diameter", confidence = "estimated", source = ["model"], note = "5/16." }
+neck = { label = "Neck behind the ball", value = 0.24, kind = "diameter", confidence = "estimated", source = ["model"] }
+neck_length = { label = "Neck length", value = 0.3, kind = "thickness", confidence = "estimated", source = ["model"] }
+oil_hole = { label = "Pushrod oil hole", value = 0.1, kind = "diameter", confidence = "estimated", source = ["model"] }
+film = { label = "Oil film in the ball sockets", value = 0.0002, kind = "clearance", confidence = "estimated", source = ["model"], note = "Sockets share the ball's center. Keeps contact surfaces distinct." }
+
+[dims.rocker]
+ratio = { label = "Rocker ratio", value = 1.7, unit = "ratio", confidence = "published", source = ["brief", "summit"] }
+design_lift = { label = "Lift the rocker is laid out for", value = 0.555, from = "valve closed", to = "valve at full lift", confidence = "estimated", source = ["summit"], note = "Fixed, so changing cams does not change the rocker." }
+valve_arm = { label = "Valve-side arm", value = 1.600, from = "pivot center", to = "center of the tip pad curve", confidence = "estimated", source = ["model"] }
+pushrod_arm = { label = "Pushrod-side arm", value = 0.9410, from = "pivot center", to = "upper pushrod ball center", confidence = "estimated", source = ["model"], note = "Solved so the linkage reaches the design lift." }
+pad_radius = { label = "Tip pad radius", value = 0.350, kind = "radius", confidence = "estimated", source = ["model"] }
+ball_below_pivot = { label = "Pushrod ball below pivot, valve closed", value = 0.1831, from = "pivot center", to = "upper pushrod ball center, along the bore", confidence = "estimated", source = ["model"], note = "Chosen so the ratio stays flat through the lift." }
+pad_above_deck = { label = "Tip pad center above deck", value = 5.4960, from = "deck surface", to = "pad center, valve closed", confidence = "estimated", source = ["model"], expr = "valve.intake_face_above_deck + (valve.intake_length + rocker.pad_radius) * cosd(valve.angle)" }
+pad_inboard = { label = "Tip pad center inboard", value = 1.2521, from = "bore axis", to = "pad center, valve closed", confidence = "estimated", source = ["model"], expr = "valve.intake_face_inboard + (valve.intake_length + rocker.pad_radius) * sind(valve.angle)" }
+pivot_above_deck = { label = "Pivot above deck", value = 4.8201, from = "deck surface", to = "pivot center", confidence = "estimated", source = ["model"], expr = "rocker.pad_above_deck - rocker.design_lift / 2 * cosd(valve.angle) - sqrt(rocker.valve_arm**2 - (rocker.design_lift / 2)**2) * sind(valve.angle)" }
+pivot_inboard = { label = "Pivot inboard", value = 2.7023, from = "bore axis", to = "pivot center", confidence = "estimated", source = ["model"], expr = "rocker.pad_inboard - rocker.design_lift / 2 * sind(valve.angle) + sqrt(rocker.valve_arm**2 - (rocker.design_lift / 2)**2) * cosd(valve.angle)" }
+ball_inboard = { label = "Upper pushrod ball inboard", value = 3.6253, from = "bore axis", to = "upper pushrod ball center, valve closed", confidence = "estimated", source = ["model"], expr = "rocker.pivot_inboard + sqrt(rocker.pushrod_arm**2 - rocker.ball_below_pivot**2)" }
+hub = { label = "Hub outside", value = 0.84, kind = "diameter", confidence = "estimated", source = ["model"] }
+hub_width = { label = "Width at the hub", value = 0.94, kind = "thickness", confidence = "estimated", source = ["model"] }
+top_edge = { label = "Top edge over the pivot, as a share of hub radius", value = 0.95, unit = "ratio", confidence = "estimated", source = ["model"] }
+belly_rear = { label = "Underside corner, pushrod side, as a share of hub radius", value = 0.65, unit = "ratio", confidence = "estimated", source = ["model"], note = "The same distance across and down." }
+belly_front_across = { label = "Underside corner, valve side, across, as a share of hub radius", value = 0.36, unit = "ratio", confidence = "estimated", source = ["model"] }
+belly_front_down = { label = "Underside corner, valve side, down, as a share of hub radius", value = 0.88, unit = "ratio", confidence = "estimated", source = ["model"] }
+slot = { label = "Center slot for the bolt", value = 0.6, kind = "thickness", confidence = "estimated", source = ["model"] }
+slot_half_length = { label = "Center slot half length", value = 0.44, kind = "thickness", confidence = "estimated", source = ["model"] }
+nose_width = { label = "Width at the valve tip", value = 0.36, kind = "thickness", confidence = "estimated", source = ["model"] }
+nose_height = { label = "Nose height", value = 0.3, kind = "thickness", confidence = "estimated", source = ["model"] }
+pad_half_angle = { label = "Tip pad arc, each way from its middle", value = 45, unit = "deg", confidence = "estimated", source = ["model"] }
+nose_top = { label = "Nose top corner past the pad center, as a share of pad radius", value = 0.6, unit = "ratio", confidence = "estimated", source = ["model"] }
+cup_width = { label = "Width at the pushrod", value = 0.52, kind = "thickness", confidence = "estimated", source = ["model"] }
+cup = { label = "Pushrod socket outside", value = 0.5, kind = "diameter", confidence = "estimated", source = ["model"] }
+trunnion = { label = "Trunnion", value = 0.56, kind = "diameter", confidence = "estimated", source = ["model"] }
+trunnion_length = { label = "Trunnion length", value = 1.06, kind = "thickness", confidence = "estimated", source = ["model"] }
+trunnion_clearance = { label = "Trunnion clearance, on diameter", value = 0.001, kind = "clearance", confidence = "estimated", source = ["model"] }
+bolt = { label = "Rocker bolt", value = 0.315, kind = "diameter", confidence = "estimated", source = ["model"], note = "8 mm." }
+bolt_head = { label = "Rocker bolt head", value = 0.54, kind = "diameter", confidence = "estimated", source = ["model"] }
+bolt_head_height = { label = "Rocker bolt head height", value = 0.24, kind = "thickness", confidence = "estimated", source = ["model"] }
+bolt_seat = { label = "Bolt seat above pivot", value = 0.19, kind = "thickness", confidence = "estimated", source = ["model"] }
+bolt_reach = { label = "Bolt shown below pivot", value = 0.95, kind = "thickness", confidence = "estimated", source = ["model"], note = "Bolt assumed parallel to the valve stem." }
+
+[dims.valve]
+angle = { label = "Valve angle from the bore", value = 15, unit = "deg", confidence = "published", source = ["brief", "summit"] }
+intake_diameter = { label = "Intake valve head", value = 2.000, kind = "diameter", confidence = "published", source = ["brief", "summit"] }
+exhaust_diameter = { label = "Exhaust valve head", value = 1.550, kind = "diameter", confidence = "published", source = ["brief", "summit"] }
+intake_length = { label = "Intake valve length", value = 4.874, from = "center of valve face", to = "stem tip", confidence = "published", source = ["manley_intake"] }
+exhaust_length = { label = "Exhaust valve length", value = 4.923, from = "center of valve face", to = "stem tip", confidence = "published", source = ["manley_exhaust"] }
+stem = { label = "Valve stem", value = 0.3135, kind = "diameter", confidence = "estimated", source = ["ls1tech_dims"], note = "Listed as 7.955 to 7.976 mm." }
+margin = { label = "Valve head edge thickness", value = 0.050, kind = "thickness", confidence = "estimated", source = ["model"] }
+spacing = { label = "Valve spacing", value = 1.910, from = "intake valve axis", to = "exhaust valve axis, along the crank", confidence = "estimated", source = ["ls1tech_valves"] }
+intake_forward = { label = "Intake valve forward of bore", value = 0.830, from = "bore axis", to = "intake valve axis, toward the front", confidence = "estimated", source = ["ls1tech_valves", "ls1tech_order"], note = "A forum reading of an aftermarket cathedral casting. An even 0.955 split would cut 0.035 into the bore.", alternates = [{ value = 0.850, source = ["brief"], note = "Suggested in review. Also clears." }] }
+exhaust_rearward = { label = "Exhaust valve rearward of bore", value = 1.080, from = "bore axis", to = "exhaust valve axis, toward the rear", confidence = "estimated", source = ["ls1tech_valves", "ls1tech_order"], expr = "valve.spacing - valve.intake_forward", alternates = [{ value = 1.060, source = ["brief"], note = "Suggested in review. Also clears." }] }
+intake_face_above_deck = { label = "Intake valve face above deck", value = 0.450, from = "deck surface", to = "center of valve face, closed", confidence = "estimated", source = ["model"] }
+intake_face_inboard = { label = "Intake valve face inboard", value = -0.100, from = "bore axis", to = "center of valve face, closed", confidence = "estimated", source = ["model"], note = "Negative is outboard. The forum casting note hints the valve axis may cross the deck within 0.011 of the bore axis, which would put this near +0.11 to +0.13." }
+exhaust_face_above_deck = { label = "Exhaust valve face above deck", value = 0.4027, from = "deck surface", to = "center of valve face, closed", confidence = "estimated", source = ["model"], note = "Set so both stem tips sit at the same height.", expr = "valve.intake_face_above_deck + (valve.intake_length - valve.exhaust_length) * cosd(valve.angle)" }
+exhaust_face_inboard = { label = "Exhaust valve face inboard", value = -0.1127, from = "bore axis", to = "center of valve face, closed", confidence = "estimated", source = ["model"], expr = "valve.intake_face_inboard + (valve.intake_length - valve.exhaust_length) * sind(valve.angle)" }
+seat_width = { label = "Seat face width, along the stem", value = 0.09, kind = "thickness", confidence = "estimated", source = ["model"], note = "45 degree face." }
+tulip = { label = "Tulip height, as a share of head radius", value = 1.0, unit = "ratio", confidence = "estimated", source = ["model"] }
+tulip_across = { label = "Tulip curve leaving the seat, across, as a share of its width", value = 0.55, unit = "ratio", confidence = "estimated", source = ["model"] }
+tulip_rise = { label = "Tulip curve leaving the seat, up, as a share of its height", value = 0.1, unit = "ratio", confidence = "estimated", source = ["model"] }
+tulip_neck = { label = "Tulip curve meeting the stem, as a share of its height", value = 0.35, unit = "ratio", confidence = "estimated", source = ["model"] }
+tip_chamfer = { label = "Stem tip chamfer", value = 0.025, kind = "thickness", confidence = "estimated", source = ["model"] }
+groove_depth = { label = "Lock groove depth", value = 0.028, kind = "thickness", confidence = "estimated", source = ["model"] }
+groove_height = { label = "Lock groove height", value = 0.075, kind = "thickness", confidence = "estimated", source = ["model"] }
+groove_below_tip = { label = "Lock groove below tip", value = 0.23, from = "stem tip", to = "middle of lock groove", confidence = "estimated", source = ["model"] }
+
+[dims.spring]
+installed_height = { label = "Spring installed height", value = 1.800, from = "spring seat", to = "underside of retainer, valve closed", confidence = "published", source = ["chevrolet_spring", "ls1tech_dims"] }
+base_diameter = { label = "Spring outside diameter, base", value = 1.290, kind = "diameter", confidence = "estimated", source = ["comp_spring"], note = "Aftermarket equivalent." }
+top_diameter = { label = "Spring outside diameter, top", value = 1.060, kind = "diameter", confidence = "estimated", source = ["model"] }
+wire = { label = "Spring wire", value = 0.155, kind = "diameter", confidence = "estimated", source = ["model"] }
+coils = { label = "Total coils", value = 6.5, unit = "count", confidence = "estimated", source = ["model"] }
+closed_pitch = { label = "Closed coil pitch, as a share of the wire", value = 1.01, unit = "ratio", confidence = "estimated", source = ["model"], note = "Keeps closed coils just apart." }
+closed_turns = { label = "Closed turns at each end", value = 0.7, unit = "count", confidence = "estimated", source = ["model"] }
+blend_turns = { label = "Turns from closed to open pitch", value = 0.6, unit = "count", confidence = "estimated", source = ["model"] }
+taper_start = { label = "Where the taper starts, as a share of all coils", value = 0.6, unit = "ratio", confidence = "estimated", source = ["model"] }
+tip_to_retainer = { label = "Stem tip to spring", value = 0.300, from = "stem tip", to = "underside of retainer", confidence = "estimated", source = ["model"] }
+retainer_diameter = { label = "Retainer", value = 1.080, kind = "diameter", confidence = "estimated", source = ["model"] }
+retainer_thickness = { label = "Retainer thickness", value = 0.140, kind = "thickness", confidence = "estimated", source = ["model"] }
+ground = { label = "Wire ground off each end", value = 0.055, kind = "thickness", confidence = "estimated", source = ["model"] }
+retainer_hub = { label = "Retainer hub", value = 0.72, kind = "diameter", confidence = "estimated", source = ["model"] }
+retainer_hub_height = { label = "Retainer hub above flange", value = 0.03, kind = "thickness", confidence = "estimated", source = ["model"] }
+retainer_step = { label = "Retainer step inside the spring", value = 0.07, kind = "thickness", confidence = "estimated", source = ["model"] }
+lock_height = { label = "Locks above retainer", value = 0.02, kind = "thickness", confidence = "estimated", source = ["model"] }
+lock_outside = { label = "Locks outside, at the top", value = 0.47, kind = "diameter", confidence = "estimated", source = ["model"] }
+lock_split = { label = "Gap between lock halves", value = 0.04, kind = "clearance", confidence = "estimated", source = ["model"] }
+lock_film = { label = "Lock to stem gap", value = 0.0002, kind = "clearance", confidence = "estimated", source = ["model"] }
+
+# -------------------------------------------------------------------- parts
+# explode: inches moved at full explode, along the bore / inboard / toward the front.
+# dims: the main dimensions, shown first. The build adds every other one the shape uses.
+
+[parts.crank]
+label = "Crank throw"
+group = "Rotating assembly"
+color = "#8b929c"
+explode = [-2.5, 0.0, 0.0]
+dims = ["crank.stroke", "crank.main_journal", "crank.rod_journal", "crank.rod_journal_width", "crank.counterweight_radius", "crank.main_journal_width", "crank.counterweight_half_angle", "crank.main_drilling"]
+
+[parts.rod]
+label = "Connecting rod"
+group = "Rotating assembly"
+color = "#b0a48f"
+explode = [0.0, 0.0, 0.0]
+dims = ["rod.length", "rod.width", "rod.side_clearance", "crank.rod_journal", "pin.diameter", "rod.big_end", "rod.small_end", "rod.bearing_clearance", "rod.bolt"]
+
+[parts.pin]
+label = "Wrist pin"
+group = "Rotating assembly"
+color = "#d8dde3"
+explode = [1.2, 0.0, 3.4]
+dims = ["pin.diameter", "pin.length", "piston.pin_offset", "pin.bore", "pin.clearance"]
+
+[parts.piston]
+label = "Piston"
+group = "Rotating assembly"
+color = "#c9cfd6"
+explode = [2.4, 0.0, 0.0]
+dims = ["piston.compression_height", "piston.tdc_protrusion", "piston.diameter", "piston.skirt_below_pin", "block.bore", "piston.crown", "piston.compression_ring", "piston.oil_ring"]
+
+[parts.cam]
+label = "Cam lobes"
+group = "Valvetrain"
+color = "#e0a458"
+explode = [-1.0, 2.5, 0.0]
+dims = ["cam.cam_to_crank", "cam.base_radius", "cam.intake_lobe_lift", "cam.exhaust_lobe_lift", "cam.intake_duration_050", "cam.exhaust_duration_050", "cam.lsa", "cam.intake_centerline", "cam.exhaust_centerline", "cam.lobe_width", "cam.core", "cam.intake_duration_006", "cam.exhaust_duration_006", "cam.intake_duration_200", "cam.exhaust_duration_200", "cam.ramp_half_angle", "cam.journal"]
+
+[parts.lifter_intake]
+label = "Intake lifter"
+group = "Valvetrain"
+color = "#7fb7d6"
+explode = [0.0, 2.5, 0.0]
+dims = ["lifter.body", "lifter.roller", "lifter.seat_height", "lifter.bore_angle", "lifter.roller_width"]
+
+[parts.lifter_exhaust]
+label = "Exhaust lifter"
+group = "Valvetrain"
+color = "#d98c7a"
+explode = [0.0, 2.5, 0.0]
+dims = ["lifter.body", "lifter.roller", "lifter.seat_height", "lifter.bore_angle", "lifter.roller_width"]
+
+[parts.pushrod_intake]
+label = "Intake pushrod"
+group = "Valvetrain"
+color = "#5b9fc4"
+explode = [2.4, 2.5, 0.0]
+dims = ["pushrod.length", "pushrod.end_offset", "pushrod.center_distance", "pushrod.ball", "pushrod.tube", "pushrod.oil_hole", "pushrod.gauge_hole"]
+
+[parts.pushrod_exhaust]
+label = "Exhaust pushrod"
+group = "Valvetrain"
+color = "#c9705c"
+explode = [2.4, 2.5, 0.0]
+dims = ["pushrod.length", "pushrod.end_offset", "pushrod.center_distance", "pushrod.ball", "pushrod.tube", "pushrod.oil_hole", "pushrod.gauge_hole"]
+
+[parts.rocker_intake]
+label = "Intake rocker"
+group = "Valvetrain"
+color = "#8cc3de"
+explode = [5.6841, 0.8800, 0.0]
+dims = ["rocker.ratio", "rocker.valve_arm", "rocker.pushrod_arm", "rocker.pad_radius", "rocker.pivot_above_deck", "rocker.pivot_inboard", "rocker.hub_width", "rocker.nose_width", "rocker.pad_above_deck", "rocker.pad_inboard", "rocker.ball_below_pivot", "rocker.ball_inboard"]
+
+[parts.rocker_exhaust]
+label = "Exhaust rocker"
+group = "Valvetrain"
+color = "#e09a88"
+explode = [5.6841, 0.8800, 0.0]
+dims = ["rocker.ratio", "rocker.valve_arm", "rocker.pushrod_arm", "rocker.pad_radius", "rocker.pivot_above_deck", "rocker.pivot_inboard", "rocker.hub_width", "rocker.nose_width", "rocker.pad_above_deck", "rocker.pad_inboard", "rocker.ball_below_pivot", "rocker.ball_inboard"]
+
+[parts.valve_intake]
+label = "Intake valve"
+group = "Valvetrain"
+color = "#4d8fb5"
+explode = [2.4, 0.0, 0.0]
+dims = ["valve.intake_diameter", "valve.intake_length", "valve.angle", "valve.intake_forward", "valve.intake_face_above_deck", "valve.intake_face_inboard", "cam.intake_valve_lift", "valve.stem", "valve.margin", "valve.spacing"]
+
+[parts.valve_exhaust]
+label = "Exhaust valve"
+group = "Valvetrain"
+color = "#b85a45"
+explode = [2.4, 0.0, 0.0]
+dims = ["valve.exhaust_diameter", "valve.exhaust_length", "valve.angle", "valve.exhaust_rearward", "valve.exhaust_face_above_deck", "valve.exhaust_face_inboard", "cam.exhaust_valve_lift", "valve.stem", "valve.margin", "valve.spacing"]
+
+[parts.spring_intake]
+label = "Intake spring"
+group = "Valvetrain"
+color = "#7a86d1"
+explode = [3.5591, 0.3106, 0.0]
+dims = ["spring.installed_height", "spring.base_diameter", "spring.top_diameter", "spring.wire", "spring.coils", "spring.ground"]
+
+[parts.spring_exhaust]
+label = "Exhaust spring"
+group = "Valvetrain"
+color = "#a578c9"
+explode = [3.5591, 0.3106, 0.0]
+dims = ["spring.installed_height", "spring.base_diameter", "spring.top_diameter", "spring.wire", "spring.coils", "spring.ground"]
+
+[parts.retainer_intake]
+label = "Intake retainer and locks"
+group = "Valvetrain"
+color = "#a9c7d9"
+explode = [4.7182, 0.6212, 0.0]
+dims = ["spring.retainer_diameter", "spring.retainer_thickness", "spring.tip_to_retainer"]
+
+[parts.trunnion_intake]
+label = "Intake rocker trunnion and bolt"
+group = "Valvetrain"
+color = "#6f7f8c"
+explode = [7.1330, 1.2682, 0.0]
+dims = ["rocker.trunnion", "rocker.trunnion_clearance", "rocker.bolt", "rocker.pivot_above_deck", "rocker.pivot_inboard"]
+
+[parts.retainer_exhaust]
+label = "Exhaust retainer and locks"
+group = "Valvetrain"
+color = "#d9b3a9"
+explode = [4.7182, 0.6212, 0.0]
+dims = ["spring.retainer_diameter", "spring.retainer_thickness", "spring.tip_to_retainer"]
+
+[parts.trunnion_exhaust]
+label = "Exhaust rocker trunnion and bolt"
+group = "Valvetrain"
+color = "#8c766f"
+explode = [7.1330, 1.2682, 0.0]
+dims = ["rocker.trunnion", "rocker.trunnion_clearance", "rocker.bolt", "rocker.pivot_above_deck", "rocker.pivot_inboard"]
+
+[parts.bore]
+label = "Cylinder bore"
+group = "Reference"
+color = "#6fa8dc"
+reference = true
+dims = ["block.bore", "block.bore_length", "block.bank_angle", "block.bank_offset", "block.bore_spacing", "block.cylinders"]
+
+[parts.deck]
+label = "Deck surface"
+group = "Reference"
+color = "#6fa8dc"
+reference = true
+dims = ["block.deck_height", "block.deck_plate"]
+
+# ----------------------------------------------------------------- readouts
+# `id` matches a channel computed by src/ls6/kinematics.py.
+
+[[channels]]
+id = "piston_from_deck"
+label = "Piston from deck"
+unit = "in"
+decimals = 3
+
+[[channels]]
+id = "intake_lift"
+label = "Intake valve lift"
+unit = "in"
+decimals = 3
+chart = true
+color = "#338ced"
+
+[[channels]]
+id = "exhaust_lift"
+label = "Exhaust valve lift"
+unit = "in"
+decimals = 3
+chart = true
+color = "#e76624"
+
+[[channels]]
+id = "cam_angle"
+label = "Cam angle"
+unit = "°"
+decimals = 1
+
+[[channels]]
+id = "rocker_ratio"
+label = "Live intake rocker ratio"
+unit = ""
+decimals = 3
