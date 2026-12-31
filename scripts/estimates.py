@@ -13,7 +13,7 @@ NAMES = {"pin": "Wrist pin", "cam": "Camshaft", "rod": "Connecting rod",
          "crank": "Crankshaft", "head_bolt": "Head bolts", "gasket": "Head gasket", "head": "Cylinder head", "main_cap": "Main bearing caps and bolts",
          "main_bearing": "Main bearings", "cam_bearing": "Cam bearings", "spring": "Spring, retainer and locks", "rocker": "Rocker, trunnion and bolt",
          "reluctor": "24x crank sensor wheel", "chain": "Timing chain", "sprocket": "Timing sprockets", "balancer": "Harmonic balancer and crank bolt",
-         "flywheel": "Flywheel and ring gear", "starter": "Starter motor"}
+         "flywheel": "Flywheel and ring gear", "starter": "Starter motor", "front_seal": "Front crank seal"}
 UNITS = {"in": " in", "mm": " mm", "cc": " cc", "lb": " lb", "deg": "°", "ratio": "", "count": "", "text": ""}
 
 

@@ -167,6 +167,8 @@ def cam_core(m: Mechanism) -> b.Part:
     shape = rod_z(s["cam.core"] / 2, length, z=middle)
     for k in range(rows + 1):
         shape += rod_z(s["cam.journal"] / 2, width, z=step / 2 - k * step)
+    nose = timing.cam_front(m)
+    shape += rod_z(s["cam.journal"] / 2, nose - step / 2, z=(nose + step / 2) / 2)  # on to the retainer plate
     return shape - rod_z(s["cam.drilling"] / 2, 2 * length, z=middle) - timing.cam_bolt_holes(m)
 
 

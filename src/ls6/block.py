@@ -39,7 +39,7 @@ def faces(m: Mechanism) -> dict[str, float]:
     half = s["crank.main_journal_width"] / 2
     rear = spots[-1] - half - s["block.rear_reach"]
     return {
-        "timing": spots[0] + half + s["block.end_gap"], "seal": spots[-1] - half - s["block.end_gap"],
+        "timing": spots[0] + half + s["block.front_gap"], "seal": spots[-1] - half - s["block.end_gap"],
         "rear": rear, "front": rear + s["block.length"],
     }
 
@@ -79,7 +79,8 @@ def block(m: Mechanism) -> b.Part:
     middle, long = (at["timing"] + at["rear"]) / 2, at["timing"] - at["rear"]
     shape = prism(_outline(m), long, middle)
     # The banks are staggered, so the driver side reaches further forward.
-    add = [_bank_end(m, 1, at["timing"], at["front"]), _bank_end(m, -1, at["timing"], at["front"] - s["block.bank_offset"])]
+    ends = {1: at["front"], -1: at["front"] - s["block.bank_offset"]}
+    add = [_bank_end(m, side, at["timing"], end) for side, end in ends.items() if end > at["timing"]]
     boss = s["block.bolt_boss"] / 2
     for shape_name, (x, y, z) in bolts(m):
         if shape_name != "head_bolt_edge" and z > 0:

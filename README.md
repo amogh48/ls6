@@ -9,7 +9,7 @@ Two charts follow the crank. One shows valve lift for the cylinder you picked. T
 It's a static page, built for desktop Chrome and iPhone Safari.
 
 > [!IMPORTANT]
-> **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, compression ratio and head volumes match the published ones, the cylinders fire in the right order, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 500 of the 570 dimensions are estimates, and [every one is listed below](#estimated-items).
+> **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, compression ratio and head volumes match the published ones, the cylinders fire in the right order, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 503 of the 573 dimensions are estimates, and [every one is listed below](#estimated-items).
 
 **See it live:** <https://amogh48.github.io/ls6/>
 
@@ -208,7 +208,7 @@ A few estimates aren't numbers:
 
 <!-- estimates:start -->
 
-**500 of the 570 dimensions are estimates.**
+**503 of the 573 dimensions are estimates.**
 
 **Layout**
 
@@ -224,8 +224,8 @@ A few estimates aren't numbers:
 | Bore length | 5.4 in | Chosen. |
 | Block length | 20.43 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). The source names no end points. |
 | Block width | 18.11 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). The source names no end points. |
-| Block past the rear main | 0.857 in | Chosen. |
-| Block face past the end main journals | 0.02 in | Chosen. |
+| Block past the rear main | 1.0775 in | Chosen. Set with the front face so a 21.66 pan reaches from the rear face to just behind the balancer. |
+| Block behind the rear main journal, inside the crankcase | 0.02 in | Chosen. |
 | Deck past the bore center, outboard | 2.95 in | Chosen. |
 | Bank outer wall | 3.6 in | Chosen. |
 | Driver side deck overhang | 2.4 in | Chosen. |
@@ -251,13 +251,14 @@ A few estimates aren't numbers:
 | Top of the lifter bores | 6.6 in | Chosen. |
 | Lifter pocket width | 1.1 in | Chosen. |
 | Lifter pocket past the bore center | 1.55 in | Chosen. |
-| Front head bolt bosses | 0.85 in | Chosen. |
+| Front head bolt bosses | 0.65 in | Chosen. Flush with the front face, where the timing cover seals. |
 | Front head bolt boss depth | 3.4 in | Chosen. |
 | Bolt holes past the bolt | 0.15 in | Chosen. |
 | Side bolt seats | 0.85 in | Chosen. |
 | Core plugs | 1.6 in | Chosen. |
 | Core plug recess | 0.12 in | Chosen. |
 | Core plugs below deck | 2.4 in | Chosen. |
+| Block past the front main | 0.3475 in | Chosen. Set so the front head bolts stay inside the block, and the pan fits behind the balancer. |
 
 **Main bearing caps and bolts**
 
@@ -419,7 +420,7 @@ A few estimates aren't numbers:
 | Crank boss past the flange | 0.3125 in | From [LS1Tech, measurements of a 2002 LS1 crank](https://ls1tech.com/forums/generation-iii-internal-engine/1849447-i-need-measurement-ls1-crank-please.html). The same owner measured 19/32 from the block. |
 | Pilot bearing bore | 43.3 mm | From [LS1Tech, measurements of a 2002 LS1 crank](https://ls1tech.com/forums/generation-iii-internal-engine/1849447-i-need-measurement-ls1-crank-please.html). The outside of pilot bearing 12557583. |
 | Pilot bearing bore depth | 0.75 in | Chosen. Holds the 13 mm bearing, which isn't drawn. |
-| Crank snout length | 2.555 in | From [ICT Billet, LS Crank Pulley and Harmonic Balancer Swap Guide](https://ictbillet.com/pages/auto-parts/ls-crank-pulley-harmonic-balancer-swap-guide). |
+| Crank snout length | 2.8825 in | From [ICT Billet, LS Crank Pulley and Harmonic Balancer Swap Guide](https://ictbillet.com/pages/auto-parts/ls-crank-pulley-harmonic-balancer-swap-guide). |
 | Snout key width | 0.1875 in | From [Professional Products, LS-1 damper instructions](https://cdn.shopify.com/s/files/1/0624/0183/9350/files/LS-1_Instructions_Rev_11_08_22.pdf). The key a keyed aftermarket damper uses. It holds only the timing sprocket here, because the stock balancer has no keyway. |
 | Snout key above the snout | 0.09 in | Chosen. |
 | Snout key length | 1.1 in | Chosen. |
@@ -499,6 +500,7 @@ A few estimates aren't numbers:
 | Lobe half-width at zero lift, cam degrees | 80° | Chosen. |
 | Cam core | 1.15 in | Chosen. |
 | Cam center drilling | 0.62 in | Chosen. |
+| Cam end behind the block face | 0.02 in | Chosen. The retainer plate on that face keeps the cam from sliding forward. |
 
 **Lifter**
 
@@ -650,7 +652,7 @@ A few estimates aren't numbers:
 | Timing chain pin | 0.14 in | Chosen. |
 | Chain pin clearance, on diameter | 0.003 in | Chosen. |
 | Chain pin past its plate | 0.03 in | Chosen. |
-| Timing chain ahead of the block | 0.73 in | Chosen. |
+| Timing chain ahead of the block | 0.43 in | Chosen. Leaves room for the cam retainer plate behind it and the oil pump in front. |
 
 **Timing sprockets**
 
@@ -660,9 +662,9 @@ A few estimates aren't numbers:
 | Sprocket teeth above the pitch circle | 0.09 in | Chosen. |
 | Sprocket tooth flank angle | 20° | Chosen. Checked so every roller leaves its tooth without touching. |
 | Crank sprocket hub | 2 in | Chosen. |
-| Crank sprocket length | 1.4 in | Chosen. The real one also drives the oil pump, which isn't drawn. |
+| Crank sprocket length | 1.7 in | Chosen. Reaches through the oil pump, whose inner gear it turns. |
 | Key in the crank sprocket | 0.003 in | Chosen. |
-| Cam sprocket hub | 1.9 in | Chosen. |
+| Cam sprocket hub | 1.8 in | Chosen. |
 | Cam sprocket center hole | 0.47 in | From [Lingenfelter, Engine Crankshaft Reluctor Wheel and Camshaft Gear Tooth Count Information](https://www.lingenfelter.com/PDFdownloads/Engine%20Crankshaft%20Reluctor%20Wheel%20and%20Camshaft%20Gear%20Tooth%20Count%20Information.pdf). Scaled from the photo. |
 | Cam sprocket lightening holes | 9 | From [Lingenfelter, Engine Crankshaft Reluctor Wheel and Camshaft Gear Tooth Count Information](https://www.lingenfelter.com/PDFdownloads/Engine%20Crankshaft%20Reluctor%20Wheel%20and%20Camshaft%20Gear%20Tooth%20Count%20Information.pdf). Counted in the photo. |
 | Cam sprocket lightening holes, size | 0.8 in | From [Lingenfelter, Engine Crankshaft Reluctor Wheel and Camshaft Gear Tooth Count Information](https://www.lingenfelter.com/PDFdownloads/Engine%20Crankshaft%20Reluctor%20Wheel%20and%20Camshaft%20Gear%20Tooth%20Count%20Information.pdf). Scaled from the photo. |
@@ -675,6 +677,12 @@ A few estimates aren't numbers:
 | Cam sprocket bolt flange | 0.52 in | Chosen. |
 | Cam sprocket bolt hex height | 0.2 in | Chosen. |
 
+**Front crank seal**
+
+| Item | Value | Basis |
+|---|---|---|
+| Front seal, inside | 54.1 mm | Chosen. Seen only in search results. |
+
 **Harmonic balancer and crank bolt**
 
 | Item | Value | Basis |
@@ -685,7 +693,7 @@ A few estimates aren't numbers:
 | Belt groove angle | 40° | Chosen. |
 | Belt groove depth | 0.11 in | Chosen. |
 | Flat between belt grooves | 0.028 in | Chosen. |
-| Balancer hub | 2.3 in | Chosen. |
+| Balancer hub | 2.1299 in | Follows from other values. The inside of the front seal that runs on it. |
 | Balancer web | 0.45 in | Chosen. |
 | Balancer web behind the bolt face | 0.12 in | Chosen. |
 | Balancer inner rim | 0.3 in | Chosen. |

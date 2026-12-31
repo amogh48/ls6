@@ -110,6 +110,7 @@ blueprint_flywheel = { kind = "retailer", title = "BluePrint Engines, BPPLS1611 
 jegs_flywheel = { kind = "retailer", title = "JEGS, 555-601260 nodular iron flywheel, seen only in search results", url = "https://www.jegs.com/i/JEGS/555/601260/10002/-1" }
 starter_listing = { kind = "retailer", title = "Seller's listing for starter 9000854, seen only in search results" }
 cf_starter = { kind = "forum", title = "CorvetteForum, proper starter alignment", url = "https://www.corvetteforum.com/forums/c5-general/3726055-proper-starter-alignment.html" }
+seal_search = { kind = "retailer", title = "Sellers' listings for front crank seal 12585673, seen only in search results" }
 model = { kind = "model", title = "Chosen for this model, no source found" }
 
 # --------------------------------------------------------------- dimensions
@@ -136,8 +137,8 @@ cam_housing_2 = { label = "Cam housings 2 and 4", value = 2.317, kind = "diamete
 cam_housing_3 = { label = "Cam housing 3", value = 2.307, kind = "diameter", confidence = "published", source = ["summit"] }
 length = { label = "Block length", value = 20.43, from = "front of the driver side deck", to = "rear face", confidence = "estimated", source = ["racingcars"], note = "The source names no end points." }
 width = { label = "Block width", value = 18.11, from = "one side", to = "the other, at the transmission flange", confidence = "estimated", source = ["racingcars"], note = "The source names no end points." }
-rear_reach = { label = "Block past the rear main", value = 0.857, from = "rear main journal", to = "rear face of the block", confidence = "estimated", source = ["model"] }
-end_gap = { label = "Block face past the end main journals", value = 0.02, kind = "clearance", confidence = "estimated", source = ["model"] }
+rear_reach = { label = "Block past the rear main", value = 1.0775, from = "rear main journal", to = "rear face of the block", confidence = "estimated", source = ["model"], note = "Set with the front face so a 21.66 pan reaches from the rear face to just behind the balancer." }
+end_gap = { label = "Block behind the rear main journal, inside the crankcase", value = 0.02, kind = "clearance", confidence = "estimated", source = ["model"] }
 deck_outboard = { label = "Deck past the bore center, outboard", value = 2.95, from = "bore center", to = "outboard edge of the deck", confidence = "estimated", source = ["model"] }
 bank_wall = { label = "Bank outer wall", value = 3.6, from = "deck surface", to = "bottom of the bank's outer wall, along the bore", confidence = "estimated", source = ["model"] }
 bank_end_depth = { label = "Driver side deck overhang", value = 2.4, from = "deck surface", to = "underside, ahead of the timing face", confidence = "estimated", source = ["model"] }
@@ -163,13 +164,14 @@ lifter_clearance = { label = "Lifter clearance in its bore, on diameter", value 
 lifter_top = { label = "Top of the lifter bores", value = 6.6, from = "crank axis", to = "top of the lifter bore, along it", confidence = "estimated", source = ["model"] }
 lifter_pocket = { label = "Lifter pocket width", value = 1.1, kind = "thickness", confidence = "estimated", source = ["model"] }
 pocket_end = { label = "Lifter pocket past the bore center", value = 1.55, from = "bore center", to = "end of the pocket, along the crank", confidence = "estimated", source = ["model"] }
-bolt_boss = { label = "Front head bolt bosses", value = 0.85, kind = "diameter", confidence = "estimated", source = ["model"] }
+bolt_boss = { label = "Front head bolt bosses", value = 0.65, kind = "diameter", confidence = "estimated", source = ["model"], note = "Flush with the front face, where the timing cover seals." }
 bolt_boss_depth = { label = "Front head bolt boss depth", value = 3.4, from = "deck surface", to = "bottom of the boss", confidence = "estimated", source = ["model"] }
 hole_end = { label = "Bolt holes past the bolt", value = 0.15, kind = "clearance", confidence = "estimated", source = ["model"] }
 side_bolt_face = { label = "Side bolt seats", value = 0.85, kind = "diameter", confidence = "estimated", source = ["model"] }
 core_plug = { label = "Core plugs", value = 1.6, kind = "diameter", confidence = "estimated", source = ["model"] }
 core_plug_depth = { label = "Core plug recess", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
 core_plug_down = { label = "Core plugs below deck", value = 2.4, from = "deck surface", to = "middle of the plug", confidence = "estimated", source = ["model"] }
+front_gap = { label = "Block past the front main", value = 0.3475, from = "front main journal", to = "front face of the block", confidence = "estimated", source = ["model"], note = "Set so the front head bolts stay inside the block, and the pan fits behind the balancer." }
 
 [dims.main_cap]
 size = { label = "Main cap bolts", value = 10, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"], note = "M10 x 2. Four per cap." }
@@ -336,7 +338,7 @@ pilot_boss_length = { label = "Crank boss past the flange", value = 0.3125, from
 pilot_bore = { label = "Pilot bearing bore", value = 43.3, unit = "mm", kind = "diameter", confidence = "estimated", source = ["ls1tech_flange"], note = "The outside of pilot bearing 12557583." }
 pilot_depth = { label = "Pilot bearing bore depth", value = 0.75, kind = "thickness", confidence = "estimated", source = ["model"], note = "Holds the 13 mm bearing, which isn't drawn." }
 snout = { label = "Crank snout", value = 1.480, kind = "diameter", confidence = "published", source = ["pro_products"], note = "Listed as 1.480 to 1.481." }
-snout_length = { label = "Crank snout length", value = 2.555, from = "front main journal", to = "front end of the crank", confidence = "estimated", source = ["ict"], expr = "block.end_gap + balancer.bolt_face - balancer.nose_gap" }
+snout_length = { label = "Crank snout length", value = 2.8825, from = "front main journal", to = "front end of the crank", confidence = "estimated", source = ["ict"], expr = "block.front_gap + balancer.bolt_face - balancer.nose_gap" }
 key_width = { label = "Snout key width", value = 0.1875, kind = "thickness", confidence = "estimated", source = ["pro_products"], note = "The key a keyed aftermarket damper uses. It holds only the timing sprocket here, because the stock balancer has no keyway." }
 key_rise = { label = "Snout key above the snout", value = 0.09, kind = "thickness", confidence = "estimated", source = ["model"] }
 key_length = { label = "Snout key length", value = 1.1, kind = "thickness", confidence = "estimated", source = ["model"] }
@@ -414,6 +416,7 @@ intake_lobe_lift = { label = "Intake lobe lift", value = 0.3265, from = "base ci
 exhaust_lobe_lift = { label = "Exhaust lobe lift", value = 0.3241, from = "base circle", to = "lobe nose", confidence = "calculated", source = ["summit"], expr = "cam.exhaust_valve_lift / rocker.ratio" }
 core = { label = "Cam core", value = 1.15, kind = "diameter", confidence = "estimated", source = ["model"] }
 drilling = { label = "Cam center drilling", value = 0.62, kind = "diameter", confidence = "estimated", source = ["model"] }
+nose_gap = { label = "Cam end behind the block face", value = 0.02, kind = "clearance", confidence = "estimated", source = ["model"], note = "The retainer plate on that face keeps the cam from sliding forward." }
 
 [dims.lifter]
 body = { label = "Lifter body", value = 0.842, kind = "diameter", confidence = "published", source = ["summit"] }
@@ -558,16 +561,16 @@ plate_gap = { label = "Between chain plates", value = 0.004, kind = "clearance",
 pin = { label = "Timing chain pin", value = 0.14, kind = "diameter", confidence = "estimated", source = ["model"] }
 pin_gap = { label = "Chain pin clearance, on diameter", value = 0.003, kind = "clearance", confidence = "estimated", source = ["model"] }
 pin_end = { label = "Chain pin past its plate", value = 0.03, kind = "thickness", confidence = "estimated", source = ["model"] }
-forward = { label = "Timing chain ahead of the block", value = 0.73, from = "front face of the block", to = "middle of the chain", confidence = "estimated", source = ["model"] }
+forward = { label = "Timing chain ahead of the block", value = 0.43, from = "front face of the block", to = "middle of the chain", confidence = "estimated", source = ["model"], note = "Leaves room for the cam retainer plate behind it and the oil pump in front." }
 
 [dims.sprocket]
 tooth_width = { label = "Sprocket tooth width", value = 0.22, kind = "thickness", confidence = "estimated", source = ["model"] }
 tooth_height = { label = "Sprocket teeth above the pitch circle", value = 0.09, kind = "thickness", confidence = "estimated", source = ["model"] }
 flank = { label = "Sprocket tooth flank angle", value = 20, unit = "deg", confidence = "estimated", source = ["model"], note = "Checked so every roller leaves its tooth without touching." }
 crank_hub = { label = "Crank sprocket hub", value = 2.0, kind = "diameter", confidence = "estimated", source = ["model"] }
-crank_length = { label = "Crank sprocket length", value = 1.4, kind = "thickness", confidence = "estimated", source = ["model"], note = "The real one also drives the oil pump, which isn't drawn." }
+crank_length = { label = "Crank sprocket length", value = 1.7, kind = "thickness", confidence = "estimated", source = ["model"], note = "Reaches through the oil pump, whose inner gear it turns." }
 key_gap = { label = "Key in the crank sprocket", value = 0.003, kind = "clearance", confidence = "estimated", source = ["model"] }
-cam_hub = { label = "Cam sprocket hub", value = 1.9, kind = "diameter", confidence = "estimated", source = ["model"] }
+cam_hub = { label = "Cam sprocket hub", value = 1.8, kind = "diameter", confidence = "estimated", source = ["model"] }
 cam_bore = { label = "Cam sprocket center hole", value = 0.47, kind = "diameter", confidence = "estimated", source = ["lingenfelter"], note = "Scaled from the photo." }
 cam_holes = { label = "Cam sprocket lightening holes", value = 9, unit = "count", confidence = "estimated", source = ["lingenfelter"], note = "Counted in the photo." }
 cam_hole = { label = "Cam sprocket lightening holes, size", value = 0.8, kind = "diameter", confidence = "estimated", source = ["lingenfelter"], note = "Scaled from the photo." }
@@ -579,6 +582,9 @@ cam_bolt_length = { label = "Cam sprocket bolt length", value = 35, unit = "mm",
 cam_bolt_hex = { label = "Cam sprocket bolt hex, across corners", value = 0.45, kind = "diameter", confidence = "estimated", source = ["model"] }
 cam_bolt_flange = { label = "Cam sprocket bolt flange", value = 0.52, kind = "diameter", confidence = "estimated", source = ["model"] }
 cam_bolt_head = { label = "Cam sprocket bolt hex height", value = 0.2, kind = "thickness", confidence = "estimated", source = ["model"] }
+
+[dims.front_seal]
+inside = { label = "Front seal, inside", value = 54.1, unit = "mm", kind = "diameter", confidence = "estimated", source = ["seal_search"], note = "Seen only in search results." }
 
 [dims.balancer]
 six_rib = { label = "Balancer, main belt pulley", value = 7.33, kind = "diameter", confidence = "published", source = ["ict"], note = "The Corvette balancer, GM 12560115. Six ribs." }
@@ -592,7 +598,7 @@ rib_pitch = { label = "Belt rib spacing", value = 3.56, unit = "mm", from = "one
 groove_angle = { label = "Belt groove angle", value = 40, unit = "deg", confidence = "estimated", source = ["belt_standard"] }
 groove_depth = { label = "Belt groove depth", value = 0.11, kind = "thickness", confidence = "estimated", source = ["model"] }
 groove_land = { label = "Flat between belt grooves", value = 0.028, kind = "thickness", confidence = "estimated", source = ["model"] }
-hub = { label = "Balancer hub", value = 2.3, kind = "diameter", confidence = "estimated", source = ["model"] }
+hub = { label = "Balancer hub", value = 2.12992, kind = "diameter", confidence = "estimated", source = ["seal_search"], expr = "front_seal.inside / 25.4", note = "The inside of the front seal that runs on it." }
 web = { label = "Balancer web", value = 0.45, kind = "thickness", confidence = "estimated", source = ["model"] }
 web_back = { label = "Balancer web behind the bolt face", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
 rim = { label = "Balancer inner rim", value = 0.3, kind = "thickness", confidence = "estimated", source = ["model"] }
@@ -946,7 +952,7 @@ turns = "crank"
 trim = "#17191c"
 color = "#59616b"
 explode = [-6.5, 0.0, 6.0]
-dims = ["balancer.six_rib", "balancer.four_rib", "balancer.six_rib_forward", "balancer.four_rib_forward", "balancer.edge_forward", "balancer.bolt_face", "crank.snout", "balancer.rib_pitch"]
+dims = ["balancer.six_rib", "balancer.four_rib", "balancer.six_rib_forward", "balancer.four_rib_forward", "balancer.edge_forward", "balancer.bolt_face", "crank.snout", "balancer.rib_pitch", "front_seal.inside"]
 
 [parts.crank_bolt]
 label = "Crank bolt"
