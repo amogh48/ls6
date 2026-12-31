@@ -154,7 +154,7 @@ Milestone 4:
 
 # Result
 
-Both milestones are finished on `milestone-3`. Nothing was pushed.
+Both milestones are finished on `milestone-3`. Nothing was pushed overnight.
 
 | | |
 |---|---|

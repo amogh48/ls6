@@ -13,7 +13,7 @@ It's a static page, built for desktop Chrome and iPhone Safari.
 
 **See it live:** <https://amogh48.github.io/ls6/>
 
-**Status:** the block, heads, intake and covers, and then the timing chain, balancer, flywheel and starter, are finished on the `milestone-3` branch and aren't published yet. The live site still shows the eight cylinders without them. Both versions run smoothly on a real iPhone.
+**Status:** everything described above is finished and on the live site. It runs smoothly on a real iPhone. The front cover, oil pump, oil pan and clutch aren't modeled.
 
 This is an unofficial, personal project. Corvette and Z06 are trademarks of General Motors, which has no part in it.
 
