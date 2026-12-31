@@ -13,7 +13,7 @@ import build123d as b
 import numpy as np
 
 from .castings import MM, between, bolts, rows
-from .kinematics import VALVES, Mechanism, turn_z
+from .kinematics import VALVES, Mechanism
 from .solids import box, hex_y, prism, rod_y, rod_z
 
 LONG = 40  # further than any cut needs to reach
@@ -128,7 +128,7 @@ def block(m: Mechanism) -> b.Part:
             cuts.append(on_bank(m, side, b.Pos(0, 0, z) * rod_y(s["block.bore"] / 2, low - s["block.sleeve"], deck + 1)))
             for v in VALVES:
                 spot = b.Pos(float(m.cam_center[0]), 0, z + m.lifter_z[v] - m.bore_z)
-                cuts.append(on_bank(m, side, spot * rod_y(lifter, s["cam.cam_to_crank"] * float(-turn_z(-m.bank)[0][2]), s["block.lifter_top"] + 1)))
+                cuts.append(on_bank(m, side, spot * rod_y(lifter, float(m.cam_center[1]), s["block.lifter_top"] + 1)))
         for one, two in zip(rows(m)[::2], rows(m)[1::2]):
             x = float(m.cam_center[0])
             z0, z1 = one + s["block.pocket_end"], two - s["block.pocket_end"]
@@ -137,7 +137,7 @@ def block(m: Mechanism) -> b.Part:
             size, length = _bolt(m, name)
             deep = y - length - s["block.hole_end"]
             cuts.append(on_bank(m, side, b.Pos(x, 0, z) * rod_y(size / 2 + s["head.thread_gap"], deep, deck + 1)))
-    for shape_name, spot, turn in cap_bolts(m):
+    for shape_name, spot, turn, _ in cap_bolts(m):
         size, length = _cap_bolt(m, shape_name)
         hole = rod_y(size / 2 + s["head.thread_gap"], -length - s["block.hole_end"], 0)
         cuts.append(b.Pos(*spot) * b.Rot(0, 0, turn) * hole)
@@ -166,14 +166,14 @@ def _cap_bolt(m: Mechanism, name: str) -> tuple[float, float]:
     return s["main_cap.side_size" if which == "side" else "main_cap.size"] / MM, s[f"main_cap.{which}_length"] / MM
 
 
-def cap_bolts(m: Mechanism) -> list[tuple[str, tuple[float, float, float], float]]:
-    """Every main cap bolt: shape, the point under its head, and how far it is turned from pointing up."""
+def cap_bolts(m: Mechanism) -> list[tuple[str, tuple[float, float, float], float, int]]:
+    """Every main cap bolt: shape, the point under its head, how far it is turned from pointing up, and its cap."""
     s, out = m.spec, []
-    for z in mains(m):
+    for k, z in enumerate(mains(m), 1):
         for side in SIDES:
             for which in ("inner", "outer"):
-                out.append((f"cap_bolt_{which}", (side * s[f"main_cap.{which}"], -s["main_cap.seat"], z), 180))
-            out.append(("cap_bolt_side", (side * s["main_cap.side_seat"], -s["main_cap.side_height"], z), -side * 90))
+                out.append((f"cap_bolt_{which}", (side * s[f"main_cap.{which}"], -s["main_cap.seat"], z), 180, k))
+            out.append(("cap_bolt_side", (side * s["main_cap.side_seat"], -s["main_cap.side_height"], z), -side * 90, k))
     return out
 
 
@@ -184,8 +184,8 @@ def main_cap(m: Mechanism) -> b.Part:
     side = [(half, 0), (half, -s["main_cap.shoulder"]), (s["main_cap.foot"], -seat), (s["main_cap.keel"], -seat), (s["main_cap.keel"], -s["main_cap.depth"])]
     shape = prism(side + [(-x, y) for x, y in reversed(side)], width)
     cuts = [rod_z(s["block.main_housing"] / 2, 2 * width)]
-    for name, (x, y, z), turn in cap_bolts(m):
-        if z == mains(m)[0]:
+    for name, (x, y, _), turn, k in cap_bolts(m):
+        if k == 1:
             size, length = _cap_bolt(m, name)
             gap = s["head.thread_gap"] if name == "cap_bolt_side" else s["main_cap.hole_gap"]
             cuts.append(b.Pos(x, y, 0) * b.Rot(0, 0, turn) * rod_y(size / 2 + gap, -length - s["block.hole_end"], 1))

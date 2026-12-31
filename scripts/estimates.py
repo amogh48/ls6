@@ -9,9 +9,10 @@ from ls6.spec import load
 
 README = Path(__file__).resolve().parents[1] / "README.md"
 START, END = "<!-- estimates:start -->\n", "<!-- estimates:end -->"
-NAMES = {"block": "Block (bore and deck)", "pin": "Wrist pin", "cam": "Camshaft", "rod": "Connecting rod",
-         "crank": "Crankshaft", "spring": "Spring, retainer and locks", "rocker": "Rocker, trunnion and bolt"}
-UNITS = {"in": " in", "deg": "°", "ratio": "", "count": "", "text": ""}
+NAMES = {"pin": "Wrist pin", "cam": "Camshaft", "rod": "Connecting rod",
+         "crank": "Crankshaft", "head_bolt": "Head bolts", "gasket": "Head gasket", "head": "Cylinder head", "main_cap": "Main bearing caps and bolts",
+         "main_bearing": "Main bearings", "cam_bearing": "Cam bearings", "spring": "Spring, retainer and locks", "rocker": "Rocker, trunnion and bolt"}
+UNITS = {"in": " in", "mm": " mm", "cc": " cc", "deg": "°", "ratio": "", "count": "", "text": ""}
 
 
 def table() -> str:

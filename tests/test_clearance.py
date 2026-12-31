@@ -24,7 +24,8 @@ def changed(**values):
 
 SHARES = 6
 SOME = np.arange(0, 720, 30)
-BANK = "block.1.3.5.7"
+PIECES = 6 + 17 + 1 + 5 + 20 + 10 + 10 + 5 + 2 * 17 + 8 * 18  # crank, cam, block and its fittings, heads, cylinders
+PAIRS = PIECES * (PIECES - 1) // 2 - 6 * 5 // 2 - 17 * 16 // 2  # the crank and cam are each one part
 
 
 @pytest.fixture(scope="session")
@@ -47,41 +48,43 @@ def pairs_of(checker):
 
 def test_every_pair_is_covered_once(checker, mech):
     names = [x.name for x in checker.bodies]
-    drawn = {k for k, p in mech.spec.raw["parts"].items() if not p.get("reference")}
-    assert {x.part for x in checker.bodies} == drawn | {collide.BLOCK}  # the block stands in for the bore and deck
-    assert len(set(names)) == len(names) == 6 + 17 + 2 + 8 * 18  # crank, cam, banks, and each cylinder's own parts
-    whole = {x.name: x.part for x in checker.bodies if x.part in ("crank", "cam", collide.BLOCK)}
+    assert {x.part for x in checker.bodies} == set(mech.spec.raw["parts"])
+    assert len(set(names)) == len(names) == PIECES
+    whole = {x.name: x.part for x in checker.bodies if x.part in ("crank", "cam")}
     every = {frozenset((p, q)) for i, p in enumerate(names) for q in names[i + 1 :]}
     every -= {p for p in every if p <= set(whole) and len({whole[n] for n in p}) == 1}  # pieces of one solid part
     covered = [p for p, _, _ in pairs_of(checker)]
-    assert len(covered) == len(set(covered)) == len(every) == 14044
+    assert len(covered) == len(set(covered)) == len(every) == PAIRS == 31475
     assert set(covered) == every
 
 
 def test_every_joint_is_treated_as_one(checker):
     """A contact or running fit in any cylinder must not slip through as an ordinary gap, or the reverse."""
     kinds = [kind for _, kind, _ in pairs_of(checker)]
-    assert kinds.count("contact") == 8 * 10
-    assert kinds.count("fixed") == 8 * 4
-    assert kinds.count("fit") == 8 * 6 + 4  # and the two rods side by side on each journal
+    # Head bolts, gaskets on both faces, main caps, their bolts from below and from the sides.
+    assert kinds.count("contact") == 8 * 14 + 30 + 4 + 5 + 20 + 10
+    assert kinds.count("seat") == 16
+    # Each main bearing's halves in the block and cap and against each other, and the cam bearings.
+    assert kinds.count("fixed") == 8 * 4 + 10 + 10 + 5 + 5
+    # Two rods side by side on each journal, the crank and cam in their bearings, bolts through holes.
+    assert kinds.count("fit") == 8 * 9 + 4 + (4 * 10 + 4) + 5 + 30 + 30 + 20 + 10
 
 
 @pytest.mark.long
 @pytest.mark.parametrize("share", range(SHARES))
-def test_nothing_intersects_through_720(mech, checker, share):
+def test_nothing_intersects_through_720(checker, share):
     """All pairs at every degree. Split up only so the parts run side by side."""
-    results = checker.run(collide.shares(mech, SHARES)[share])
-    assert sum(r.count for r in results) + len(checker.never) == 14044
+    results = checker.run_share(share, SHARES)
+    assert sum(r.count for r in results) + len(checker.never) == PAIRS
     assert [r for r in results if not r.ok] == []
     assert min(r.inches for r in results) > 0.04
 
 
 @pytest.mark.long
 @pytest.mark.parametrize("share", range(SHARES))
-def test_nothing_intersects_fully_exploded(mech, apart, share):
-    results = apart.run(collide.shares(mech, SHARES)[share])
-    n = 6 + 17 + 8 * 18
-    assert sum(r.count for r in results) + len(apart.never) == n * (n - 1) // 2 - 6 * 5 // 2 - 17 * 16 // 2
+def test_nothing_intersects_fully_exploded(apart, share):
+    results = apart.run_share(share, SHARES)
+    assert sum(r.count for r in results) + len(apart.never) == PAIRS
     assert [r for r in results if r.hits] == []
 
 
@@ -126,6 +129,38 @@ def test_reused_results_hold_when_tested_directly(mech, a, b):
     for own in (0, 120, 245, 363, 480, 600):
         gaps = [k.run([(own + fires[c]) % 720])[0].inches for k, c in ((first, 1), (other, 6))]
         assert gaps[0] == pytest.approx(gaps[1], abs=1e-6), own
+
+
+@pytest.mark.parametrize("a, b", [("valve_exhaust.1", "piston.1"), ("head.1.3.5.7", "piston.1"), ("spring_intake.1", "valve_intake.1")])
+def test_skipping_what_cannot_be_closer_changes_nothing(mech, a, b):
+    """The check leaves out degrees where the parts haven't moved far enough to matter."""
+    checker = collide.Checker(mech, [(a, b)])
+    span = range(330, 390)
+    together = checker.run(span)[0]
+    apart = min((checker.run([k])[0] for k in span), key=lambda r: r.inches)  # a run of one can skip nothing
+    assert np.isfinite(together.inches)
+    assert (together.inches, together.crank) == (apart.inches, apart.crank)
+
+
+@pytest.mark.parametrize("move, hits, loose", [(0, 0, 0), (0.002, True, 0), (-0.002, 0, True)])
+def test_a_valve_off_its_seat_is_caught(mech, move, hits, loose):
+    """Up into the head is an overlap. Hanging open when it should be shut is a leak."""
+    bodies = layout.Engine(mech).bodies(np.arange(720))
+    bodies = [replace(x, spot=x.spot + move * x.turn[:, :, 1]) if x.role == "valve_exhaust" else x for x in bodies]
+    r = collide.Checker(mech, [("head.1.3.5.7", "valve_exhaust.1")], bodies=bodies).run([0])[0]  # shut at top center
+    assert (bool(r.hits), bool(r.loose)) == (bool(hits), bool(loose))
+
+
+def test_main_bearing_parts_only_join_at_their_own_bearing(mech):
+    kinds = {frozenset((g, k)): x for g, k, x in (tuple(p) + (kind,) for p, kind, _ in pairs_of(collide.Checker(mech, [
+        ("main_cap.1", "cap_bolt.1.1"), ("main_cap.2", "cap_bolt.1.1"), ("main_bearing.1.upper", "main_bearing.1.lower"),
+        ("main_bearing.1.upper", "main_bearing.2.lower"), ("crank_end.1", "main_bearing.1.upper"),
+    ])))}
+    assert kinds[frozenset(("main_cap.1", "cap_bolt.1.1"))] == "contact"
+    assert kinds[frozenset(("main_cap.2", "cap_bolt.1.1"))] in ("gap", "never")
+    assert kinds[frozenset(("main_bearing.1.upper", "main_bearing.1.lower"))] == "fixed"
+    assert kinds[frozenset(("main_bearing.1.upper", "main_bearing.2.lower"))] in ("gap", "never")
+    assert kinds[frozenset(("crank_end.1", "main_bearing.1.upper"))] == "fit"
 
 
 def test_pieces_with_the_same_name_are_refused(mech):
@@ -177,13 +212,13 @@ def rim_to_wall(m, v):
 def test_valve_to_bore_two_ways(mech, v, want):
     by_geometry = rim_to_wall(mech, v)
     assert by_geometry == pytest.approx(want, abs=5e-4)
-    assert collide.smallest_gap(mech, f"valve_{v}.1", BANK).inches == pytest.approx(by_geometry, abs=0.001)
+    assert collide.smallest_gap(mech, f"valve_{v}.1", "block").inches == pytest.approx(by_geometry, abs=0.001)
 
 
 def test_even_valve_split_is_caught():
     m = changed(valve__intake_forward=0.955, valve__exhaust_rearward=0.955)
     assert rim_to_wall(m, "intake") == pytest.approx(-0.0347, abs=5e-4)
-    assert collide.smallest_gap(m, "valve_intake.1", BANK).hits > 0
+    assert collide.smallest_gap(m, "valve_intake.1", "block").hits > 0
 
 
 def test_mistimed_cam_is_caught():

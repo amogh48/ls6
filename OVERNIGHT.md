@@ -68,6 +68,12 @@ The approved milestone 3 plan is in Claude Code's plan file, outside the repo.
 Update this after every step.
 
 - [x] M3 step 1: vertices packed into 16-bit positions and 8-bit normals. GLB 1,882,456 -> 1,353,944 bytes.
+- [x] File size: meshopt compression, lossless. With the heads added, 1,712,628 -> 699,820 bytes. No limit raised.
+- [x] M3 step 2: heads, gaskets, head bolts. Chamber 65, intake runner 210, exhaust runner 75 cc from the finished shapes.
+- [x] Crank fixes: six counterweights, main drilling 24.5 mm from the rear, front main solid.
+- [x] M3 step 3: block, main caps, main and cam bearings.
+- [x] M3 step 4: full collision check, 31,475 pairs at every degree, no parts intersect. Exploded offsets set.
+- [ ] M3 step 5: covers, intake and fuel rails. Drafted outside the repo.
 
 # Choices made for Amogh
 
@@ -75,3 +81,6 @@ Update this after every step.
 - The rocker rail is drawn as part of the head. The real one is a separate steel strip.
 - Spark plugs aren't modeled, so the heads have open plug holes.
 - Head gasket: 0.051 in thick, 3.920 bore (Chevrolet catalog, seen through search), not the 0.054 that would land closer to 10.5:1.
+- Removing the two counterweights beside the center main makes no more room for the block's center web: the crank arms still sweep 3.13 in, against 3.05 for the counterweights.
+- The two short head bolts per head go in holes 9 and 10 (Summit). That those are the outboard ones at each end is my reading.
+- The crank flange is taken as the narrow one, 0.857 in past the rear main (forum), flush with the block's rear face.

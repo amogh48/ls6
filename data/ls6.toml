@@ -128,7 +128,7 @@ pan_rail = { label = "Oil pan rail", value = 0.35, kind = "thickness", confidenc
 flange_half_width = { label = "Transmission flange from center", value = 9.055, from = "crank axis", to = "side of the flange", confidence = "estimated", source = ["model"], expr = "block.width / 2" }
 flange_top = { label = "Transmission flange top", value = 9.0, from = "crank axis", to = "top of the flange", confidence = "estimated", source = ["model"] }
 flange_waist = { label = "Transmission flange shoulder", value = 3.0, from = "crank axis", to = "where the flange starts to narrow", confidence = "estimated", source = ["model"] }
-flange_taper = { label = "Transmission flange top width, as a share of its full width", value = 0.6, unit = "ratio", confidence = "estimated", source = ["model"] }
+flange_taper = { label = "Transmission flange top width, as a share of its full width", value = 0.42, unit = "ratio", confidence = "estimated", source = ["model"] }
 flange_thickness = { label = "Transmission flange thickness", value = 0.5, kind = "thickness", confidence = "estimated", source = ["model"] }
 bulkhead = { label = "Bulkhead thickness", value = 0.8, kind = "thickness", confidence = "estimated", source = ["model"], note = "All five alike. The crank's arms sweep past both sides of each one." }
 bay = { label = "Crankcase bay", value = 4.2, kind = "radius", confidence = "estimated", source = ["model"] }
@@ -200,11 +200,11 @@ cover_corner = { label = "Valve cover surface corners", value = 0.6, kind = "rad
 cover_rail = { label = "Valve cover rail", value = 0.33, kind = "thickness", confidence = "estimated", source = ["model"] }
 floor = { label = "Floor under the valve cover", value = 2.9, from = "block deck surface", to = "floor between the springs", confidence = "estimated", source = ["model"] }
 
-chamber_outboard = { label = "Chamber, plug side", value = 1.733, from = "bore center", to = "chamber wall on the plug side", confidence = "estimated", source = ["model"] }
-chamber_plug_corner = { label = "Chamber corner, plug side", value = 0.7, kind = "radius", confidence = "estimated", source = ["model"] }
-chamber_valve_gap = { label = "Chamber wall to valve head", value = 0.06, kind = "clearance", confidence = "estimated", source = ["model"] }
+chamber_outboard = { label = "Chamber, plug side", value = 1.9, from = "bore center", to = "chamber wall on the plug side", confidence = "estimated", source = ["model"], note = "Set so the chamber holds its published volume." }
+chamber_plug_corner = { label = "Chamber corner, plug side", value = 1.2, kind = "radius", confidence = "estimated", source = ["model"] }
+chamber_valve_gap = { label = "Chamber wall to valve head", value = 0.124, kind = "clearance", confidence = "estimated", source = ["model"] }
 chamber_edge = { label = "Chamber inside the gasket bore", value = 0.005, kind = "clearance", confidence = "estimated", source = ["model"] }
-chamber_recess = { label = "Valve face below the chamber roof", value = 0.042, kind = "thickness", confidence = "estimated", source = ["model"], note = "Set so the chamber holds its published volume." }
+chamber_recess = { label = "Valve face below the chamber roof", value = 0.042, kind = "thickness", confidence = "estimated", source = ["model"] }
 seat_inset = { label = "Valve seat in from the valve's edge", value = 0.015, kind = "thickness", confidence = "estimated", source = ["model"] }
 seat_relief = { label = "Clearance around the closed valve's edge", value = 0.03, kind = "clearance", confidence = "estimated", source = ["model"] }
 intake_seat_width = { label = "Intake valve seat width", value = 0.04, kind = "thickness", confidence = "estimated", source = ["racingcars"] }
@@ -217,24 +217,24 @@ exhaust_throat = { label = "Exhaust throat, as a share of the valve head", value
 intake_port_tall = { label = "Intake port height", value = 3.125, kind = "thickness", confidence = "estimated", source = ["lsxdr"] }
 intake_port_width = { label = "Intake port width", value = 1.0, kind = "thickness", confidence = "estimated", source = ["lsxdr"] }
 intake_port_height = { label = "Intake port center above deck", value = 2.35, from = "block deck surface", to = "middle of the intake port opening", confidence = "estimated", source = ["model"] }
-intake_port_z = { label = "Intake port forward of bore", value = -0.125, from = "bore center", to = "middle of the intake port, along the crank", confidence = "estimated", source = ["model"], note = "Midway between the cylinder's two pushrods." }
+intake_port_z = { label = "Intake port forward of bore", value = -0.29, from = "bore center", to = "middle of the intake port, along the crank", confidence = "estimated", source = ["model"], note = "Midway between the cylinder's two pushrods." }
 intake_port_arch = { label = "Intake port top corners", value = 0.45, kind = "radius", confidence = "estimated", source = ["model"] }
 intake_port_corner = { label = "Intake port bottom corners", value = 0.2, kind = "radius", confidence = "estimated", source = ["model"] }
 intake_port_slope = { label = "Intake runner's fall at the bowl", value = 14, unit = "deg", confidence = "estimated", source = ["model"] }
 intake_bowl_height = { label = "Intake bowl center", value = 0.95, from = "closed valve face", to = "bowl center, along the stem", confidence = "estimated", source = ["model"] }
-intake_bowl_width = { label = "Intake runner width at the bowl", value = 1.40, kind = "thickness", confidence = "estimated", source = ["model"], note = "Set so the runner holds its published volume." }
+intake_bowl_width = { label = "Intake runner width at the bowl", value = 1.37, kind = "thickness", confidence = "estimated", source = ["model"], note = "Set so the runner holds its published volume." }
 intake_bowl_tall = { label = "Intake runner height at the bowl", value = 1.45, kind = "thickness", confidence = "estimated", source = ["model"] }
 intake_bowl_corner = { label = "Intake runner corners at the bowl", value = 0.5, kind = "radius", confidence = "estimated", source = ["model"] }
-exhaust_port_tall = { label = "Exhaust port height", value = 1.45, kind = "thickness", confidence = "estimated", source = ["model"] }
+exhaust_port_tall = { label = "Exhaust port height", value = 1.25, kind = "thickness", confidence = "estimated", source = ["model"] }
 exhaust_port_width = { label = "Exhaust port width", value = 1.35, kind = "thickness", confidence = "estimated", source = ["model"] }
-exhaust_port_height = { label = "Exhaust port center above deck", value = 1.5, from = "block deck surface", to = "middle of the exhaust port opening", confidence = "estimated", source = ["model"] }
+exhaust_port_height = { label = "Exhaust port center above deck", value = 1.68, from = "block deck surface", to = "middle of the exhaust port opening", confidence = "estimated", source = ["model"] }
 exhaust_port_z = { label = "Exhaust port forward of bore", value = -1.08, from = "bore center", to = "middle of the exhaust port, along the crank", confidence = "estimated", source = ["model"], note = "In line with the exhaust valve." }
 exhaust_port_arch = { label = "Exhaust port top corners", value = 0.6, kind = "radius", confidence = "estimated", source = ["model"], note = "An arch over a flat floor makes the D shape." }
 exhaust_port_corner = { label = "Exhaust port bottom corners", value = 0.15, kind = "radius", confidence = "estimated", source = ["model"] }
-exhaust_port_slope = { label = "Exhaust runner's rise at the bowl", value = 15, unit = "deg", confidence = "estimated", source = ["model"] }
+exhaust_port_slope = { label = "Exhaust runner's rise at the bowl", value = 22, unit = "deg", confidence = "estimated", source = ["model"] }
 exhaust_bowl_height = { label = "Exhaust bowl center", value = 0.8, from = "closed valve face", to = "bowl center, along the stem", confidence = "estimated", source = ["model"] }
-exhaust_bowl_width = { label = "Exhaust runner width at the bowl", value = 1.165, kind = "thickness", confidence = "estimated", source = ["model"], note = "Set so the runner holds its published volume." }
-exhaust_bowl_tall = { label = "Exhaust runner height at the bowl", value = 1.0, kind = "thickness", confidence = "estimated", source = ["model"] }
+exhaust_bowl_width = { label = "Exhaust runner width at the bowl", value = 1.1, kind = "thickness", confidence = "estimated", source = ["model"], note = "Set so the runner holds its published volume." }
+exhaust_bowl_tall = { label = "Exhaust runner height at the bowl", value = 0.95, kind = "thickness", confidence = "estimated", source = ["model"] }
 exhaust_bowl_corner = { label = "Exhaust runner corners at the bowl", value = 0.4, kind = "radius", confidence = "estimated", source = ["model"] }
 port_wall = { label = "Wall around the intake runner", value = 0.15, kind = "thickness", confidence = "estimated", source = ["model"] }
 
@@ -251,7 +251,7 @@ rail_half_width = { label = "Rocker rail half width", value = 0.3, kind = "thick
 rail_length = { label = "Rocker rail under each rocker", value = 1.2, kind = "thickness", confidence = "estimated", source = ["model"] }
 rocker_hole_end = { label = "Rocker bolt hole past the bolt", value = 0.1, kind = "clearance", confidence = "estimated", source = ["model"] }
 thread_gap = { label = "Gap shown between a bolt and its threads", value = 0.003, kind = "clearance", confidence = "estimated", source = ["model"], note = "Threads are drawn as smooth holes." }
-pushrod_hole = { label = "Pushrod hole", value = 0.52, kind = "diameter", confidence = "estimated", source = ["model"] }
+pushrod_hole = { label = "Pushrod hole", value = 0.48, kind = "diameter", confidence = "estimated", source = ["model"] }
 
 bolt_row = { label = "Main head bolt rows", value = 2.25, from = "bore center", to = "bolt center, across the head", confidence = "estimated", source = ["model"] }
 bolt_seat = { label = "Main head bolt seat", value = 2.9, from = "block deck surface", to = "underside of the bolt head", confidence = "estimated", source = ["model"], note = "Low enough for the published short bolts to reach their threads." }
@@ -536,105 +536,105 @@ label = "Camshaft"
 group = "Valvetrain"
 shared = true
 color = "#e0a458"
-explode = [0.0, 0.0, 0.0]
+explode = [0.0, 0.0, 21.5]
 dims = ["layout.firing_order", "layout.driver_valves", "layout.passenger_valves", "cam.cam_to_crank", "cam.base_radius", "cam.intake_lobe_lift", "cam.exhaust_lobe_lift", "cam.intake_duration_050", "cam.exhaust_duration_050", "cam.lsa", "cam.intake_centerline", "cam.exhaust_centerline", "cam.lobe_width", "cam.core", "cam.intake_duration_006", "cam.exhaust_duration_006", "cam.intake_duration_200", "cam.exhaust_duration_200", "cam.ramp_half_angle", "cam.journal"]
 
 [parts.lifter_intake]
 label = "Intake lifter"
 group = "Valvetrain"
 color = "#7fb7d6"
-explode = [1.0, 0.0, 0.0]
+explode = [2.4, 0.0, 0.0]
 dims = ["lifter.body", "lifter.roller", "lifter.seat_height", "lifter.bore_angle", "lifter.roller_width"]
 
 [parts.lifter_exhaust]
 label = "Exhaust lifter"
 group = "Valvetrain"
 color = "#d98c7a"
-explode = [1.0, 0.0, 0.0]
+explode = [2.4, 0.0, 0.0]
 dims = ["lifter.body", "lifter.roller", "lifter.seat_height", "lifter.bore_angle", "lifter.roller_width"]
 
 [parts.pushrod_intake]
 label = "Intake pushrod"
 group = "Valvetrain"
 color = "#5b9fc4"
-explode = [2.2, 0.0, 0.0]
+explode = [3.4, 0.0, 0.0]
 dims = ["pushrod.length", "pushrod.end_offset", "pushrod.center_distance", "pushrod.ball", "pushrod.tube", "pushrod.oil_hole", "pushrod.gauge_hole"]
 
 [parts.pushrod_exhaust]
 label = "Exhaust pushrod"
 group = "Valvetrain"
 color = "#c9705c"
-explode = [2.2, 0.0, 0.0]
+explode = [3.4, 0.0, 0.0]
 dims = ["pushrod.length", "pushrod.end_offset", "pushrod.center_distance", "pushrod.ball", "pushrod.tube", "pushrod.oil_hole", "pushrod.gauge_hole"]
 
 [parts.rocker_intake]
 label = "Intake rocker"
 group = "Valvetrain"
 color = "#8cc3de"
-explode = [6.9841, 0.8800, 0.0]
+explode = [14.4, 1.12, 0.0]
 dims = ["rocker.ratio", "rocker.valve_arm", "rocker.pushrod_arm", "rocker.pad_radius", "rocker.pivot_above_deck", "rocker.pivot_inboard", "rocker.hub_width", "rocker.nose_width", "rocker.pad_above_deck", "rocker.pad_inboard", "rocker.ball_below_pivot", "rocker.ball_inboard"]
 
 [parts.rocker_exhaust]
 label = "Exhaust rocker"
 group = "Valvetrain"
 color = "#e09a88"
-explode = [6.9841, 0.8800, 0.0]
+explode = [14.4, 1.12, 0.0]
 dims = ["rocker.ratio", "rocker.valve_arm", "rocker.pushrod_arm", "rocker.pad_radius", "rocker.pivot_above_deck", "rocker.pivot_inboard", "rocker.hub_width", "rocker.nose_width", "rocker.pad_above_deck", "rocker.pad_inboard", "rocker.ball_below_pivot", "rocker.ball_inboard"]
 
 [parts.valve_intake]
 label = "Intake valve"
 group = "Valvetrain"
 color = "#4d8fb5"
-explode = [3.7, 0.0, 0.0]
+explode = [4.6, 0.0, 0.0]
 dims = ["valve.intake_diameter", "valve.intake_length", "valve.angle", "valve.intake_forward", "valve.intake_face_above_deck", "valve.intake_face_inboard", "cam.intake_valve_lift", "valve.stem", "valve.margin", "valve.spacing"]
 
 [parts.valve_exhaust]
 label = "Exhaust valve"
 group = "Valvetrain"
 color = "#b85a45"
-explode = [3.7, 0.0, 0.0]
+explode = [4.6, 0.0, 0.0]
 dims = ["valve.exhaust_diameter", "valve.exhaust_length", "valve.angle", "valve.exhaust_rearward", "valve.exhaust_face_above_deck", "valve.exhaust_face_inboard", "cam.exhaust_valve_lift", "valve.stem", "valve.margin", "valve.spacing"]
 
 [parts.spring_intake]
 label = "Intake spring"
 group = "Valvetrain"
 color = "#7a86d1"
-explode = [4.8591, 0.3106, 0.0]
+explode = [12.2, 0.54, 0.0]
 dims = ["spring.installed_height", "spring.base_diameter", "spring.top_diameter", "spring.wire", "spring.coils", "spring.ground"]
 
 [parts.spring_exhaust]
 label = "Exhaust spring"
 group = "Valvetrain"
 color = "#a578c9"
-explode = [4.8591, 0.3106, 0.0]
+explode = [12.2, 0.54, 0.0]
 dims = ["spring.installed_height", "spring.base_diameter", "spring.top_diameter", "spring.wire", "spring.coils", "spring.ground"]
 
 [parts.retainer_intake]
 label = "Intake retainer and locks"
 group = "Valvetrain"
 color = "#a9c7d9"
-explode = [6.0182, 0.6212, 0.0]
+explode = [13.4, 0.86, 0.0]
 dims = ["spring.retainer_diameter", "spring.retainer_thickness", "spring.tip_to_retainer"]
 
 [parts.trunnion_intake]
 label = "Intake rocker trunnion and bolt"
 group = "Valvetrain"
 color = "#6f7f8c"
-explode = [8.4330, 1.2682, 0.0]
+explode = [15.8, 1.5, 0.0]
 dims = ["rocker.trunnion", "rocker.trunnion_clearance", "rocker.bolt", "rocker.pivot_above_deck", "rocker.pivot_inboard"]
 
 [parts.retainer_exhaust]
 label = "Exhaust retainer and locks"
 group = "Valvetrain"
 color = "#d9b3a9"
-explode = [6.0182, 0.6212, 0.0]
+explode = [13.4, 0.86, 0.0]
 dims = ["spring.retainer_diameter", "spring.retainer_thickness", "spring.tip_to_retainer"]
 
 [parts.trunnion_exhaust]
 label = "Exhaust rocker trunnion and bolt"
 group = "Valvetrain"
 color = "#8c766f"
-explode = [8.4330, 1.2682, 0.0]
+explode = [15.8, 1.5, 0.0]
 dims = ["rocker.trunnion", "rocker.trunnion_clearance", "rocker.bolt", "rocker.pivot_above_deck", "rocker.pivot_inboard"]
 
 [parts.block]
@@ -650,7 +650,7 @@ label = "Main bearing caps"
 group = "Block and heads"
 shared = true
 color = "#6d7580"
-explode = [-11.2, 0.0, 0.0]
+explode = [-11.1, 0.0, 0.0]
 dims = ["block.main_housing", "main_cap.size", "main_cap.inner_length", "main_cap.outer_length", "main_cap.side_size", "main_cap.inner", "main_cap.outer"]
 
 [parts.cap_bolts]
@@ -667,7 +667,7 @@ group = "Block and heads"
 shared = true
 side = "driver"
 color = "#4e5661"
-explode = [2.1213, -2.1213, 0.0]
+explode = [2.83, -2.83, 0.0]
 dims = ["main_cap.side_size", "main_cap.side_length", "main_cap.side_height"]
 
 [parts.side_bolts_passenger]
@@ -676,15 +676,23 @@ group = "Block and heads"
 shared = true
 side = "passenger"
 color = "#4e5661"
-explode = [2.1213, -2.1213, 0.0]
+explode = [2.83, -2.83, 0.0]
 dims = ["main_cap.side_size", "main_cap.side_length", "main_cap.side_height"]
 
-[parts.main_bearings]
-label = "Main bearings"
+[parts.upper_bearings]
+label = "Upper main bearings"
 group = "Block and heads"
 shared = true
 color = "#c7b37a"
-explode = [-9.6, 0.0, 0.0]
+explode = [-3.6, 0.0, 0.0]
+dims = ["block.main_housing", "crank.main_journal", "main_bearing.width", "main_bearing.clearance"]
+
+[parts.lower_bearings]
+label = "Lower main bearings"
+group = "Block and heads"
+shared = true
+color = "#c7b37a"
+explode = [-9.5, 0.0, 0.0]
 dims = ["block.main_housing", "crank.main_journal", "main_bearing.width", "main_bearing.clearance"]
 
 [parts.cam_bearings]
@@ -692,7 +700,7 @@ label = "Cam bearings"
 group = "Block and heads"
 shared = true
 color = "#c7a24a"
-explode = [0.0, 0.0, 0.0]
+explode = [0.0, 0.0, 21.5]
 dims = ["block.cam_housing_1", "block.cam_housing_2", "block.cam_housing_3", "cam.journal", "cam_bearing.width", "cam_bearing.clearance"]
 
 [parts.head_driver]
@@ -701,7 +709,7 @@ group = "Block and heads"
 shared = true
 side = "driver"
 color = "#a9b0b8"
-explode = [9.0, 0.0, 0.0]
+explode = [10.2, 0.0, 0.0]
 dims = ["head.compression_ratio", "head.chamber_volume", "head.intake_runner", "head.exhaust_runner", "head.height", "valve.angle", "valve.spacing", "head.intake_seat_width", "head.exhaust_seat_width", "head.seat_top_angle", "head.seat_throat_angle", "head.intake_port_tall", "head.intake_port_width", "head.guide_above_seat"]
 
 [parts.gasket_driver]
@@ -710,7 +718,7 @@ group = "Block and heads"
 shared = true
 side = "driver"
 color = "#5d646e"
-explode = [4.0, 0.0, 0.0]
+explode = [3.4, 0.0, 0.0]
 dims = ["gasket.thickness", "gasket.bore", "block.bore"]
 
 [parts.head_bolts_driver]
@@ -719,7 +727,7 @@ group = "Block and heads"
 shared = true
 side = "driver"
 color = "#717a86"
-explode = [12.0, 0.0, 0.0]
+explode = [13.3, 0.0, 0.0]
 dims = ["head_bolt.size", "head_bolt.long", "head_bolt.short", "head_bolt.edge_size", "head_bolt.edge_length", "head.bolt_row", "head.edge_bolt_row", "head.bolt_seat"]
 
 [parts.head_passenger]
@@ -728,7 +736,7 @@ group = "Block and heads"
 shared = true
 side = "passenger"
 color = "#a9b0b8"
-explode = [9.0, 0.0, 0.0]
+explode = [10.2, 0.0, 0.0]
 dims = ["head.compression_ratio", "head.chamber_volume", "head.intake_runner", "head.exhaust_runner", "head.height", "valve.angle", "valve.spacing", "head.intake_seat_width", "head.exhaust_seat_width", "head.seat_top_angle", "head.seat_throat_angle", "head.intake_port_tall", "head.intake_port_width", "head.guide_above_seat"]
 
 [parts.gasket_passenger]
@@ -737,7 +745,7 @@ group = "Block and heads"
 shared = true
 side = "passenger"
 color = "#5d646e"
-explode = [4.0, 0.0, 0.0]
+explode = [3.4, 0.0, 0.0]
 dims = ["gasket.thickness", "gasket.bore", "block.bore"]
 
 [parts.head_bolts_passenger]
@@ -746,7 +754,7 @@ group = "Block and heads"
 shared = true
 side = "passenger"
 color = "#717a86"
-explode = [12.0, 0.0, 0.0]
+explode = [13.3, 0.0, 0.0]
 dims = ["head_bolt.size", "head_bolt.long", "head_bolt.short", "head_bolt.edge_size", "head_bolt.edge_length", "head.bolt_row", "head.edge_bolt_row", "head.bolt_seat"]
 
 # ----------------------------------------------------------------- readouts

@@ -76,7 +76,7 @@ def describe(engine: Engine, crank: np.ndarray, read: dict[str, set[str]]) -> di
         shift = m.explode_shift(key) * METERS
         listed.append({
             "id": key, "label": p["label"], "group": p["group"], "color": p["color"], "shared": p.get("shared", False),
-            "reference": p.get("reference", False), "shade": p.get("shade", 1), "explode": np.round(shift, 6).tolist(), "dims": p["dims"],
+            "shade": p.get("shade", 1), "explode": np.round(shift, 6).tolist(), "dims": p["dims"],
             "shape": shape[key],
         })
     return {
@@ -106,7 +106,7 @@ def build_glb(m: Mechanism) -> bytes:
             morph = parts.Spring(m).morph(mesh.points / METERS, m.full_lift) * METERS
         writer.add_shape(shape, mesh, morph)
     for part, p in info.items():
-        writer.add_material(part, p["color"], p.get("reference", False))
+        writer.add_material(part, p["color"])
 
     shared = engine.shared_poses(crank)
     for part in [part for part, p in info.items() if p.get("shared")]:

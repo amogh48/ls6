@@ -166,7 +166,7 @@ A few estimates aren't numbers:
 
 <!-- estimates:start -->
 
-**160 of the 194 dimensions are estimates.**
+**301 of the 355 dimensions are estimates.**
 
 **Layout**
 
@@ -175,13 +175,184 @@ A few estimates aren't numbers:
 | Driver side valves, front to rear in each cylinder | intake-exhaust | From [LS1Tech, Valve layout](https://ls1tech.com/forums/generation-iii-internal-engine/1890587-valve-layout.html), [CorvetteForum and LS1Tech valve order threads](https://www.corvetteforum.com/forums/c5-tech/2826563-ls6-exhaust-intake-valve-which-are-which.html). |
 | Passenger side valves, front to rear in each cylinder | exhaust-intake | From [LS1Tech, Valve layout](https://ls1tech.com/forums/generation-iii-internal-engine/1890587-valve-layout.html). A reply in that thread disagrees. It also says both heads are identical, and turning one round reverses its order. |
 
-**Block (bore and deck)**
+**Block**
 
 | Item | Value | Basis |
 |---|---|---|
-| Bore length shown | 5.4 in | Chosen. |
-| Deck thickness in the intersection check | 0.5 in | Chosen. Not drawn. |
-| Deck shown past the bore | 0.55 in | Chosen. |
+| Bore length | 5.4 in | Chosen. |
+| Block length | 20.43 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). The source names no end points. |
+| Block width | 18.11 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). The source names no end points. |
+| Block face past the end main journals | 0.02 in | Chosen. |
+| Deck past the bore center, outboard | 2.95 in | Chosen. |
+| Bank outer wall | 3.6 in | Chosen. |
+| Driver side deck overhang | 2.4 in | Chosen. |
+| Valley floor | 9.65 in | Chosen. |
+| Skirt from center | 4.85 in | Chosen. |
+| Top of the straight skirt | 0.2 in | Chosen. |
+| Skirt depth | 2.6 in | Chosen. The skirt is known to reach below the crank. How far is chosen. |
+| Ribs stand out | 0.18 in | Chosen. |
+| Rib width | 0.8 in | Chosen. |
+| Oil pan rail | 0.35 in | Chosen. |
+| Transmission flange from center | 9.055 in | Follows from other values. |
+| Transmission flange top | 9 in | Chosen. |
+| Transmission flange shoulder | 3 in | Chosen. |
+| Transmission flange top width, as a share of its full width | 0.42 | Chosen. |
+| Transmission flange thickness | 0.5 in | Chosen. |
+| Bulkhead thickness | 0.8 in | Chosen. All five alike. The crank's arms sweep past both sides of each one. |
+| Crankcase bay | 4.2 in | Chosen. |
+| Rear seal opening | 5.2 in | Chosen. |
+| Opening behind the cam | 2.6 in | Chosen. |
+| Bore sleeve wall below the block | 0.15 in | Chosen. |
+| Bore sleeve modeled | 1.2 in | Chosen. |
+| Lifter clearance in its bore, on diameter | 0.0025 in | Chosen. |
+| Top of the lifter bores | 6.6 in | Chosen. |
+| Lifter pocket width | 1.1 in | Chosen. |
+| Lifter pocket past the bore center | 1.55 in | Chosen. |
+| Front head bolt bosses | 0.85 in | Chosen. |
+| Front head bolt boss depth | 3.4 in | Chosen. |
+| Bolt holes past the bolt | 0.15 in | Chosen. |
+| Side bolt seats | 0.85 in | Chosen. |
+| Core plugs | 1.6 in | Chosen. |
+| Core plug recess | 0.12 in | Chosen. |
+| Core plugs below deck | 2.4 in | Chosen. |
+
+**Main bearing caps and bolts**
+
+| Item | Value | Basis |
+|---|---|---|
+| Inner main cap bolts from center | 1.85 in | Chosen. |
+| Outer main cap bolts from center | 2.7 in | Chosen. |
+| Main cap bolt seats | 2.05 in | Chosen. |
+| Main cap half width | 3.75 in | Chosen. |
+| Main cap in its slot, each side | 0.002 in | Chosen. |
+| Main cap thickness | 0.78 in | Chosen. |
+| Main cap depth | 2.35 in | Chosen. |
+| Main cap shoulder | 1.6 in | Chosen. |
+| Main cap flat, half width | 3.3 in | Chosen. |
+| Main cap keel, half width | 1.35 in | Chosen. |
+| Main cap bolt holes, each side | 0.02 in | Chosen. |
+| Side bolts below the crank axis | 0.95 in | Chosen. |
+| Side bolt seat | 4.35 in | Chosen. |
+| Main cap bolt flange | 0.74 in | Chosen. |
+| Main cap bolt hex, across corners | 0.68 in | Chosen. |
+| Main cap bolt hex height | 0.4 in | Chosen. |
+| Side bolt flange | 0.66 in | Chosen. |
+| Side bolt hex, across corners | 0.51 in | Chosen. |
+| Side bolt hex height | 0.3 in | Chosen. |
+
+**Main bearings**
+
+| Item | Value | Basis |
+|---|---|---|
+| Main bearing width | 0.76 in | Chosen. |
+| Main bearing clearance, on diameter | 0.0015 in | Chosen. Chosen to match the rod bearings. |
+
+**Cam bearings**
+
+| Item | Value | Basis |
+|---|---|---|
+| Cam bearing width | 0.74 in | Chosen. |
+| Cam bearing clearance, on diameter | 0.002 in | Chosen. |
+
+**Cylinder head**
+
+| Item | Value | Basis |
+|---|---|---|
+| Head height | 4.732 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). |
+| Head past its end bolts | 0.62 in | Chosen. |
+| Deck face, inboard edge | 4.9 in | Chosen. |
+| Intake face inboard | 4.35 in | Chosen. |
+| Exhaust face outboard | 2.95 in | Chosen. |
+| Exhaust face height | 2.4 in | Chosen. |
+| Inboard ledge | 0.75 in | Chosen. |
+| Shelf outside the valve cover | 2.75 in | Chosen. |
+| Valve cover surface, outboard edge | 0.95 in | Chosen. |
+| Valve cover surface corners | 0.6 in | Chosen. |
+| Valve cover rail | 0.33 in | Chosen. |
+| Floor under the valve cover | 2.9 in | Chosen. |
+| Chamber, plug side | 1.9 in | Chosen. Set so the chamber holds its published volume. |
+| Chamber corner, plug side | 1.2 in | Chosen. |
+| Chamber wall to valve head | 0.124 in | Chosen. |
+| Chamber inside the gasket bore | 0.005 in | Chosen. |
+| Valve face below the chamber roof | 0.042 in | Chosen. |
+| Valve seat in from the valve's edge | 0.015 in | Chosen. |
+| Clearance around the closed valve's edge | 0.03 in | Chosen. |
+| Intake valve seat width | 0.04 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). |
+| Exhaust valve seat width | 0.07 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). |
+| Valve seat top cut | 30° | From [LS1Tech, LS1/LS6 Engine Dimensions & Clearances](https://ls1tech.com/forums/showthread.php?p=12096747). Seen only as quoted in search results. |
+| Valve seat throat cut | 60° | From [LS1Tech, LS1/LS6 Engine Dimensions & Clearances](https://ls1tech.com/forums/showthread.php?p=12096747). Seen only as quoted in search results. |
+| Intake throat, as a share of the valve head | 0.88 | Chosen. |
+| Exhaust throat, as a share of the valve head | 0.88 | Chosen. |
+| Intake port height | 3.125 in | From [The LSX Doctor, A Look into LS Cylinder Heads](http://www.thelsxdr.com/look-ls-cylinder-heads/). |
+| Intake port width | 1 in | From [The LSX Doctor, A Look into LS Cylinder Heads](http://www.thelsxdr.com/look-ls-cylinder-heads/). |
+| Intake port center above deck | 2.35 in | Chosen. |
+| Intake port forward of bore | -0.29 in | Chosen. Midway between the cylinder's two pushrods. |
+| Intake port top corners | 0.45 in | Chosen. |
+| Intake port bottom corners | 0.2 in | Chosen. |
+| Intake runner's fall at the bowl | 14° | Chosen. |
+| Intake bowl center | 0.95 in | Chosen. |
+| Intake runner width at the bowl | 1.37 in | Chosen. Set so the runner holds its published volume. |
+| Intake runner height at the bowl | 1.45 in | Chosen. |
+| Intake runner corners at the bowl | 0.5 in | Chosen. |
+| Exhaust port height | 1.25 in | Chosen. |
+| Exhaust port width | 1.35 in | Chosen. |
+| Exhaust port center above deck | 1.68 in | Chosen. |
+| Exhaust port forward of bore | -1.08 in | Chosen. In line with the exhaust valve. |
+| Exhaust port top corners | 0.6 in | Chosen. An arch over a flat floor makes the D shape. |
+| Exhaust port bottom corners | 0.15 in | Chosen. |
+| Exhaust runner's rise at the bowl | 22° | Chosen. |
+| Exhaust bowl center | 0.8 in | Chosen. |
+| Exhaust runner width at the bowl | 1.1 in | Chosen. Set so the runner holds its published volume. |
+| Exhaust runner height at the bowl | 0.95 in | Chosen. |
+| Exhaust runner corners at the bowl | 0.4 in | Chosen. |
+| Wall around the intake runner | 0.15 in | Chosen. |
+| Valve guide outside | 0.5 in | Chosen. |
+| Valve guide above spring seat | 0.682 in | From [LS1Tech, LS1/LS6 Engine Dimensions & Clearances](https://ls1tech.com/forums/showthread.php?p=12096747). Seen only as quoted in search results. |
+| Intake guide, lower end | 1.45 in | Chosen. |
+| Exhaust guide, lower end | 1.25 in | Chosen. |
+| Valve stem clearance, on diameter | 0.0015 in | Chosen. |
+| Spring seat | 1.48 in | Chosen. |
+| Rocker stand, along the crank | 0.5 in | Chosen. Fits inside the rocker's center slot. |
+| Rocker stand half width, across the head | 0.18 in | Chosen. |
+| Rocker stand height | 0.55 in | Chosen. |
+| Rocker rail half width | 0.3 in | Chosen. The real rail is a separate steel strip under each head's rockers. Drawn here as part of the head. |
+| Rocker rail under each rocker | 1.2 in | Chosen. |
+| Rocker bolt hole past the bolt | 0.1 in | Chosen. |
+| Gap shown between a bolt and its threads | 0.003 in | Chosen. Threads are drawn as smooth holes. |
+| Pushrod hole | 0.48 in | Chosen. |
+| Main head bolt rows | 2.25 in | Chosen. |
+| Main head bolt seat | 2.9 in | Chosen. Low enough for the published short bolts to reach their threads. |
+| Main head bolt boss | 0.96 in | Chosen. |
+| Clear space around a main bolt's head | 0.92 in | Chosen. |
+| Main head bolt hole | 0.475 in | Chosen. |
+| Small head bolt row | 4.63 in | Chosen. |
+| Small head bolt hole | 0.35 in | Chosen. |
+| Spark plug thread | 0.551 in | Chosen. M14. |
+| Spark plug seat | 0.86 in | Chosen. |
+| Spark plug seat from the chamber | 0.75 in | Chosen. |
+| Spark plug above the deck | 35° | Chosen. |
+| Spark plug tip outboard | 1.45 in | Chosen. |
+| Spark plug tip above deck | 0.65 in | Chosen. |
+| Spark plug forward of bore | 0.25 in | Chosen. |
+
+**Head bolts**
+
+| Item | Value | Basis |
+|---|---|---|
+| Main bolt flange | 0.86 in | Chosen. |
+| Bolt flange thickness | 0.09 in | Chosen. |
+| Main bolt hex, across corners | 0.68 in | Chosen. |
+| Main bolt hex height | 0.42 in | Chosen. |
+| Small bolt flange | 0.47 in | Chosen. |
+| Small bolt hex, across corners | 0.45 in | Chosen. |
+| Small bolt hex height | 0.3 in | Chosen. |
+
+**Head gasket**
+
+| Item | Value | Basis |
+|---|---|---|
+| Head gasket, compressed | 0.051 in | From [Chevrolet Performance head gaskets, 12498544](https://chevrolet.com/performance-parts/components/engine/ls-lt-lsx-series-blocks/cylinder-head-gaskets-and-bolt-kits). Seen only as quoted in search results. |
+| Head gasket bore | 3.92 in | From [Chevrolet Performance head gaskets, 12498544](https://chevrolet.com/performance-parts/components/engine/ls-lt-lsx-series-blocks/cylinder-head-gaskets-and-bolt-kits). Seen only as quoted in search results. |
 
 **Crankshaft**
 
@@ -195,7 +366,7 @@ A few estimates aren't numbers:
 | Web radius around rod journal | 1.32 in | Chosen. |
 | Web radius around main journal | 1.6 in | Chosen. |
 | Counterweight half angle | 62° | Chosen. |
-| Main journal drilling | 0.8 in | Chosen. |
+| Crank flange past the rear main | 0.857 in | From [LS1Tech, Gen III GM Small Block, a repost of an Engine Builder article by Doug Anderson](https://ls1tech.com/forums/new-ls1-owners-newbie-tech/599078-gen-iii-gm-small-block.html). Listed as the narrow flange, 0.857. Where that is measured from is assumed. |
 | Rod journal oil hole | 0.19 in | Chosen. |
 
 **Connecting rod**

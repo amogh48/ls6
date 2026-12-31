@@ -38,7 +38,7 @@ class Piece:
     rotation: np.ndarray  # quaternion
     position: np.ndarray
     cylinders: frozenset[int] = frozenset()  # the ones it serves
-    where: str = ""  # tells apart copies that serve no cylinder, or the same ones
+    where: str = ""  # tells apart copies that serve no cylinder, starting with which main bearing it is at
     kind: str = ""  # what it does, where several shapes do the same job
 
 
@@ -163,20 +163,27 @@ class Engine:
         return [Piece("main_cap", turn_z(0)[0], np.array([0, 0, z]), where=str(k)) for k, z in enumerate(block.mains(self.m), 1)]
 
     def _cap_bolts(self) -> list[Piece]:
-        found = [bolt for bolt in block.cap_bolts(self.m) if bolt[0] != "cap_bolt_side"]
-        return [Piece(shape, turn_z(turn)[0], np.array(spot), where=str(i), kind="cap_bolt") for i, (shape, spot, turn) in enumerate(found, 1)]
+        """Named for the main bearing they hold, like everything else here."""
+        return [
+            Piece(shape, turn_z(turn)[0], np.array(spot), where=f"{k}.{i}", kind="cap_bolt")
+            for i, (shape, spot, turn, k) in enumerate(block.cap_bolts(self.m), 1) if shape != "cap_bolt_side"
+        ]
 
     def _side_bolts(self, far: bool) -> list[Piece]:
-        found = [bolt for bolt in block.cap_bolts(self.m) if bolt[0] == "cap_bolt_side" and (bolt[1][0] < 0) == far]
-        side = "passenger" if far else "driver"
-        return [Piece(shape, turn_z(turn)[0], np.array(spot), where=f"{side}{i}", kind="side_bolt") for i, (shape, spot, turn) in enumerate(found, 1)]
-
-    def _main_bearings(self) -> list[Piece]:
-        """Two half shells each."""
         return [
-            Piece("main_bearing", turn_z(turn)[0], np.array([0, 0, z]), where=f"{k}{half}")
-            for k, z in enumerate(block.mains(self.m), 1) for half, turn in (("upper", 0), ("lower", 180))
+            Piece(shape, turn_z(turn)[0], np.array(spot), where=f"{k}.{i}", kind="side_bolt")
+            for i, (shape, spot, turn, k) in enumerate(block.cap_bolts(self.m), 1) if shape == "cap_bolt_side" and (spot[0] < 0) == far
         ]
+
+    def _main_bearings(self, turn: int, half: str) -> list[Piece]:
+        return [Piece("main_bearing", turn_z(turn)[0], np.array([0, 0, z]), where=f"{k}.{half}") for k, z in enumerate(block.mains(self.m), 1)]
+
+    def _upper_bearings(self) -> list[Piece]:
+        """The half shells that sit in the block. The others sit in the caps."""
+        return self._main_bearings(0, "upper")
+
+    def _lower_bearings(self) -> list[Piece]:
+        return self._main_bearings(180, "lower")
 
     def _cam_bearings(self) -> list[Piece]:
         spots = block.mains(self.m)
@@ -194,8 +201,8 @@ class Engine:
             Piece(f"throw_{row + 1}", turn_z(self.throws[0] - at)[0], np.array([0, 0, -row * self.step]), serves[row], kind="throw")
             for row, at in enumerate(self.throws)
         ] + [
-            Piece(f"crank_{where}", turn_z(0)[0], np.array([0, 0, z]), where=where, kind="crank_end")
-            for where, z in (("front", half), ("rear", last - half))
+            Piece(f"crank_{end}", turn_z(0)[0], np.array([0, 0, z]), where=str(k), kind="crank_end")
+            for end, z, k in (("front", half, 1), ("rear", last - half, self.rows + 1))
         ]
 
     def _cam(self) -> list[Piece]:

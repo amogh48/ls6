@@ -16,6 +16,9 @@ Many pairs repeat. Cylinder 5's piston and valve meet exactly as cylinder 1's do
 are grouped only when their shapes match and their relative motion is equal at every degree, to
 SAME. One pair of each group is then tested. Any pair that moves differently is tested itself. Pairs
 that never move against each other look the same at every degree, so one degree settles them.
+
+A gap can only close as fast as the parts move. Once it is measured, it isn't measured again until
+they have moved far enough that it could set a new record. That skips work, never a possible hit.
 """
 
 from __future__ import annotations
@@ -47,6 +50,7 @@ SAME = 1e-9  # inches, and turn matrix entries
 TINY = 1e-6  # cubic inches of CAD overlap treated as numerical noise
 SAMPLES = (0, 90, 180, 245, 363, 480)  # a cylinder's top, middle and bottom of stroke, both peaks, overlap
 WORKERS = 6
+RUN = 20  # degrees in a row given to one worker
 
 SOLID = ("crank", "cam")  # drawn in pieces that repeat, but each one is a single part
 # Relationships between pieces that serve the same cylinder, or where one serves none in particular.
@@ -87,7 +91,7 @@ def pair_up(one: Body, two: Body, throws) -> tuple[Body, Body, str] | None:
     """The pair in testing order, with its kind. None when both are pieces of one solid part."""
     if one.part == two.part and one.part in SOLID:
         return None
-    if one.cylinders & two.cylinders or not (one.cylinders and two.cylinders):
+    if together(one, two):
         for a, c in ((one, two), (two, one)):
             if (a.role, c.role) in KNOWN:
                 return a, c, KNOWN[a.role, c.role]
@@ -95,6 +99,14 @@ def pair_up(one: Body, two: Body, throws) -> tuple[Body, Body, str] | None:
     if a.role == c.role == "rod" and a.cylinders | c.cylinders in throws:
         return a, c, "fit"  # two rods run side by side on one journal
     return a, c, "gap"
+
+
+def together(one: Body, two: Body) -> bool:
+    """Whether two pieces could be fitted to each other: same cylinder, or same place along the crank."""
+    if one.cylinders or two.cylinders:
+        return bool(one.cylinders & two.cylinders) or not (one.cylinders and two.cylinders)
+    places = {x.where.partition(".")[0] for x in (one, two)} - {""}
+    return len(places) < 2
 
 
 @dataclass(frozen=True)
@@ -261,15 +273,22 @@ class Checker:
         still = {k for k in still if self.groups[k].still}
         self.objects = {}
         best = self.blank()
-        bounds = [self.apart(g.a, g.b) for g in self.groups]
         crank = np.asarray(crank, dtype=int)
-        for angle in crank:
+        boxes = [self.apart(g.a, g.b) for g in self.groups]
+        moved = [None if g.still or g.kind != "gap" else self._moved(g, crank) for g in self.groups]
+        least = np.full(len(self.groups), -np.inf)  # what each gap cannot be smaller than
+        for i, angle in enumerate(crank):
             for k, g in enumerate(self.groups):
-                if g.still and not (k in still and angle == crank[0]):
+                if g.still and not (k in still and i == 0):
                     continue
-                one = self._step(g, best[k], angle, bounds[k][angle])
+                box = boxes[k][angle]
+                if g.kind == "gap":
+                    least[k] = max(box, least[k] - (0 if moved[k] is None else moved[k][i]))
+                    one, least[k] = self._gap(g, best[k], angle, least[k])
+                else:
+                    one = self._step(g, best[k], angle, box)
                 own = (angle - g.late) % self.period
-                if (g.still or own in SAMPLES) and not self.exploded and bounds[k][angle] <= 0:
+                if (g.still or own in SAMPLES) and not self.exploded and box <= 0:
                     one = replace(one, overlap=self._overlap(g, angle))
                 best[k] = best[k].merge(one)
         return best
@@ -283,6 +302,30 @@ class Checker:
         found.setTransform(fcl.Transform(x.turn[angle], x.spot[angle] + along * x.turn[angle][:, 1]))
         return found
 
+    def _moved(self, g: Group, crank: np.ndarray) -> np.ndarray:
+        """The furthest any point of either part can have moved, as seen from the other, since the last sample.
+
+        Between two poses the shift of a point depends on it linearly, so a box's corners bound it.
+        """
+        a, c = self.bodies[g.a], self.bodies[g.b]
+        corners = np.einsum("nij,kj->nki", c.turn[crank], self.shapes[c.shape].corners) + c.spot[crank][:, None]
+        seen = np.einsum("nji,nkj->nki", a.turn[crank], corners - a.spot[crank][:, None])
+        out = np.linalg.norm(np.diff(seen, axis=0), axis=2).max(axis=1)
+        for x in (a, c):
+            if x.lift is not None:
+                out = out + np.abs(np.diff(x.lift[crank])) * np.linalg.norm(self.shapes[x.shape].squeeze, axis=1).max()
+        return np.r_[np.inf, out + SAME]
+
+    def _gap(self, g: Group, so_far: Result, angle: int, least: float) -> tuple[Result, float]:
+        """The gap at one degree, and what it cannot be smaller than."""
+        out = Result(so_far.a, so_far.b, g.kind, tested=1)
+        if least >= min(FAR, so_far.inches):
+            return out, least
+        gap = fcl.distance(self._put(g.a, angle), self._put(g.b, angle), fcl.DistanceRequest(), fcl.DistanceResult())
+        if gap <= 0:
+            return replace(out, inches=0.0, crank=float(angle), hits=1), 0.0
+        return (replace(out, inches=gap, crank=float(angle)) if gap < FAR else out), gap
+
     def _step(self, g: Group, so_far: Result, angle: int, bound: float) -> Result:
         out = Result(so_far.a, so_far.b, g.kind, tested=1)
         if g.kind == "fixed":
@@ -294,17 +337,10 @@ class Checker:
             overlaps = _touching(self._put(g.a, angle), self._put(g.b, angle, -TOUCH))
             meets = not shut or _touching(self._put(g.a, angle), self._put(g.b, angle, TOUCH))
             return replace(out, hits=int(overlaps), loose=int(not meets))
-        if g.kind == "contact":
-            way = self._way(g) * TOUCH
-            overlaps = _touching(self._put(g.a, angle), self._put(g.b, angle, way))
-            meets = _touching(self._put(g.a, angle), self._put(g.b, angle, -way))
-            return replace(out, hits=int(overlaps), loose=int(not meets))
-        if bound >= min(FAR, so_far.inches):
-            return out
-        gap = fcl.distance(self._put(g.a, angle), self._put(g.b, angle), fcl.DistanceRequest(), fcl.DistanceResult())
-        if gap <= 0:
-            return replace(out, inches=0.0, crank=float(angle), hits=1)
-        return replace(out, inches=gap, crank=float(angle)) if gap < FAR else out
+        way = self._way(g) * TOUCH
+        overlaps = _touching(self._put(g.a, angle), self._put(g.b, angle, way))
+        meets = _touching(self._put(g.a, angle), self._put(g.b, angle, -way))
+        return replace(out, hits=int(overlaps), loose=int(not meets))
 
     def _way(self, g: Group) -> int:
         return WAYS[self.bodies[g.a].role, self.bodies[g.b].role] if g.kind in ("contact", "seat") else 0
@@ -343,11 +379,12 @@ def smallest_gap(m: Mechanism, a: str, c: str, crank=None) -> Result:
 
 
 def shares(m: Mechanism, count: int) -> list[np.ndarray]:
-    """Every whole degree dealt into `count` shares, with the slow CAD samples spread evenly."""
+    """Every whole degree dealt into `count` shares, in runs, with the slow CAD samples spread evenly."""
     engine = Engine(m)
-    slow = sorted({(at + c.fires) % engine.period for at in SAMPLES for c in engine.cylinders})
-    dealt = np.r_[slow, np.setdiff1d(np.arange(engine.period), slow)]
-    return [dealt[k::count] for k in range(count)]
+    slow = [(at + c.fires) % engine.period for at in SAMPLES for c in engine.cylinders]
+    runs = np.split(np.arange(engine.period), range(RUN, engine.period, RUN))
+    runs.sort(key=lambda run: -np.isin(slow, run).sum())
+    return [np.concatenate(runs[k::count]) for k in range(count)]
 
 
 def _chunk(job) -> tuple[list[Result], int]:
@@ -376,19 +413,30 @@ def clearance_report(m: Mechanism, results: list[Result], never: int) -> str:
 
     def one(name):
         x = bodies[name]
-        label = lobes.get(x.role, raw[x.part]["label"])
-        return f"{label} {min(x.cylinders)}" if len(x.cylinders) == 1 else label
+        return lobes.get(x.role, raw[x.part]["label"])
+
+    def named(name):
+        x = bodies[name]
+        return f"{one(name)} {min(x.cylinders)}" if len(x.cylinders) == 1 else one(name)
 
     def line(r):
-        return f"{one(r.a)} to {one(r.b)[0].lower() + one(r.b)[1:]}"
+        return f"{named(r.a)} to {named(r.b)[0].lower() + named(r.b)[1:]}"
 
-    by = {k: [r for r in results if r.kind == k] for k in ("gap", "fit", "contact", "fixed")}
-    near = sorted((r for r in by["gap"] if np.isfinite(r.inches)), key=lambda r: r.inches)
+    def by_part(rows):
+        """One line for each two parts, naming the tightest of its pairs. A failure always keeps its own line."""
+        out = {}
+        for r in sorted(rows, key=lambda r: r.inches):
+            key = frozenset((one(r.a), one(r.b))) if r.ok else (r.a, r.b)
+            out[key] = replace(out[key], also=out[key].also + ((r.a, r.b), *r.also)) if key in out else r
+        return list(out.values())
+
+    by = {k: [r for r in results if r.kind == k] for k in ("gap", "fit", "contact", "seat", "fixed")}
     far = never + sum(r.count for r in by["gap"] if not np.isfinite(r.inches))
+    near = by_part(r for r in by["gap"] if np.isfinite(r.inches))
     bad = [r for r in results if not r.ok]
     pairs = never + sum(r.count for r in results)
     spring = parts.Spring(m)
-    table = lambda kind: [f"| {line(r)} | {r.count} | {_verdict(r)} |" for r in by[kind]]  # noqa: E731
+    table = lambda kind: [f"| {line(r)} | {r.count} | {_verdict(r)} |" for r in by_part(by[kind])]  # noqa: E731
     return "\n".join([
         "# Intersection check",
         "",
@@ -401,7 +449,7 @@ def clearance_report(m: Mechanism, results: list[Result], never: int) -> str:
         "not clearances for a real LS6.",
         "",
         "Numbers after a part are its cylinder. Pairs with the same shapes and exactly the same relative",
-        "motion are tested once. *Pairs* says how many each line covers.",
+        "motion are tested once. *Pairs* says how many each line covers, and the line names the tightest.",
         "",
         "## Parts that must never touch",
         "",
@@ -416,6 +464,9 @@ def clearance_report(m: Mechanism, results: list[Result], never: int) -> str:
         "", "## Contacts", "",
         f"Touching to within {TOUCH} at every degree, and clear everywhere else.", "",
         "| Parts | Pairs | Result |", "|---|---|---|", *table("contact"),
+        "", "## Valve seats", "",
+        f"Touching to within {TOUCH} whenever the valve is closed, and clear at every other degree.", "",
+        "| Parts | Pairs | Result |", "|---|---|---|", *table("seat"),
         "", "## Fixed together", "",
         "| Parts | Pairs | Result |", "|---|---|---|", *table("fixed"),
         "", "## Spring", "",
@@ -426,7 +477,7 @@ def clearance_report(m: Mechanism, results: list[Result], never: int) -> str:
 
 def _verdict(r: Result) -> str:
     if r.ok:
-        return "clear" if r.kind != "contact" else "touching"
+        return {"contact": "touching", "seat": "seals when closed, clear when open"}.get(r.kind, "clear")
     found = [f"overlaps at {r.hits} degrees"] * bool(r.hits) + [f"open at {r.loose} degrees"] * bool(r.loose)
     found += [f"CAD overlap {r.overlap:.2g} cu in"] * (r.overlap > TINY)
     return "**" + ", ".join(found) + "**"

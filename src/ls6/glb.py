@@ -247,18 +247,16 @@ class Writer:
             prim["targets"] = [{"POSITION": self.steps(packed.morph, SHORT, bounds=True)}]
         self.shapes[name], self.scales[name] = prim, packed.scale
 
-    def add_material(self, name: str, color: str, reference: bool) -> None:
+    def add_material(self, name: str, color: str) -> None:
         rgb = [_linear(int(color[i : i + 2], 16) / 255) for i in (1, 3, 5)]
         material = {
             "name": name,
             "pbrMetallicRoughness": {
-                "baseColorFactor": [*rgb, 0.12 if reference else 1.0],
-                "metallicFactor": 0.0 if reference else 0.55,
-                "roughnessFactor": 0.9 if reference else 0.42,
+                "baseColorFactor": [*rgb, 1.0],
+                "metallicFactor": 0.55,
+                "roughnessFactor": 0.42,
             },
         }
-        if reference:
-            material |= {"alphaMode": "BLEND", "doubleSided": True}
         self.materials[name] = self._add("materials", material)
 
     def _mesh(self, shape: str, material: str) -> int:
