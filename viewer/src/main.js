@@ -29,7 +29,7 @@ async function start() {
     return say('The model could not be loaded. Check your connection and reload.');
   }
 
-  const { assembly, cycle, channels } = model.info;
+  const { assembly, cycle, channels, sets } = model.info;
   document.title = [assembly.title, assembly.subtitle].filter(Boolean).join(' · ');
   $('title').textContent = assembly.title;
   $('subtitle').textContent = assembly.subtitle ?? '';
@@ -40,15 +40,25 @@ async function start() {
     const rate = withUnit(String((s * model.period) / CYCLE_SECONDS), cycle.unit);
     $('speed').append(el('option', { value: s, selected: s === 1 }, `${rate}/s`));
   }
-  const readouts = channels.map((channel) => {
+  const updates = []; // each refreshes one live value
+  if (model.sets.length) {
+    // Names the set that the readouts below describe, and what it is doing.
+    const [name, value] = [el('dt', { id: 'focus' }), el('dd')];
+    $('readouts').append(el('div', {}, name, value));
+    updates.push(() => {
+      name.textContent = model.setName(model.focus);
+      value.textContent = model.phase() || '–';
+    });
+  }
+  for (const channel of channels) {
     const value = el('dd');
     const key = channel.chart && el('i', { class: 'key', style: `background:${channel.color}` });
     $('readouts').append(el('div', {}, el('dt', {}, key, channel.label), value));
-    return () => {
+    updates.push(() => {
       const text = model.read(channel).toFixed(channel.decimals).replace(/^-(0(\.0+)?)$/, '$1');
       value.textContent = withUnit(text, channel.unit);
-    };
-  });
+    });
+  }
 
   let playing = false;
   let last = 0;
@@ -66,9 +76,9 @@ async function start() {
     model.setPosition(value);
     $('cycle').value = model.position;
     const shown = withUnit(String(Math.round(model.position)), cycle.unit);
-    $('cycle-value').textContent = [shown, model.phase()].filter(Boolean).join(' · ');
-    for (const update of readouts) update();
-    moveCursor();
+    $('cycle-value').textContent = [shown, model.sets.length ? '' : model.phase()].filter(Boolean).join(' · ');
+    for (const update of updates) update();
+    charts.move();
     stage.draw();
   }
   function setPlaying(on) {
@@ -86,15 +96,55 @@ async function start() {
     $('explode-value').textContent = `${percent}%`;
   };
 
+  /** All, then one button per set. Returns a function that marks the current one. */
+  function buildSetButtons() {
+    if (model.sets.length < 2) return () => {};
+    $('sets').hidden = false;
+    $('sets-label').textContent = sets.label;
+    const buttons = [null, ...model.sets.map((s) => s.id)].map((id) => {
+      const button = el('button', {
+        type: 'button', 'aria-label': id && model.setName(id),
+        onclick: () => {
+          side.showSet(id);
+          stage.fit({ scope: 'set' });
+        },
+      }, id ?? 'All');
+      return { id, button };
+    });
+    $('set-buttons').append(...buttons.map((b) => b.button));
+    return () => {
+      for (const { id, button } of buttons) {
+        button.setAttribute('aria-pressed', model.shownSet === id);
+        button.classList.toggle('focus', !model.shownSet && model.focus === id);
+      }
+    };
+  }
+
   $('panel').hidden = false;
   $('fit').hidden = false;
-  const moveCursor = buildCharts($('charts'), model, scrub);
-  const side = new Side(model, () => stage.draw());
+  const charts = buildCharts($('charts'), model, scrub);
+  const setButtons = buildSetButtons();
+  let described = model.focus;
+  const side = new Side(model, () => {
+    setButtons();
+    if (described !== model.focus) {
+      described = model.focus;
+      for (const update of updates) update();
+      charts.refocus();
+    }
+    stage.draw();
+  });
+  setButtons();
+  // Keeps the parts clear of the title, and of the set buttons where they float over the view.
+  stage.covered = () => {
+    const [view, title, bar] = ['view', 'title', 'sets'].map((id) => $(id).getBoundingClientRect());
+    return { top: title.bottom - view.top, bottom: bar.height && bar.left < view.right ? Math.max(0, view.bottom - bar.top) : 0 };
+  };
   setPosition(0); // fills the panel first, so the view is framed at its final size
   stage.show(model);
-  stage.onTap((id) => {
-    side.select(id);
-    if (!id) side.setOpen(false);
+  stage.onTap((target) => {
+    side.select(target);
+    if (!target) side.setOpen(false);
   });
 
   $('cycle').addEventListener('input', (e) => scrub(Number(e.target.value)));

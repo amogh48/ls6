@@ -1,15 +1,17 @@
 # LS6 explorer
 
-An interactive 3D model of the 2002 Corvette Z06's LS6 engine, starting with cylinder 1 and its valvetrain. One crank angle drives every part. Turn it through the full 720° cycle, pull the parts away from each other while they keep moving, and tap any part to see its dimensions and where each number came from.
+An interactive 3D model of the 2002 Corvette Z06's LS6 engine: the crankshaft and camshaft, plus the pistons, rods and valvetrain of all eight cylinders. One crank angle drives every part. Turn it through the full 720° cycle, pull the parts away from each other while they keep moving, or show one cylinder at a time. Tap any part to see its dimensions and where each number came from.
+
+Two charts follow the crank. One shows valve lift for the cylinder you picked. The other shows which stroke each of the eight is on, in firing order.
 
 It's a static page, built for desktop Chrome and iPhone Safari.
 
 > [!IMPORTANT]
-> **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 156 of the 188 dimensions are estimates, and [every one is listed below](#estimated-items).
+> **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, the cylinders fire in the right order, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 160 of the 194 dimensions are estimates, and [every one is listed below](#estimated-items).
 
 **See it live:** <https://amogh48.github.io/ls6/>
 
-**Status:** cylinder 1 is finished, and it works on a real iPhone.
+**Status:** all eight cylinders are finished, and the full engine runs smoothly on a real iPhone.
 
 ## Run it
 
@@ -57,19 +59,22 @@ npm run build
 npm test
 ```
 
-The second line downloads the test browsers and is only needed once. `npm test` checks the built site, so build first. Each suite takes about a minute and a half on an 8-core PC. On a smaller machine, use `uv run pytest -n 2`.
+The second line downloads the test browsers and is only needed once. `npm test` checks the built site, so build first. On an 8-core PC, `uv run pytest` takes about two minutes and `npm test` about a minute and a half. On a smaller machine, use `uv run pytest -n 2`.
 
 | What is tested | How |
 |---|---|
-| Displacement | The stroke is measured from the exported motion. It must give 345.8 cubic inches |
-| Piston height | The top of the exported piston must sit 0.008 in above the deck at top center |
-| Valve lift and timing | A roller is run around the cam lobe's mesh and then through the linkage, for all three lift sets |
+| Displacement | All eight strokes are measured from the exported motion. They must add up to 345.8 cubic inches |
+| Firing order | Each exported piston must reach top center with both valves shut in the order 1-8-7-2-6-5-4-3, 90° apart |
+| Crank layout | A reversed crank, a wrong firing order or wrong cylinder numbering must be refused when two rods can't share a journal |
+| Joints | Rods, wrist pins, lifters, pushrods, rockers and valves must stay connected in all eight cylinders, at every degree |
+| Piston height | The top of cylinder 1's exported piston must sit 0.008 in above the deck at top center |
+| Valve lift and timing | A roller is run around all 16 exported cam lobes and then through the linkage. All three lift sets are tested |
 | Rocker and pushrod | The linkage is rebuilt from the printed numbers in `reports/rocker.md` and must close within 0.002 in |
-| No collisions | All 190 pairs of parts, every degree, assembled. All drawn parts again, fully exploded |
-| The checks themselves | A mistimed cam, a tight bearing, loose and tight ball sockets and a misplaced valve must all be caught |
+| No collisions | All 14,044 pairs of pieces, every degree, assembled. All drawn parts again, fully exploded |
+| The checks themselves | A mistimed cam, one mistimed cylinder, a tight bearing, loose and tight ball sockets and a misplaced valve must all be caught |
 | Data rules | Every number has a source and a confidence level, and calculated values are recomputed |
 | Stale files | The model, both reports and this file's estimates must match the current data and code |
-| Viewer | Controls, taps, drags, pinches, layout and offline file, in Chromium and in WebKit at iPhone sizes. It must also run a made-up assembly |
+| Viewer | Cylinder buttons, both charts, taps, drags, pinches, layout and offline file, in Chromium and in WebKit at iPhone sizes. It must also run made-up assemblies, with and without repeated parts |
 
 ## How it works
 
@@ -79,22 +84,31 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 |---|---|
 | [data/ls6.toml](data/ls6.toml) | Every dimension, with its source, confidence and any conflicting values. Also names, colors and exploded offsets |
 | [src/ls6/spec.py](src/ls6/spec.py) | Loads the data and enforces its rules |
-| [src/ls6/cam.py](src/ls6/cam.py), [kinematics.py](src/ls6/kinematics.py) | Lobe shape, and crank angle to the position of every part |
+| [src/ls6/cam.py](src/ls6/cam.py), [kinematics.py](src/ls6/kinematics.py) | Lobe shape, and crank angle to the position of every part in one cylinder |
+| [src/ls6/layout.py](src/ls6/layout.py) | Where each cylinder sits, when it fires, and the angles of the crank's journals |
 | [src/ls6/parts.py](src/ls6/parts.py) | The shapes, in build123d |
 | [src/ls6/export.py](src/ls6/export.py), [glb.py](src/ls6/glb.py) | Writes the GLB |
 | [src/ls6/collide.py](src/ls6/collide.py) | The collision check |
 | [viewer/](viewer/) | The Three.js page and its tests |
 | [scripts/offline.mjs](scripts/offline.mjs) | Packs the site into one file |
 
-Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting the power stroke. The crank turns clockwise seen from the front.
+Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting the power stroke. The crank turns clockwise seen from the front. Odd cylinders are on the driver side and even ones on the passenger side, with 1 and 2 at the front.
 
 ## Decisions
 
-**Confidence levels.** *Published* means a manufacturer, retailer, reference or the original project brief states it. *Calculated* means it follows only from published values. Everything else is *estimated*, including anything found only on a forum and anything worked out from another estimate. The loader enforces this. When sources disagree, the other values are kept as alternates.
+**Confidence levels.** *Published* means a manufacturer, retailer or magazine states it. *Calculated* means it follows only from published values. Everything else is *estimated*, including anything found only on a forum and anything worked out from another estimate. The loader enforces this, and marks a calculated value estimated as soon as one of its inputs is. When sources disagree, the other values are kept as alternates.
 
 **Only estimates get adjusted.** When parts didn't fit or collided, an estimated shape changed. Published values never did.
 
 **One source of motion.** Python works out every position once, at each degree, and stores it in the GLB. The viewer only plays it back, so what you see is what the tests checked.
+
+**One cylinder is solved, then reused eight times.** Each cylinder is the same mechanism at a different point in the firing order. The passenger bank is the driver bank turned half round, not mirrored, so both use the same shapes. Only its rods and wrist pins need their own motion, because they lean the other way.
+
+**The crank's shape comes from the firing order.** A rod journal points up its cylinder's bore at top center, and two rods share each journal. Counting clockwise from the front journal, that puts the four at 0°, 90°, 270° and 180°. The build stops if a pair can't share one. This doesn't prove the firing order: the older 1-8-4-3-6-5-7-2 fits the same crank, so the order rests on its sources.
+
+**Each shape is stored once.** Every cylinder points to the same shapes and the same motion. Separate copies would make the model over 12 MB instead of 1.9 MB.
+
+**Collision results are reused only when the motion matches.** Many of the 14,044 pairs repeat, such as each cylinder's piston and valve. Pairs with the same shapes and the same relative motion at all 720 degrees are tested once. Any pair that moves differently gets its own test.
 
 **A real linkage.** Lift travels from lobe to roller, lifter, pushrod, rocker and valve. It isn't lobe lift times 1.7. The ratio does come out flat at 1.700, but only because the rocker estimates were chosen that way. It says nothing about a real rocker.
 
@@ -104,30 +118,38 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **The pushrod's 7.385 is read as gauge length.** The source doesn't say how it's measured. One owner measured a stock rod at exactly 7.385 that way. The other reading moves only the lifter's seat height, by 0.033 in.
 
-**The valves aren't centered on the bore.** The intake sits 0.83 in forward and the exhaust 1.08 in rearward, from a forum reading of an aftermarket head. An even split would push the intake valve 0.035 in into the bore wall.
+**The valves aren't centered on the bore.** The intake sits 0.83 in to one side and the exhaust 1.08 in to the other, from a forum reading of an aftermarket head. The intake is in front on the driver side, and the exhaust on the passenger side. An even split would push the intake valve 0.035 in into the bore wall.
 
-**The viewer knows nothing about engines.** Every name, color, range and readout comes from the GLB, so another assembly needs no viewer changes. The `/ls6/` address is set only in [viewer/vite.config.js](viewer/vite.config.js).
+**The piston rings are a separate part.** Their 0.002 in gaps are thinner than a pixel, so they showed as dashed lines when the rings matched the piston. Dark rings fix that without changing a dimension. "Color by confidence" darkens them too.
 
-**The GLB is in git and the built site isn't.** The page can then be built without the CAD tools. Each committed version adds about 2 MB to the history for good, so commit it at milestones.
+**The viewer knows nothing about engines.** Every name, color, range, cylinder number and stroke comes from the GLB, so another assembly needs no viewer changes. The `/ls6/` address is set only in [viewer/vite.config.js](viewer/vite.config.js).
 
-**The site must stay under 3 MB, uncompressed.** The real download is smaller: GitHub Pages compresses the files, so a first visit fetches about 1.1 MB.
+**The GLB is in git and the built site isn't.** The page can then be built without the CAD tools. Each committed version adds a bit under 1 MB to the history for good, so commit it at milestones.
+
+**The site must stay under 3 MB, uncompressed.** The real download is smaller: GitHub Pages compresses the files, so a first visit fetches about 0.8 MB.
 
 ## Known limits
 
 - **Most shapes are estimates.** Clearances in the report describe this model. Don't use them for a real engine.
+- **The passenger side valve order is disputed.** One forum post puts the exhaust valve in front on that side, and the model follows it. A reply disagrees, but it also says both heads are identical, and turning a head round reverses its order.
 - **The pushrod length has an unresolved conflict.** A forum post quotes GM's listing for part 10238852 as 7.325, not 7.385. Neither way of measuring explains the 0.060 difference.
+- **The main journal width was only seen in search results.** The forum page with the 0.905 figure refused automated reading, so open it by hand to confirm.
 - **Lifter seat height absorbs other errors.** It is set to whatever closes the linkage, so a mistake in any other valvetrain estimate ends up there.
-- **Only the bore and deck stand in for the block and head.** Valve guides, lifter bores, ports and the combustion chamber aren't modeled, so nothing is checked against them.
+- **The crank is simplified.** Its four throws are identical, because no source gave the real counterweight shapes. The snout, rear flange and reluctor wheel are left out.
+- **Only the bores and decks stand in for the block and heads.** Valve guides, lifter bores, ports and the combustion chamber aren't modeled, so nothing is checked against them. There's no timing chain or oil pump either.
 - **Parts are rigid.** There's no lifter hydraulics, valvetrain flex or valve float. The lifter rollers don't spin, and the rings stop just short of the bore wall.
 - **Some parts pass through each other partway through the explode**, such as the rod and crank. They are clear when assembled and when fully apart.
-- **The automated iPhone tests are simulated.** They use WebKit on Windows with made-up touches, which isn't Safari on a phone. It has been tried by hand on one iPhone, so try it again after changing the viewer: drag, pinch, tap a part, rotate the phone, and switch apps and back.
-- **There's little room left.** The site is 2.8 MB uncompressed, against its 3 MB limit.
+- **Speed has been tried on one iPhone only.** It was smooth there. The full engine draws about 520,000 triangles, so an older phone may struggle. If one does, simplify the springs first. They are almost half of the total.
+- **The automated iPhone tests are simulated.** They use WebKit on Windows with made-up touches, which isn't Safari on a phone. After changing the viewer, try it by hand: drag, pinch, tap a part, pick a cylinder, switch charts, rotate the phone, and switch apps and back.
+- **A browser test hung once.** A click on a cylinder button timed out in the sideways phone tests. It hasn't happened again, including in 12 repeats, and the cause is unknown.
+- **On a phone held sideways, the panel scrolls.** The whole firing-order chart doesn't fit under the lift chart.
+- **There's limited room left.** The model is 1.9 MB against its 2.2 MB limit, and the site is 2.6 MB uncompressed against 3 MB.
 
 ## Next step
 
-**Add the other seven cylinders.** Copying cylinder 1 would break the size limit: shapes take 1.8 MB and motion 0.2 MB per cylinder. The cylinders need to share one set of shapes, and one set of motion shifted by firing order.
+Measurements from a real LS6 would improve the model most. The ones that matter are the rocker's two arm lengths and pivot height, valve position along the crank, how far the pushrod sits up inside the lifter, and the valve order on each side.
 
-Measurements from a real LS6 would improve the model most. The ones that matter are the rocker's two arm lengths and pivot height, valve position along the crank, and how far the pushrod sits up inside the lifter.
+The biggest missing parts are the block and heads. They would let the check cover valve guides, lifter bores and the combustion chamber, but their shapes have to fit in the room that's left.
 
 ## Estimated items
 
@@ -138,14 +160,20 @@ A few estimates aren't numbers:
 - The overall outline of every part. The dimensions below set its size, but the form itself is a guess.
 - The lobe curve between the listed durations.
 - One rocker shape serves both valves, and its bolt is parallel to the valve stem.
-- The intake valve is the one toward the front. This comes from forum threads.
 
 <details>
 <summary><b>Show every estimated dimension</b></summary>
 
 <!-- estimates:start -->
 
-**156 of the 188 dimensions are estimates.**
+**160 of the 194 dimensions are estimates.**
+
+**Layout**
+
+| Item | Value | Basis |
+|---|---|---|
+| Driver side valves, front to rear in each cylinder | intake-exhaust | From [LS1Tech, Valve layout](https://ls1tech.com/forums/generation-iii-internal-engine/1890587-valve-layout.html), [CorvetteForum and LS1Tech valve order threads](https://www.corvetteforum.com/forums/c5-tech/2826563-ls6-exhaust-intake-valve-which-are-which.html). |
+| Passenger side valves, front to rear in each cylinder | exhaust-intake | From [LS1Tech, Valve layout](https://ls1tech.com/forums/generation-iii-internal-engine/1890587-valve-layout.html). A reply in that thread disagrees. It also says both heads are identical, and turning one round reverses its order. |
 
 **Block (bore and deck)**
 
@@ -160,7 +188,7 @@ A few estimates aren't numbers:
 | Item | Value | Basis |
 |---|---|---|
 | Rod journal width | 1.902 in | From [LS1Tech, LS1/LS6 Engine Dimensions & Clearances](https://ls1tech.com/forums/showthread.php?p=12096747). Forum list only. Carries two rods. |
-| Main journal width | 1.05 in | Chosen. |
+| Main journal width | 0.905 in | From [LS1Tech, LS1/LS6 Engine Dimensions & Clearances](https://ls1tech.com/forums/showthread.php?p=12096747). Seen only as quoted in search results, because the page refused automated reading. Used for all five, though the thrust journal differs in a real engine. |
 | Counterweight radius | 3.05 in | Chosen. Limited by piston skirt clearance at bottom center. |
 | Thrust face height on webs | 0.03 in | Chosen. |
 | Rod journal fillet | 0.06 in | Chosen. |
@@ -197,9 +225,11 @@ A few estimates aren't numbers:
 
 | Item | Value | Basis |
 |---|---|---|
+| Piston above deck at top center | 0.008 in | From [LS1Tech, LS1/LS6 Engine Dimensions & Clearances](https://ls1tech.com/forums/showthread.php?p=12096747), [Motor Magazine, Performance Perspectives, October 2010](https://motor.com/magazine/pdfs/102010_07.pdf). Motor gives 0.006 to 0.008 as common for this engine family. |
+| Compression height | 1.339 in | From [Summit Racing, Chevy LS6 Engine Specs](https://help.summitracing.com/knowledgebase/article/he-04815/en-us), [LS1Tech, LS1/LS6 Engine Dimensions & Clearances](https://ls1tech.com/forums/showthread.php?p=12096747). |
 | Piston diameter | 3.8965 in | Chosen. |
 | Skirt below pin | 0.85 in | Chosen. |
-| Wrist pin offset | 0 in | Chosen. No source found. Zero matches the rest of the brief. |
+| Wrist pin offset | 0 in | Chosen. No source found. Zero agrees with the other piston figures. |
 | Crown thickness | 0.32 in | Chosen. |
 | Ring belt height | 0.78 in | Chosen. |
 | Wall behind skirt and rings | 0.26 in | Chosen. |
@@ -231,7 +261,8 @@ A few estimates aren't numbers:
 |---|---|---|
 | Cam journal | 2.165 in | From [LS1Tech, LS1/LS6 Engine Dimensions & Clearances](https://ls1tech.com/forums/showthread.php?p=12096747). The lobe tip must pass through this bearing. |
 | Lobe base circle | 0.748 in | From [LS1Tech, LS1/LS6 Engine Dimensions & Clearances](https://ls1tech.com/forums/showthread.php?p=12096747). The source calls it base circle. It only fits the cam journal if it is a radius. |
-| Lobe width | 0.55 in | Chosen. |
+| Cam journal width | 0.9 in | Chosen. |
+| Lobe width | 0.47 in | Chosen. Covers the 0.44 roller and clears the lifter of the opposite bank. |
 | Intake centerline, after top center | 120° | From [LS1Tech, LS6 camshaft specs, post 7](https://ls1tech.com/forums/generation-iii-internal-engine/432672-ls6-camshaft-specs.html). Lobe separation alone does not set timing. Unsourced forum table, but it averages to 117.5. |
 | Exhaust centerline, before top center | 115° | From [LS1Tech, LS6 camshaft specs, post 7](https://ls1tech.com/forums/generation-iii-internal-engine/432672-ls6-camshaft-specs.html). |
 | Intake duration at 0.006 | 270° | From [LS1Tech, LS6 camshaft specs, post 7](https://ls1tech.com/forums/generation-iii-internal-engine/432672-ls6-camshaft-specs.html). |
@@ -241,7 +272,6 @@ A few estimates aren't numbers:
 | Lobe half-width at zero lift, cam degrees | 80° | Chosen. |
 | Cam core | 1.15 in | Chosen. |
 | Cam center drilling | 0.62 in | Chosen. |
-| Core past the lobes | 0.3 in | Chosen. |
 
 **Lifter**
 

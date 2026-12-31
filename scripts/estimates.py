@@ -11,7 +11,7 @@ README = Path(__file__).resolve().parents[1] / "README.md"
 START, END = "<!-- estimates:start -->\n", "<!-- estimates:end -->"
 NAMES = {"block": "Block (bore and deck)", "pin": "Wrist pin", "cam": "Camshaft", "rod": "Connecting rod",
          "crank": "Crankshaft", "spring": "Spring, retainer and locks", "rocker": "Rocker, trunnion and bolt"}
-UNITS = {"in": " in", "deg": "°", "ratio": "", "count": ""}
+UNITS = {"in": " in", "deg": "°", "ratio": "", "count": "", "text": ""}
 
 
 def table() -> str:
@@ -27,7 +27,8 @@ def table() -> str:
         cited = [f"[{sources[s]['title']}]({sources[s]['url']})" for s in d.source if "url" in sources[s]]
         basis = [f"From {', '.join(cited)}." if cited else "Follows from other values." if d.expr else "Chosen."]
         basis += [d.note] if d.note else []
-        lines.append(f"| {d.label} | {round(d.value, 4):g}{UNITS[d.unit]} | {' '.join(basis)} |")
+        value = d.value if d.unit == "text" else f"{round(d.value, 4):g}{UNITS[d.unit]}"
+        lines.append(f"| {d.label} | {value} | {' '.join(basis)} |")
     return "\n" + "\n".join(lines) + "\n\n"  # blank lines keep GitHub from joining the table to the markers
 
 

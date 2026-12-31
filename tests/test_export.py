@@ -13,8 +13,11 @@ def test_glb_matches_its_sources(model):
 
 
 def test_every_part_has_motion_label_and_dimensions(model):
-    ids = {p["id"] for p in model.info["parts"]}
-    assert ids == set(model.nodes)
+    cylinders = [c["id"] for c in model.info["sets"]["items"]]
+    assert cylinders == list("12345678")
+    drawn = {(p["id"], c) for p in model.info["parts"] for c in ([None] if p["shared"] else cylinders)}
+    assert drawn == set(model.nodes)
+    assert {p["id"] for p in model.info["parts"] if p["shared"]} == {"crank", "cam"}
     for p in model.info["parts"]:
         assert p["label"] and p["group"] and re.fullmatch(r"#[0-9a-f]{6}", p["color"])
         assert not set(p["dims"]) & set(p["shape"])
@@ -32,13 +35,28 @@ def test_channels_cover_the_cycle(model):
 
 
 def test_exploded_offsets_stack_outside_the_motion(model):
-    """Offsets go on a parent node that the animation never drives."""
+    """Offsets go on a parent node that the animation never drives, inside the cylinder's fixed frame."""
     nodes = model.doc["nodes"]
-    for part, i in model.nodes.items():
-        parents = [n for n in nodes if i in n.get("children", ())]
-        assert len(parents) == 1 and parents[0]["extras"]["offset"] == part
+    for (part, cylinder), i in model.nodes.items():
+        offset = model.parent[i]
+        assert nodes[offset]["extras"] == {"offset": part} | ({"set": cylinder} if cylinder else {})
+        assert not {"translation", "rotation"} & set(nodes[offset])
+        frame = model.parent.get(offset)
+        assert (frame is None) == (cylinder is None)
+        assert frame is None or nodes[frame]["name"] == f"Cylinder {cylinder}"
     driven = {c["target"]["node"] for c in model.doc["animations"][0]["channels"]}
     assert driven <= set(model.nodes.values())
+
+
+def test_copies_share_their_shape_and_motion(model):
+    """What keeps eight cylinders inside the download budget."""
+    for p in model.info["parts"]:
+        if not p["shared"]:
+            assert len({model.pieces(p["id"], c)[0][0] for c in "12345678"}) == 1, p["id"]
+    views = [v for v in model.doc["bufferViews"]]
+    blobs = [model.blob[v["byteOffset"] : v["byteOffset"] + v["byteLength"]] for v in views]
+    large = [x for x in blobs if len(x) > 1000]
+    assert len(set(large)) == len(large)  # nothing is stored twice
 
 
 def test_glb_fits_the_download_budget():

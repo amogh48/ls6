@@ -9,7 +9,8 @@ import numpy as np
 
 from . import parts
 from .glb import METERS, Writer, mesh_shape
-from .kinematics import VALVES, Mechanism
+from .kinematics import Mechanism, Pose
+from .layout import Engine, shape_of
 from .report import rocker_report
 from .spec import DATA_FILE, ROOT, Spec, load
 
@@ -17,9 +18,9 @@ MODELS = ROOT / "viewer" / "public" / "models"
 REPORT = ROOT / "reports" / "rocker.md"
 CYCLE_SECONDS = 4.0  # animation length for one full cycle; the viewer maps the crank to it
 
-# Mesh limits: distance in mm, angle in radians. The lobes set their own detail.
+# Mesh limits by shape: distance in mm, angle in radians. The lobes set their own detail.
 NORMAL = (0.05, 0.30)
-MESH = {"bore": (0.02, 0.10), "spring_intake": (0.10, 0.60), "spring_exhaust": (0.10, 0.60)}
+MESH = {"bore": (0.02, 0.10), "spring": (0.10, 0.60)}
 SIZE_LIMIT = 2_200_000  # bytes; with about 700 KB of viewer this keeps the site under 3 MB
 
 
@@ -36,12 +37,20 @@ def crank_samples(spec: Spec) -> np.ndarray:
     return np.arange(spec.raw["cycle"]["period"] + 1, dtype=float)
 
 
-def describe(m: Mechanism, crank: np.ndarray, read: dict[str, set[str]]) -> dict:
+def shapes_of(engine: Engine, part: str) -> list[str]:
+    """The distinct shapes a part is made of."""
+    if engine.m.spec.raw["parts"][part].get("shared"):
+        return list(dict.fromkeys(piece.shape for piece in engine.pieces(part)))
+    return [shape_of(part)]
+
+
+def describe(engine: Engine, crank: np.ndarray, read: dict[str, set[str]]) -> dict:
     """Everything the viewer shows, so it needs no knowledge of the assembly.
 
     `read` holds the dimensions each part's shape used. Listing them all keeps a part from
     looking better sourced than it is.
     """
+    m = engine.m
     spec, raw = m.spec, m.spec.raw
     values = m.channels(crank)
     shape = {n: [k for k in spec.dims if k in read[n] and k not in p["dims"]] for n, p in raw["parts"].items()}
@@ -49,7 +58,8 @@ def describe(m: Mechanism, crank: np.ndarray, read: dict[str, set[str]]) -> dict
     dims = {}
     for key in used:
         d = spec.dims[key]
-        entry = {"label": d.label, "value": round(d.value, 5), "unit": d.unit, "confidence": d.confidence, "source": list(d.source)}
+        value = d.value if d.unit == "text" else round(d.value, 5)
+        entry = {"label": d.label, "value": value, "unit": d.unit, "confidence": d.confidence, "source": list(d.source)}
         if d.unit == "in" and d.kind in ("diameter", "radius") and d.kind not in d.label.lower():
             entry["kind"] = d.kind
         optional = {"note": d.note, "from": d.start, "to": d.end, "expr": d.expr}
@@ -60,12 +70,13 @@ def describe(m: Mechanism, crank: np.ndarray, read: dict[str, set[str]]) -> dict
     for key, p in raw["parts"].items():
         shift = m.explode_shift(key) * METERS
         listed.append({
-            "id": key, "label": p["label"], "group": p["group"], "color": p["color"],
-            "reference": p.get("reference", False), "explode": np.round(shift, 6).tolist(), "dims": p["dims"],
+            "id": key, "label": p["label"], "group": p["group"], "color": p["color"], "shared": p.get("shared", False),
+            "reference": p.get("reference", False), "shade": p.get("shade", 1), "explode": np.round(shift, 6).tolist(), "dims": p["dims"],
             "shape": shape[key],
         })
     return {
         "assembly": raw["assembly"],
+        "sets": {"label": raw["assembly"]["set"], "items": [{"id": str(c.number), "shift": c.fires} for c in engine.cylinders]},
         "cycle": raw["cycle"] | {"seconds": CYCLE_SECONDS},
         "options": spec.options,
         "parts": listed,
@@ -78,20 +89,34 @@ def describe(m: Mechanism, crank: np.ndarray, read: dict[str, set[str]]) -> dict
 
 
 def build_glb(m: Mechanism) -> bytes:
-    crank = crank_samples(m.spec)
-    poses = m.poses(crank)
-    made = {name: parts.make_and_list(m, name) for name in m.spec.raw["parts"]}
-    writer = Writer(describe(m, crank, {name: read for name, (_, read) in made.items()}))
+    engine, crank, info = Engine(m), crank_samples(m.spec), m.spec.raw["parts"]
+    uses = {part: shapes_of(engine, part) for part in info}
+    made = {shape: parts.make_and_list(m, shape) for shape in dict.fromkeys(s for used in uses.values() for s in used)}
+    read = {part: set().union(*(made[shape][1] for shape in used)) for part, used in uses.items()}
+    writer = Writer(describe(engine, crank, read))
     writer.set_times(crank / crank[-1] * CYCLE_SECONDS)
-    for name, info in m.spec.raw["parts"].items():
-        mesh = mesh_shape(made[name][0], *MESH.get(name, NORMAL))
-        morph = None
-        if name.startswith("spring_"):
-            valve = name.removeprefix("spring_")
-            assert valve in VALVES
-            lift = float(m.valve_lift(m.lobes[valve].peak)[0])
-            morph = parts.Spring(m).morph(mesh.points / METERS, lift) * METERS
-        writer.add_part(name, mesh, poses[name], info["color"], info.get("reference", False), morph)
+    for shape, (solid, _) in made.items():
+        mesh, morph = mesh_shape(solid, *MESH.get(shape, NORMAL)), None
+        if shape == "spring":
+            morph = parts.Spring(m).morph(mesh.points / METERS, m.full_lift) * METERS
+        writer.add_shape(shape, mesh, morph)
+    for part, p in info.items():
+        writer.add_material(part, p["color"], p.get("reference", False))
+
+    shared = m.poses(crank)
+    for part in [part for part, p in info.items() if p.get("shared")]:
+        writer.add_part(part, [(p.shape, p.rotation, p.position) for p in engine.pieces(part)], shared[part])
+    # Two cycles of cylinder 1's motion, forward and with the crank reversed. Every cylinder plays
+    # one cycle of it, starting where the firing order puts it.
+    period = engine.period
+    two = np.arange(2 * period + 1) % period
+    ahead, back = m.poses(two), m.poses(-two % period)
+    for c in engine.cylinders:
+        group = writer.add_group(f"{m.spec.raw['assembly']['set']} {c.number}", *engine.frame(c))
+        for part in [part for part, p in info.items() if not p.get("shared")]:
+            pose: Pose = (back if engine.reversed(part, c) else ahead)[part]
+            pieces = [(shape_of(part), (0, 0, 0, 1), np.zeros(3))]
+            writer.add_part(part, pieces, pose, (period - c.fires) % period, group, str(c.number))
     return writer.tobytes()
 
 

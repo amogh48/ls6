@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA_FILE = ROOT / "data" / "ls6.toml"
 
 CONFIDENCE = ("published", "calculated", "estimated")
-UNITS = ("in", "deg", "ratio", "count")
+UNITS = ("in", "deg", "ratio", "count", "text")
 KINDS = ("length", "diameter", "radius", "thickness", "clearance")
 # Kinds of source that cannot support a "published" value on their own.
 WEAK_SOURCES = ("forum", "model")
@@ -41,7 +41,7 @@ class SpecError(ValueError):
 class Dim:
     key: str
     label: str
-    value: float
+    value: float | str  # a string only when the unit is "text"
     unit: str
     kind: str
     confidence: str
@@ -177,16 +177,16 @@ def resolve(raw: dict, options: dict[str, str] | None = None, check: bool = True
                 raise SpecError(f"{key}: calculated needs an expr with inputs")
             weak = [i for i in inputs if build(i).confidence == "estimated"]
             if weak:
-                raise SpecError(f"{key}: calculated from estimated inputs {weak}")
+                confidence = "estimated"  # one guess among the inputs makes the result a guess
         if expr:
             value = _evaluate(expr, value_of)
             if check and is_default and "value" in e and abs(value - e["value"]) > CHECK_TOLERANCE:
                 raise SpecError(f"{key}: file says {e['value']}, expr gives {value:.5f}")
         elif "value" in e:
-            value = float(e["value"])
+            value = str(e["value"]) if unit == "text" else float(e["value"])
         else:
             raise SpecError(f"{key}: needs a value or an expr")
-        if not math.isfinite(value):
+        if unit != "text" and not math.isfinite(value):
             raise SpecError(f"{key}: value is not finite")
 
         active.pop()

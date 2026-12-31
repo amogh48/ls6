@@ -75,15 +75,44 @@ def test_pushrod_conventions():
         (broken("block", "bore", source=[]), "missing source"),
         (broken("block", "bore", source=["nowhere"]), "unknown source"),
         (broken("cam", "base_radius", confidence="published"), "more than forum"),
-        (broken("rod", "width", confidence="calculated"), "calculated from estimated"),
         (broken("rod", "length", to=None), "from"),
         (broken("piston", "compression_height", value=1.338), "expr gives"),
         (broken("cam", "lsa", expr="2 * cam.lsa"), "circular"),
         (broken("cam", "lsa", expr="__import__('os').getcwd()"), "unsupported"),
     ],
-    ids=["confidence", "no-source", "bad-source", "forum-published", "calc-from-estimate",
-         "no-reference-point", "stale-value", "circular", "unsafe"],
+    ids=["confidence", "no-source", "bad-source", "forum-published", "no-reference-point",
+         "stale-value", "circular", "unsafe"],
 )
 def test_rules_are_enforced(raw, message):
     with pytest.raises(S.SpecError, match=message):
         S.resolve(raw)
+
+
+def calculated_chain(confidence):
+    """bore (published or not) -> a -> b, each written as calculated."""
+    raw = copy.deepcopy(RAW)
+    raw["dims"]["block"]["bore"]["confidence"] = confidence
+    entry = {"label": "Test", "unit": "in", "kind": "thickness", "confidence": "calculated", "source": ["model"]}
+    raw["dims"]["chain"] = {"a": entry | {"expr": "2 * block.bore"}, "b": entry | {"expr": "chain.a + 1"}}
+    dims = S.resolve(raw).dims
+    return dims["chain.a"].confidence, dims["chain.b"].confidence
+
+
+def test_a_value_calculated_from_an_estimate_is_an_estimate():
+    """All the way down the chain, without anyone editing the later entries."""
+    assert calculated_chain("published") == ("calculated", "calculated")
+    assert calculated_chain("estimated") == ("estimated", "estimated")
+    assert S.load().dims["piston.tdc_protrusion"].confidence == "estimated"
+    assert S.load().dims["piston.compression_height"].confidence == "estimated"
+
+
+def test_the_project_brief_is_not_a_source():
+    assert not [k for k, s in RAW["sources"].items() if "brief" in f"{k} {s.get('title', '')} {s.get('kind', '')}".lower()]
+    assert "brief" not in S.DATA_FILE.read_text(encoding="utf-8").lower()
+
+
+def test_text_facts_follow_the_same_rules():
+    assert S.load()["layout.firing_order"] == "1-8-7-2-6-5-4-3"
+    for change, message in (({"confidence": None}, "confidence"), ({"source": []}, "missing source"), ({"source": ["ls1tech_layout"]}, "more than forum")):
+        with pytest.raises(S.SpecError, match=message):
+            S.resolve(broken("layout", "firing_order", **change))

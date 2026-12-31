@@ -2,11 +2,12 @@
 
 import copy
 import tomllib
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from ls6 import collide, kinematics, parts, spec
+from ls6 import collide, kinematics, layout, parts, spec
 from ls6.export import source_hash
 
 RAW = tomllib.loads(spec.DATA_FILE.read_text(encoding="utf-8"))
@@ -23,19 +24,46 @@ def changed(**values):
 
 SHARES = 6
 SOME = np.arange(0, 720, 30)
-
-
-def test_every_pair_is_listed_once():
-    names = {n for p in collide.PAIRS for n in p}
-    drawn = {k for k, p in RAW["parts"].items() if not p.get("reference")}
-    assert names == drawn | {collide.BLOCK}  # the block stands in for the bore and deck
-    assert len({frozenset(p) for p in collide.PAIRS}) == len(collide.PAIRS) == len(names) * (len(names) - 1) // 2
+BANK = "block.1.3.5.7"
 
 
 @pytest.fixture(scope="session")
 def checker(mech):
-    """Building the shapes takes 11 seconds, so each worker does it once."""
+    """Building the shapes takes several seconds, so each worker does it once."""
     return collide.Checker(mech)
+
+
+@pytest.fixture(scope="session")
+def apart(mech):
+    return collide.Checker(mech, exploded=True)
+
+
+def pairs_of(checker):
+    """Every pair the checker covers, by name, with its kind and the pair that is tested for it."""
+    name = lambda i: checker.bodies[i].name  # noqa: E731
+    out = [(frozenset((name(p), name(q))), g.kind, g) for g in checker.groups for p, q in [(g.a, g.b), *g.also]]
+    return out + [(frozenset(p), "never", None) for p in checker.never]
+
+
+def test_every_pair_is_covered_once(checker, mech):
+    names = [x.name for x in checker.bodies]
+    drawn = {k for k, p in mech.spec.raw["parts"].items() if not p.get("reference")}
+    assert {x.part for x in checker.bodies} == drawn | {collide.BLOCK}  # the block stands in for the bore and deck
+    assert len(set(names)) == len(names) == 6 + 17 + 2 + 8 * 18  # crank, cam, banks, and each cylinder's own parts
+    whole = {x.name: x.part for x in checker.bodies if x.part in ("crank", "cam", collide.BLOCK)}
+    every = {frozenset((p, q)) for i, p in enumerate(names) for q in names[i + 1 :]}
+    every -= {p for p in every if p <= set(whole) and len({whole[n] for n in p}) == 1}  # pieces of one solid part
+    covered = [p for p, _, _ in pairs_of(checker)]
+    assert len(covered) == len(set(covered)) == len(every) == 14044
+    assert set(covered) == every
+
+
+def test_every_joint_is_treated_as_one(checker):
+    """A contact or running fit in any cylinder must not slip through as an ordinary gap, or the reverse."""
+    kinds = [kind for _, kind, _ in pairs_of(checker)]
+    assert kinds.count("contact") == 8 * 10
+    assert kinds.count("fixed") == 8 * 4
+    assert kinds.count("fit") == 8 * 6 + 4  # and the two rods side by side on each journal
 
 
 @pytest.mark.long
@@ -43,28 +71,68 @@ def checker(mech):
 def test_nothing_intersects_through_720(mech, checker, share):
     """All pairs at every degree. Split up only so the parts run side by side."""
     results = checker.run(collide.shares(mech, SHARES)[share])
-    assert len(results) == len(collide.PAIRS)
+    assert sum(r.count for r in results) + len(checker.never) == 14044
     assert [r for r in results if not r.ok] == []
-    assert min(r.inches for r in results) > 0.05
+    assert min(r.inches for r in results) > 0.04
 
 
 @pytest.mark.long
 @pytest.mark.parametrize("share", range(SHARES))
-def test_nothing_intersects_fully_exploded(mech, checker, share):
-    results = checker.run(collide.shares(mech, SHARES)[share], exploded=True)
-    assert len(results) == 19 * 18 // 2
+def test_nothing_intersects_fully_exploded(mech, apart, share):
+    results = apart.run(collide.shares(mech, SHARES)[share])
+    n = 6 + 17 + 8 * 18
+    assert sum(r.count for r in results) + len(apart.never) == n * (n - 1) // 2 - 6 * 5 // 2 - 17 * 16 // 2
     assert [r for r in results if r.hits] == []
 
 
-def test_a_collision_while_exploded_is_caught(mech):
+def test_a_collision_while_exploded_is_caught():
     """A mistimed valve given the same offset as the piston still hits it."""
     raw = copy.deepcopy(RAW)
-    raw["parts"]["valve_intake"]["explode"] = raw["parts"]["piston"].get("explode", [0, 0, 0])
+    raw["parts"]["valve_intake"]["explode"] = raw["parts"]["piston"]["explode"]
     raw["dims"]["cam"]["intake_centerline"]["value"] = 60  # mistimed, as in the test below
     raw["dims"]["cam"]["intake_centerline"].pop("expr", None)
     m = kinematics.Mechanism(spec.resolve(raw, check=False))
-    r = collide.Checker(m, [("valve_intake", "piston")]).run(np.arange(720), exploded=True)[0]
-    assert r.hits > 0
+    assert collide.Checker(m, [("valve_intake.1", "piston.1")], exploded=True).run(range(720))[0].hits > 0
+
+
+VALVES_AND_PISTONS = [(f"valve_intake.{c}", f"piston.{c}") for c in range(1, 9)]
+
+
+def test_one_mistimed_cylinder_gets_its_own_test(mech):
+    """Results are only reused for pairs that move alike, so one bad cylinder cannot hide behind seven good ones."""
+    bodies = layout.Engine(mech).bodies(np.arange(720))
+    good = collide.Checker(mech, VALVES_AND_PISTONS, bodies=bodies)
+    assert [1 + len(g.also) for g in good.groups] == [8]
+    assert good.run(range(720))[0].ok
+    late = [layout.rolled(x, -60) if x.name == "valve_intake.5" else x for x in bodies]
+    bad = collide.Checker(mech, VALVES_AND_PISTONS, bodies=late)
+    results = bad.run(range(720))
+    assert sorted(r.count for r in results) == [1, 7]
+    own = next(r for r in results if r.count == 1)
+    assert {own.a, own.b} == {"valve_intake.5", "piston.5"} and own.hits > 0
+    assert next(r for r in results if r.count == 7).ok
+
+
+def test_a_slightly_mistimed_cylinder_is_not_grouped(mech):
+    bodies = [layout.rolled(x, 1) if x.name == "valve_intake.5" else x for x in layout.Engine(mech).bodies(np.arange(720))]
+    assert len(collide.Checker(mech, VALVES_AND_PISTONS, bodies=bodies).groups) == 2
+
+
+@pytest.mark.parametrize("a, b", [("valve_exhaust", "piston"), ("piston", "rod"), ("retainer_intake", "rocker_intake")])
+def test_reused_results_hold_when_tested_directly(mech, a, b):
+    """Cylinder 6, on the other bank and at another time, gives the gap that cylinder 1 gave."""
+    fires = {c.number: c.fires for c in layout.Engine(mech).cylinders}
+    first, other = (collide.Checker(mech, [(f"{a}.{c}", f"{b}.{c}")]) for c in (1, 6))
+    for own in (0, 120, 245, 363, 480, 600):
+        gaps = [k.run([(own + fires[c]) % 720])[0].inches for k, c in ((first, 1), (other, 6))]
+        assert gaps[0] == pytest.approx(gaps[1], abs=1e-6), own
+
+
+def test_pieces_with_the_same_name_are_refused(mech):
+    """Otherwise one is tested twice and the other never, and the report still says clear."""
+    bodies = [replace(x, where="") for x in layout.Engine(mech).bodies(np.arange(720)) if x.role in ("crank_end", "cam_core")]
+    with pytest.raises(ValueError, match="same name"):
+        collide.Checker(mech, bodies=bodies)
 
 
 def test_shares_cover_every_degree(mech):
@@ -109,21 +177,21 @@ def rim_to_wall(m, v):
 def test_valve_to_bore_two_ways(mech, v, want):
     by_geometry = rim_to_wall(mech, v)
     assert by_geometry == pytest.approx(want, abs=5e-4)
-    assert collide.smallest_gap(mech, f"valve_{v}", "block").inches == pytest.approx(by_geometry, abs=0.001)
+    assert collide.smallest_gap(mech, f"valve_{v}.1", BANK).inches == pytest.approx(by_geometry, abs=0.001)
 
 
 def test_even_valve_split_is_caught():
     m = changed(valve__intake_forward=0.955, valve__exhaust_rearward=0.955)
     assert rim_to_wall(m, "intake") == pytest.approx(-0.0347, abs=5e-4)
-    assert collide.smallest_gap(m, "valve_intake", "block").hits > 0
+    assert collide.smallest_gap(m, "valve_intake.1", BANK).hits > 0
 
 
 def test_mistimed_cam_is_caught():
     m = changed(cam__intake_centerline=60)
-    assert collide.smallest_gap(m, "valve_intake", "piston").hits > 0
+    assert collide.smallest_gap(m, "valve_intake.1", "piston.1").hits > 0
 
 
-@pytest.mark.parametrize("pair", [("lifter_intake", "pushrod_intake"), ("rocker_intake", "pushrod_intake")])
+@pytest.mark.parametrize("pair", [("lifter_intake.1", "pushrod_intake.1"), ("rocker_intake.1", "pushrod_intake.1")])
 def test_loose_and_tight_ball_sockets_are_caught(pair):
     loose = collide.smallest_gap(changed(pushrod__film=0.002), *pair, SOME)
     tight = collide.smallest_gap(changed(pushrod__film=-0.002), *pair, SOME)
@@ -132,10 +200,10 @@ def test_loose_and_tight_ball_sockets_are_caught(pair):
 
 
 def test_tight_bearing_is_caught():
-    assert collide.smallest_gap(changed(rod__bearing_clearance=-0.001), "crank", "rod", SOME).hits > 0
+    assert collide.smallest_gap(changed(rod__bearing_clearance=-0.001), "throw.1.2", "rod.1", SOME).hits > 0
 
 
 def test_cad_overlap_is_caught():
     """Parts that move together have no mesh test, so only the CAD overlap can fail."""
-    r = collide.smallest_gap(changed(spring__lock_film=-0.002), "valve_intake", "retainer_intake", [0])
+    r = collide.smallest_gap(changed(spring__lock_film=-0.002), "valve_intake.1", "retainer_intake.1", [0])
     assert r.overlap > collide.TINY and not r.ok

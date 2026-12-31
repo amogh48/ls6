@@ -2,10 +2,11 @@
 
 build123d's exporter supplies the triangles and exact surface normals. It writes one
 primitive per CAD face plus unused texture coordinates, so the faces are merged here and
-the file is written directly, with two nested nodes per part:
+the file is written directly:
 
-    <part>_offset   exploded-view offset, moved by the viewer
-      <part>        mesh plus crank motion, driven by the animation
+    set             one cylinder's fixed place in the engine, or nothing for a shared part
+      offset        exploded-view offset, moved by the viewer
+        part        crank motion, driven by the animation; holds the mesh, or several pieces
 """
 
 from __future__ import annotations
@@ -132,6 +133,8 @@ def _check_mesh(mesh: Mesh, shape: b.Shape, deflection: float) -> None:
 
 
 class Writer:
+    """Stores each shape and each motion once. Copies of a part point at the same bytes."""
+
     def __init__(self, extras: dict):
         self.blob = bytearray()
         self.doc = {
@@ -141,35 +144,42 @@ class Writer:
             "nodes": [], "meshes": [], "materials": [], "accessors": [], "bufferViews": [],
             "animations": [{"name": "cycle", "channels": [], "samplers": []}],
         }
+        self.shapes, self.materials = {}, {}
+        self._once: dict = {}
 
-    def accessor(self, array: np.ndarray, kind: str, component=FLOAT, target=None, bounds=False) -> int:
-        array = np.ascontiguousarray(array, dtype=DTYPE[component])
+    def _add(self, kind: str, entry: dict) -> int:
+        self.doc[kind].append(entry)
+        return len(self.doc[kind]) - 1
+
+    def _shared(self, key, make) -> int:
+        if key not in self._once:
+            self._once[key] = make()
+        return self._once[key]
+
+    def _view(self, array: np.ndarray, target=None) -> int:
         self.blob += b"\0" * (-len(self.blob) % 4)
         view = {"buffer": 0, "byteOffset": len(self.blob), "byteLength": array.nbytes}
         if target:
             view["target"] = target
-        self.doc["bufferViews"].append(view)
         self.blob += array.tobytes()
+        return self._add("bufferViews", view)
+
+    def accessor(self, array: np.ndarray, kind: str, component=FLOAT, target=None, bounds=False) -> int:
+        array = np.ascontiguousarray(array, dtype=DTYPE[component])
         out = {
-            "bufferView": len(self.doc["bufferViews"]) - 1, "componentType": component,
+            "bufferView": self._view(array, target), "componentType": component,
             "count": array.size // WIDTH[kind], "type": kind,
         }
         if bounds:
             rows = array.reshape(-1, WIDTH[kind])
             out |= {"min": rows.min(axis=0).tolist(), "max": rows.max(axis=0).tolist()}
-        self.doc["accessors"].append(out)
-        return len(self.doc["accessors"]) - 1
+        return self._add("accessors", out)
 
     def set_times(self, seconds: np.ndarray) -> None:
         self.times = self.accessor(seconds, "SCALAR", bounds=True)
+        self.samples = len(seconds)
 
-    def _track(self, node: int, path: str, values: np.ndarray, kind: str) -> None:
-        anim = self.doc["animations"][0]
-        anim["samplers"].append({"input": self.times, "interpolation": "LINEAR", "output": self.accessor(values, kind)})
-        anim["channels"].append({"sampler": len(anim["samplers"]) - 1, "target": {"node": node, "path": path}})
-
-    def add_part(self, name: str, mesh: Mesh, pose: Pose, color: str, reference: bool, morph=None) -> None:
-        d = self.doc
+    def add_shape(self, name: str, mesh: Mesh, morph=None) -> None:
         small = len(mesh.points) < 65536
         prim = {
             "attributes": {
@@ -177,12 +187,12 @@ class Writer:
                 "NORMAL": self.accessor(mesh.normals, "VEC3", target=34962),
             },
             "indices": self.accessor(mesh.triangles, "SCALAR", USHORT if small else UINT, 34963),
-            "material": len(d["materials"]),
         }
-        entry = {"name": name, "primitives": [prim]}
         if morph is not None:
             prim["targets"] = [{"POSITION": self.accessor(morph, "VEC3", target=34962, bounds=True)}]
-            entry |= {"weights": [0.0]}
+        self.shapes[name] = prim
+
+    def add_material(self, name: str, color: str, reference: bool) -> None:
         rgb = [_linear(int(color[i : i + 2], 16) / 255) for i in (1, 3, 5)]
         material = {
             "name": name,
@@ -194,23 +204,65 @@ class Writer:
         }
         if reference:
             material |= {"alphaMode": "BLEND", "doubleSided": True}
-        d["materials"].append(material)
-        d["meshes"].append(entry)
+        self.materials[name] = self._add("materials", material)
 
+    def _mesh(self, shape: str, material: str) -> int:
+        def make():
+            prim = self.shapes[shape] | {"material": self.materials[material]}
+            return self._add("meshes", {"primitives": [prim]} | ({"weights": [0.0]} if "targets" in prim else {}))
+
+        return self._shared(("mesh", shape, material), make)
+
+    def _node(self, rotation=None, position=None, **fields) -> int:
+        """Rotation as a quaternion, position in inches. Defaults are left out."""
+        if rotation is not None and not np.allclose(rotation, (0, 0, 0, 1), atol=1e-12):
+            fields["rotation"] = np.round(np.asarray(rotation, dtype=float), 9).tolist()
+        if position is not None and np.any(position):
+            fields["translation"] = np.round(np.asarray(position, dtype=float) * METERS, 9).tolist()
+        return self._add("nodes", fields)
+
+    def add_group(self, name: str, rotation, position) -> dict:
+        """A fixed frame that holds one set of parts."""
+        node = self.doc["nodes"][self._node(rotation, position, name=name, children=[])]
+        self.doc["scenes"][0]["nodes"].append(len(self.doc["nodes"]) - 1)
+        return node
+
+    def _track(self, node: int, path: str, values: np.ndarray, kind: str, start: int) -> None:
+        """Play `values` from sample `start`. Copies that run late read the same bytes further along."""
+        array = np.ascontiguousarray(values, dtype="<f4").reshape(len(values), WIDTH[kind])
+        if start + self.samples > len(array):
+            raise ValueError("the motion is too short to start there")
+        view = self._shared(("motion", array.tobytes()), lambda: self._view(array))
+        output = self._shared(("window", view, start), lambda: self._add("accessors", {
+            "bufferView": view, "byteOffset": start * array.strides[0], "componentType": FLOAT,
+            "count": self.samples, "type": kind,
+        }))
+        anim = self.doc["animations"][0]
+
+        def sampler():
+            anim["samplers"].append({"input": self.times, "interpolation": "LINEAR", "output": output})
+            return len(anim["samplers"]) - 1
+
+        anim["channels"].append({"sampler": self._shared(("sampler", output), sampler), "target": {"node": node, "path": path}})
+
+    def add_part(self, part: str, pieces, pose: Pose, start: int = 0, group: dict | None = None, copy: str | None = None) -> None:
+        """`pieces` are (shape, rotation, position) in the part's own frame, which `pose` moves."""
+        extras = {"part": part} | ({"set": copy} if copy else {})
         position, rotation = pose.position * METERS, _continuous(pose.rotation)
-        node = len(d["nodes"])
-        d["nodes"].append({
-            "name": name, "mesh": len(d["meshes"]) - 1, "extras": {"part": name},
-            "translation": position[0].tolist(), "rotation": rotation[0].tolist(),
-        })
-        d["nodes"].append({"name": f"{name}_offset", "children": [node], "extras": {"offset": name}})
-        d["scenes"][0]["nodes"].append(node + 1)
+        first = {"rotation": rotation[start], "position": pose.position[start]}
+        if len(pieces) == 1 and not np.any(pieces[0][2]) and np.allclose(pieces[0][1], (0, 0, 0, 1)):
+            node = self._node(**first, mesh=self._mesh(pieces[0][0], part), extras=extras)
+        else:
+            children = [self._node(q, p, mesh=self._mesh(shape, part)) for shape, q, p in pieces]
+            node = self._node(**first, children=children, extras=extras)
+        offset = self._node(children=[node], extras={"offset": part} | ({"set": copy} if copy else {}))
+        (group["children"] if group else self.doc["scenes"][0]["nodes"]).append(offset)
         if np.ptp(position, axis=0).max() > 1e-9:
-            self._track(node, "translation", position, "VEC3")
+            self._track(node, "translation", position, "VEC3", start)
         if np.ptp(rotation, axis=0).max() > 1e-9:
-            self._track(node, "rotation", rotation, "VEC4")
-        if morph is not None:
-            self._track(node, "weights", pose.morph, "SCALAR")
+            self._track(node, "rotation", rotation, "VEC4", start)
+        if pose.morph is not None:
+            self._track(node, "weights", pose.morph, "SCALAR", start)
 
     def tobytes(self) -> bytes:
         self.blob += b"\0" * (-len(self.blob) % 4)
