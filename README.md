@@ -7,7 +7,7 @@ It's a static page, built for desktop Chrome and iPhone Safari.
 > [!IMPORTANT]
 > **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 156 of the 188 dimensions are estimates, and [every one is listed below](#estimated-items).
 
-**Status:** cylinder 1 is finished. The site isn't deployed yet, and it hasn't been tried on a real iPhone.
+**Status:** cylinder 1 is finished, and it works on a real iPhone. The site isn't deployed yet.
 
 ## Run it
 
@@ -116,14 +116,13 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 - **Only the bore and deck stand in for the block and head.** Valve guides, lifter bores, ports and the combustion chamber aren't modeled, so nothing is checked against them.
 - **Parts are rigid.** There's no lifter hydraulics, valvetrain flex or valve float. The lifter rollers don't spin, and the rings stop just short of the bore wall.
 - **Some parts pass through each other partway through the explode**, such as the rod and crank. They are clear when assembled and when fully apart.
-- **iPhone testing is simulated.** The tests use WebKit on Windows with made-up touches. That isn't Safari on a phone.
+- **The automated iPhone tests are simulated.** They use WebKit on Windows with made-up touches, which isn't Safari on a phone. It has been tried by hand on one iPhone, so try it again after changing the viewer: drag, pinch, tap a part, rotate the phone, and switch apps and back.
 - **There's little room left.** The site is 2.8 MB against its 3 MB limit.
 
 ## Next step
 
-1. **Try it on a real iPhone.** Drag, pinch, tap a part, rotate the phone, and switch apps and back. The page itself should never scroll or zoom.
-2. **Deploy it to GitHub Pages.** `dist/site` is ready to publish at `/ls6/`. There's no deploy workflow yet.
-3. **Add the other seven cylinders.** Copying cylinder 1 would break the size limit: shapes take 1.8 MB and motion 0.2 MB per cylinder. The cylinders need to share one set of shapes, and one set of motion shifted by firing order.
+1. **Deploy it to GitHub Pages.** `dist/site` is ready to publish at `/ls6/`. There's no deploy workflow yet.
+2. **Add the other seven cylinders.** Copying cylinder 1 would break the size limit: shapes take 1.8 MB and motion 0.2 MB per cylinder. The cylinders need to share one set of shapes, and one set of motion shifted by firing order.
 
 Measurements from a real LS6 would improve the model most. The ones that matter are the rocker's two arm lengths and pivot height, valve position along the crank, and how far the pushrod sits up inside the lifter.
 
