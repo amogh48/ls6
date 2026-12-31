@@ -4,6 +4,7 @@ import { el, reading, withUnit } from './dom.js';
 export class Learn {
   #lessons = null;
   #shown = null; // the step the card was built for
+  #latest = null; // the lesson it was part of
 
   constructor({ model, lesson, side, page, table, restore }) {
     Object.assign(this, { model, lesson, side, page, table, restore });
@@ -44,9 +45,10 @@ export class Learn {
       const inside = page.contains(document.activeElement);
       this.#shown = null;
       page.replaceChildren(...this.#list());
-      if (inside) page.querySelector('button')?.focus(); // the one that was pressed is gone
+      if (inside) page.querySelectorAll('.lessons button')[Math.max(this.#lessons.indexOf(this.#latest), 0)]?.focus(); // the one that was pressed is gone
     } else if (this.#shown !== lesson.step) {
       this.#shown = lesson.step;
+      this.#latest = lesson.now;
       page.replaceChildren(...this.#card());
       page.parentElement.scrollTop = 0;
       if (!page.hidden) this.title.focus({ preventScroll: true });
@@ -75,6 +77,11 @@ export class Learn {
 
   // --------------------------------------------------------------- the card
 
+  /** The lesson after this one, if there is one. */
+  get #following() {
+    return this.#lessons[this.#lessons.indexOf(this.lesson.now) + 1];
+  }
+
   #button(text, onclick) {
     return el('button', { type: 'button', onclick }, text);
   }
@@ -82,13 +89,14 @@ export class Learn {
   #card() {
     const { lesson } = this;
     const { now, step, index } = lesson;
-    const { ask, turn, flip, next, pairs, beside } = step;
+    const { ask, turn, flip, next, pairs, beside, layers, places } = step;
     const last = index === now.steps.length - 1;
+    const after = last && this.#following;
     this.title = el('h2', { tabindex: -1 }, step.title);
     this.choices = ask?.choices.map((c, i) => this.#button(c.say, () => lesson.choose(i))) ?? [];
     [this.reply, this.hinted, this.then] = ['reply', 'hint', 'then'].map((name) => el('p', { class: name, role: 'status' }));
     this.hint = ask?.hint && this.#button('Hint', () => lesson.hint());
-    this.reveal = (next || ask?.settles != null) && this.#button('Show me', () => (next ? lesson.revealAll() : lesson.reveal()));
+    this.reveal = (next || ask?.hidden != null) && this.#button('Show me', () => (next ? lesson.revealAll() : lesson.reveal()));
     this.run = turn && this.#button(turn.say, () => lesson.run());
     this.flips = (flip ?? []).map((at) => ({ at, button: this.#button(withUnit(String(at), this.model.info.cycle.unit), () => lesson.playback.scrub(at)) }));
     this.views = beside ? [false, true].map((apart) => this.#button(apart ? now.views.apart : now.views.together, () => lesson.setApart(apart))) : [];
@@ -99,6 +107,13 @@ export class Learn {
     this.pairs = pairs ? lesson.pairs.map((pair, i) => el('button', {
       type: 'button', 'aria-label': pair.map((set) => this.model.setName(set)).join(' and '), onclick: () => lesson.pick(i),
     }, pair.map((set) => el('b', {}, set)))) : [];
+    this.peel = layers && this.#button('', () => lesson.peel());
+    this.seek = places && this.#button(places.say, () => lesson.seek());
+    this.places = places?.items.map((p) => el('li', {}, p.say)) ?? [];
+    this.told = places && el('p', { class: 'muted', role: 'status' });
+    const { column } = now;
+    this.shows = column && [step, ask?.after].some((s) => s?.column) && el('input', { type: 'checkbox', onchange: (e) => lesson.showColumn(e.target.checked) });
+    this.drawn = this.shows && el('label', { class: 'check drawn' }, this.shows, el('span', {}, column.say, el('small', {}, column.note)));
     const back = this.#button('Back', () => lesson.go(index - 1));
     back.disabled = index === 0;
     return [
@@ -107,19 +122,24 @@ export class Learn {
       el('p', {}, step.text),
       beside && el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, this.views),
       this.turned,
-      ask && el('div', { class: 'choices', role: 'group', 'aria-label': step.title }, this.choices),
+      ask && el('div', { class: ask.choices.some((c) => c.parts) ? 'choices two' : 'choices', role: 'group', 'aria-label': step.title }, this.choices),
+      layers && el('div', { class: 'choices' }, this.peel),
+      places && el('ul', { class: 'places' }, this.places),
+      this.told,
+      places && el('div', { class: 'choices' }, this.seek),
       next && el('div', { class: 'choices' }, this.next),
       next && el('ol', { class: 'slots' }, this.slots),
       this.latest,
       pairs && el('div', { class: 'pairs' }, el('div', { class: 'muted' }, pairs.rows.map((r) => el('span', {}, r))), this.pairs),
-      (ask || next) && el('div', { class: 'row' }, this.hint, this.reveal),
+      (this.hint || this.reveal) && el('div', { class: 'row' }, this.hint, this.reveal),
       this.hinted, this.reply,
       turn && el('div', { class: 'choices' }, this.run),
       this.then,
       flip && el('div', { class: 'row flips', role: 'group', 'aria-label': this.model.info.cycle.label }, this.flips.map((f) => f.button)),
+      this.drawn,
       step.deeper && el('details', {}, el('summary', {}, 'Go deeper'), el('p', {}, step.deeper),
-        step.source && el('p', { class: 'muted' }, 'Source: ', el('a', { href: step.source.url, target: '_blank', rel: 'noopener noreferrer' }, step.source.title))),
-      last && el('div', { class: 'choices' }, this.#button('Explore from here', () => this.#leave()), this.#button('Start again', () => lesson.go(0))),
+        [step.source ?? []].flat().map(({ title, url }) => el('p', { class: 'muted' }, 'Source: ', el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, title)))),
+      last && el('div', { class: 'choices' }, after && this.#button(`Next lesson: ${after.title}`, () => lesson.begin(after)), this.#button('Explore from here', () => this.#leave()), this.#button('Start again', () => lesson.go(0))),
       el('div', { class: 'steps' }, back, el('span', { class: 'muted' }, `${index + 1} of ${now.steps.length}`),
         last ? this.#button('Finish', () => lesson.end()) : this.#button('Next', () => lesson.go(index + 1))),
     ].filter(Boolean);
@@ -134,7 +154,7 @@ export class Learn {
 
   #refreshCard() {
     const { lesson } = this;
-    const { ask, turn, next, pairs } = lesson.step;
+    const { ask, turn, next, pairs, layers, places } = lesson.step;
     const say = (node, text) => {
       if (node.textContent !== text) node.textContent = text; // or it is read out again
     };
@@ -143,12 +163,27 @@ export class Learn {
     say(this.reply, lesson.chosen != null ? ask.choices[lesson.chosen].reply : lesson.found ? ask.found : '');
     if (this.hint) this.hint.hidden = lesson.answered || lesson.hinted;
     if (this.reveal) this.reveal.hidden = next ? lesson.complete : lesson.answered;
-    if (turn) this.run.textContent = lesson.turned || lesson.playback.turn ? 'Replay' : turn.say;
+    if (turn) this.run.textContent = lesson.turned === lesson.legs.length || (lesson.playback.turn && !lesson.turned) ? 'Replay' : lesson.turned ? turn.again : turn.say;
+    if (layers) {
+      this.peel.hidden = lesson.done;
+      this.peel.textContent = layers[lesson.layer]?.say;
+    }
+    this.places.forEach((node, i) => {
+      node.classList.toggle('reached', lesson.reached.has(i));
+      node.classList.toggle('latest', lesson.beside === i);
+    });
+    if (places) say(this.told, places.items[lesson.place]?.then ?? '');
+    if (this.shows) {
+      this.shows.checked = !lesson.bare;
+      this.drawn.hidden = !lesson.look.column;
+    }
     if (next) this.#refreshSlots(next);
     this.views.forEach((button, i) => button.setAttribute('aria-pressed', lesson.apart === Boolean(i)));
     if (this.turned) this.turned.hidden = !lesson.apart;
     this.pairs.forEach((button, i) => button.setAttribute('aria-pressed', lesson.picked === i));
-    const then = lesson.turned ? turn.then : next && lesson.complete ? next.then : pairs && lesson.picked != null ? pairs.then : '';
+    const then = lesson.turned ? [turn.then].flat()[lesson.turned - 1]
+      : lesson.layer ? layers[lesson.layer - 1].then
+        : (places && lesson.done ? places : next && lesson.complete ? next : pairs && lesson.picked != null ? pairs : null)?.then;
     say(this.then, then ?? '');
   }
 

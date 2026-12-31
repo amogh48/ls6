@@ -2,6 +2,7 @@
 // Runs inside the stage's own drawing loop, one `step` per frame.
 
 const CYCLE_SECONDS = 8; // one cycle at normal speed
+const CLOSE = 1e-6; // seconds from the end of a turn that count as the end, or rounding could make a frame of its own of them
 const RAMP = 0.15; // share of a guided turn spent getting going, and the same slowing down
 
 /** Distance covered at a share of the time: gentle at both ends, steady in between. */
@@ -81,7 +82,7 @@ export class Playback {
       return true;
     }
     turn.spent += seconds;
-    const done = turn.spent >= turn.seconds;
+    const done = turn.spent >= turn.seconds - CLOSE;
     if (done) this.stop();
     // Wrapped, so a turn to the end of the cycle lands on its start.
     this.set(done ? turn.to : this.model.wrap(turn.from + turn.distance * eased(Math.max(turn.spent, 0) / turn.seconds)));

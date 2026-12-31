@@ -11,8 +11,9 @@
 //
 // Everything that decides the picture can be captured as one plain object and put back later.
 import {
-  AnimationMixer, Box3, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, Mesh,
-  MeshBasicMaterial, Raycaster, Sprite, SpriteMaterial, SRGBColorSpace, Vector3,
+  AnimationMixer, Box3, BufferGeometry, CanvasTexture, Color, DoubleSide, EdgesGeometry, Float32BufferAttribute, Group,
+  LatheGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, Raycaster, Sprite, SpriteMaterial, SRGBColorSpace,
+  Vector2, Vector3,
 } from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -23,13 +24,16 @@ const CLEAR_LIT = 0.5; // the same while it is selected
 const BEHIND_SELECTED = 0.3; // how bright everything else is while a part is selected
 const BEHIND_LIT = 0.4; // the same while some parts are picked out
 /** What `capture` keeps, besides position and explosion. */
-const PICTURE = ['shownSets', 'focus', 'hidden', 'only', 'selected', 'byConfidence', 'style', 'opened', 'lit', 'litSets', 'marks', 'quiet'];
+const PICTURE = ['shownSets', 'focus', 'hidden', 'only', 'selected', 'byConfidence', 'style', 'opened', 'lit', 'litSets', 'marks', 'column', 'quiet'];
 // Drawn before the clear parts, so only the surface nearest the eye shows and not the ones behind it.
 const NEAREST = new MeshBasicMaterial({ colorWrite: false, transparent: true });
 
 const CHALK = new MeshBasicMaterial({ side: DoubleSide, toneMapped: false });
 const PIECES = 16; // along a chalk mark, so it can follow the surface
 const NARROWER = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]; // shares of its width to try where the surface is narrow
+
+const COLUMN = 0.32; // how much of an illustrated column shows
+const UP = new Vector3(0, 1, 0);
 
 /** A round glow, white in the middle, then its own color, and gone at the edge. */
 function glowPicture(color) {
@@ -146,6 +150,7 @@ function chalk({ node, meshes }, { face, along, from, to, wide }) {
 
 export class Model {
   #marks = { asked: null, drawn: [] };
+  #column = { asked: null };
 
   constructor(gltf) {
     this.info = gltf.asset.extras.explorer;
@@ -164,6 +169,7 @@ export class Model {
     this.lit = null; // part ids to pick out by dimming the rest. Null treats every part alike.
     this.litSets = null; // the same for set ids. A copy has to be in both to stay bright.
     this.marks = null; // chalk marks to draw on parts. See `chalk`.
+    this.column = null; // an illustration to draw over one part. See `#raise`.
     this.quiet = false; // true keeps every glow dark
     this.exploded = 0;
 
@@ -253,6 +259,7 @@ export class Model {
         glow.material.opacity = 1 - gone;
       }
     }
+    this.#level();
   }
 
   /** 0 is assembled, 1 is fully apart. Moves only the outer nodes, so motion carries on. */
@@ -410,9 +417,63 @@ export class Model {
     this.#marks = { asked: this.marks, drawn };
   }
 
+  /**
+   * Draw the column asked for, if it is not there already. It stands on one part and fills the space
+   * the part leaves as it moves away, and is an illustration: nothing in the file has this shape.
+   * `along` is the way it stands, and `reads` a channel that says how far the part has come that way.
+   * `most` is as far as it gets, and `rest` the height of the column then. `unit` is one of the
+   * channel's units, in the file's.
+   */
+  #raise() {
+    if (this.#column.asked === this.column) return;
+    const { mesh: old } = this.#column;
+    if (old) {
+      old.removeFromParent();
+      for (const o of [old, ...old.children]) {
+        o.geometry.dispose();
+        o.material.dispose();
+      }
+    }
+    this.#column = { asked: this.column };
+    if (!this.column) return;
+    const { part, set, along, wide, unit, reads } = this.column;
+    const { node, offsetNode, meshes } = this.part(part).copies.find((c) => c.set === set || !c.set);
+    const way = new Vector3(...along).normalize();
+    offsetNode.updateWorldMatrix(true, true);
+    const inside = offsetNode.matrixWorld.clone().invert();
+    const top = Math.max(...meshes.flatMap((mesh) => furthest(mesh.geometry).map((p) => p.clone().applyMatrix4(mesh.matrixWorld).applyMatrix4(inside).sub(node.position).dot(way))));
+    const radius = (wide * unit) / 2;
+    const outline = [[0, 0], [radius, 0], [radius, 1], [0, 1]].map(([x, y]) => new Vector2(x, y));
+    const shape = new LatheGeometry(outline, 64);
+    const mesh = new Mesh(shape, new MeshBasicMaterial({ transparent: true, opacity: COLUMN, depthWrite: false }));
+    mesh.add(new LineSegments(new EdgesGeometry(shape, 30), new LineBasicMaterial({ transparent: true, opacity: 0.9 })));
+    mesh.quaternion.setFromUnitVectors(UP, way);
+    mesh.renderOrder = 3; // over everything solid, and what is inside it shows through
+    mesh.frustumCulled = false;
+    offsetNode.add(mesh);
+    this.#column = { asked: this.column, mesh, node, way, top, channel: this.info.channels.find((c) => c.id === reads) };
+    this.#level();
+  }
+
+  /** Fit the column to where its part is now, in the color of the phase it is in. */
+  #level() {
+    const { asked, mesh, node, way, top, channel } = this.#column;
+    if (!mesh) return;
+    const { set, most, rest, unit } = asked;
+    mesh.scale.y = (rest + most - this.read(channel, this.position, set)) * unit;
+    mesh.position.copy(node.position).addScaledVector(way, top);
+    for (const { material } of [mesh, ...mesh.children]) material.color.set(this.#phase(set)?.color ?? '#ffffff');
+  }
+
+  /** The mesh of the illustration on show, if there is one. */
+  get columnMesh() {
+    return this.#column.mesh ?? null;
+  }
+
   refresh() {
     const { selected, lit: parts, litSets } = this;
     this.#mark();
+    this.#raise();
     for (const p of this.parts) {
       const shown = new Set(this.isVisible(p) ? this.shownCopies(p) : []);
       for (const copy of p.copies) {
@@ -451,6 +512,7 @@ export class Model {
   /** Do something while one set is on show by itself, standing exactly where another set stands. */
   alone(set, place, act) {
     const { root, shownSets } = this;
+    root.updateMatrix();
     const before = root.matrix.clone();
     const others = this.parts.flatMap((p) => p.copies).filter((copy) => copy.offsetNode.visible && copy.set !== set);
     if (set !== place) root.applyMatrix4(this.#stand(place).multiply(this.#stand(set).invert()));
@@ -527,10 +589,14 @@ export class Model {
     return next;
   }
 
-  phase(set = this.focus, at = this.position) {
+  #phase(set, at = this.position) {
     const phases = this.info.cycle.phases ?? [];
     const own = this.local(set, at);
-    return (phases.find((p) => own >= p.from && own < p.to) ?? phases.at(-1))?.label ?? '';
+    return phases.find((p) => own >= p.from && own < p.to) ?? phases.at(-1);
+  }
+
+  phase(set = this.focus, at = this.position) {
+    return this.#phase(set, at)?.label ?? '';
   }
 
   /** A set's phases in shared cycle positions. One that runs past the end comes back as two pieces. */

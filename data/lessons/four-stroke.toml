@@ -1,0 +1,327 @@
+# How does a four-stroke engine work?
+#
+# For someone who has never understood why it takes two turns of the crank.
+# Angles are the crank angle on the slider: 0 is cylinder 1 at the start of its power stroke.
+# Numbers are filled in by scripts/lessons.py: {channel cylinder@angle} from the model's motion, and
+# {part.dimension} from its published dimensions. `facts` are checked against the exported model.
+#
+# A stroke's turn stops one degree short, or the readouts would already name the next stroke.
+
+id = "four-stroke"
+order = 1
+title = "How does a four-stroke engine work?"
+about = "The piston makes the same trip twice, for two different reasons."
+phase = "Stroke"
+
+# The model has no gas in it. This block stands in for it, and says so.
+[column]
+part = "piston"
+along = [1, 1, 0] # the way cylinder 1's piston travels
+reads = "piston_from_deck"
+wide = "block.bore"
+travel = "crank.stroke"
+ratio = "head.compression_ratio" # decides how much room is left at the top
+label = "Gas (illustration)"
+say = "Show the gas"
+note = "An illustration, not a simulation. Only its size is real."
+
+[groups]
+bottom = ["crank", "rod", "pin", "piston", "rings"]
+intake_side = ["valve_intake", "spring_intake", "retainer_intake"]
+exhaust_side = ["valve_exhaust", "spring_exhaust", "retainer_exhaust"]
+top = ["intake_side", "exhaust_side", "plug"]
+one = ["bottom", "top"]
+
+[[step]]
+id = "open"
+title = "Eight of the same thing"
+text = "This is the LS6. Eight cylinders do the same job, one after another. To understand the engine, you only need to understand one. Open it up and find it."
+at = 60
+sets = ["1", "2", "3", "4", "5", "6", "7", "8"]
+parts = ["everything"]
+view = { from = [0.9, 0.7, 0.95], lens = 35, frame = ["everything"] }
+deeper = "Some things you'd see under the hood aren't in this model, such as the belt, alternator, water pump and exhaust manifolds."
+
+[[step.layers]]
+say = "Look through it"
+then = "The block and heads are clear now. Inside, one crankshaft runs the length of the engine."
+outer = "clear"
+
+[[step.layers]]
+say = "Take the outside off"
+then = "Eight pistons share the crank. They lean 45° to either side, which is what makes it a V8."
+parts = ["inside"]
+
+[[step.layers]]
+say = "Keep one cylinder"
+then = "This is cylinder 1. We've tipped the engine so it stands up straight."
+sets = ["1"]
+parts = ["one"]
+view = { from = [0.75, 0.2, 1], lens = 14, up = [1, 1, 0], frame = ["one"] }
+
+[[step]]
+id = "up-and-down"
+title = "Round and round, up and down"
+text = "The crank turns. The rod links it to the piston, so the piston goes up and down. Drag the crank angle. Find the highest point the piston reaches, then the lowest."
+at = 60
+sets = ["1"]
+parts = ["bottom"]
+lit = ["rod", "piston", "rings", "pin"]
+names = "piston"
+view = { from = [0.25, 0.1, 1], lens = 14, up = [1, 1, 0], frame = ["bottom"], room = [0, 180] }
+compare = ["piston_from_deck"]
+deeper = "The piston doesn't move evenly. A quarter turn from the top it has already gone 58% of the way down, because the rod leans over as well."
+facts = [
+  { gone = "piston_from_deck", set = "1", at = 0, percent = 0 },
+  { gone = "piston_from_deck", set = "1", at = 360, percent = 0 },
+  { gone = "piston_from_deck", set = "1", at = 180, percent = 100 },
+  { gone = "piston_from_deck", set = "1", at = 540, percent = 100 },
+  { gone = "piston_from_deck", set = "1", at = 90, percent = 58 },
+]
+
+[step.places]
+say = "Take me to the next one"
+seconds = 6
+then = "Top to bottom is {crank.stroke}. One trip like that is called a stroke, and it takes half a turn of the crank."
+items = [
+  { at = [0, 360], say = "Top dead center", then = "Top dead center: as high as the piston goes." },
+  { at = [180, 540], say = "Bottom dead center", then = "Bottom dead center: as low as it goes." },
+]
+
+[[step]]
+id = "repeat"
+title = "How far until everything repeats?"
+text = "Now with two valves on top. The piston is halfway down and both valves are shut. How far must the crank turn before the piston and the valves are back exactly like this?"
+at = 80
+sets = ["1"]
+parts = ["one"]
+lit = ["piston", "rings", "top"]
+view = { from = [0.75, 0.2, 1], lens = 14, up = [1, 1, 0], frame = ["one"], room = [0, 180] }
+compare = ["piston_from_deck"]
+facts = [
+  { gone = "piston_from_deck", set = "1", at = 80, percent = 49 },
+  { falling = "piston_from_deck", sets = ["1"], at = 80 },
+  { falling = "piston_from_deck", sets = ["1"], at = 440 },
+  { shut = "intake_lift", set = "1", at = 80 },
+  { shut = "exhaust_lift", set = "1", at = 80 },
+  { open = "intake_lift", set = "1", at = 440 },
+  { shut = "exhaust_lift", set = "1", at = 440 },
+]
+
+[step.turn]
+by = 360
+times = 2
+seconds = 6
+say = "Turn the crank once"
+again = "Turn it once more"
+then = [
+  "The piston is back where it was, going the same way. But look up: the blue valve is wide open. Not a repeat yet.",
+  "Now everything matches. It took two turns.",
+]
+
+[step.ask]
+hint = "Turn the crank and watch the valves as well as the piston."
+hidden = "Valve readings stay hidden until you answer."
+found = "You turned it and found out: two turns."
+choices = [
+  { say = "Half a turn", reply = "That puts the piston halfway up instead. Turn the crank and see." },
+  { say = "One turn", reply = "One turn does bring the piston back, which is why this fools people. Turn the crank once and look at the valves." },
+  { say = "Two turns", right = true, reply = "Yes. The piston is back after one turn, but the valves need two. Turn the crank and check." },
+]
+after.compare = ["piston_from_deck", "intake_lift", "exhaust_lift"]
+
+[[step]]
+id = "intake"
+# No title here names its stroke, because two of the questions ask for just that.
+title = "First trip down"
+text = "So the piston makes the same trip twice, for different reasons. Here are all four trips. On this one it goes down and pulls in fresh air and fuel. Which valve has to open? Click it."
+at = 360
+sets = ["1"]
+parts = ["one"]
+lit = ["piston", "rings", "top"]
+view = { from = [0.75, 0.2, 1], lens = 14, up = [1, 1, 0], frame = ["one"], room = [0, 180] }
+labels = [{ part = "valve_intake", set = "1", say = "Intake valve" }, { part = "valve_exhaust", set = "1", say = "Exhaust valve", side = "right" }]
+compare = ["piston_from_deck"]
+turn = { by = 179, seconds = 4, say = "Run this stroke", then = "The space above the piston grew, and the open valve let it fill. That's the intake stroke." }
+deeper = "The fuel comes from the injectors, on the two rails along the top of the engine. The model has them, but doesn't show them spraying."
+facts = [
+  { phase = "Intake", set = "1", at = 360 },
+  { phase = "Intake", set = "1", at = 539 },
+  { falling = "piston_from_deck", sets = ["1"], at = 361 },
+  { open = "intake_lift", set = "1", at = 420 },
+  { shut = "exhaust_lift", set = "1", at = 420 },
+]
+
+[step.ask]
+hidden = "Valve readings and stroke names stay hidden until you answer."
+settles = 420
+found = "There it goes. The intake valve opens and lets the mixture in."
+choices = [
+  { say = "Intake valve", right = true, parts = ["intake_side"], reply = "Yes. It leads to the intake, where the fresh mixture comes from. Now run the stroke." },
+  { say = "Exhaust valve", parts = ["exhaust_side"], reply = "That one leads out to the exhaust pipe. For fresh air and fuel it has to be the intake valve. Run the stroke and watch." },
+]
+after.lit = ["piston", "rings", "intake_side"]
+after.compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+after.column = true
+
+[[step]]
+id = "compression"
+title = "First trip up"
+text = "The piston comes back up and squeezes the mixture. This is the compression stroke. What would happen if a valve stayed open?"
+at = 540
+sets = ["1"]
+parts = ["one"]
+lit = ["piston", "rings", "top"]
+view = { from = [0.75, 0.2, 1], lens = 14, up = [1, 1, 0], frame = ["one"], room = [0, 180] }
+compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+column = true
+turn = { by = 179, seconds = 4, say = "Run this stroke", then = "The intake valve finished closing on the way up. With both valves shut there's no way out, and everything ends up in about a tenth of the space." }
+deeper = "The published compression ratio is {head.compression_ratio} to 1: the space above the piston is that many times bigger at the bottom than at the top. The block of gas is drawn to that ratio."
+facts = [
+  { phase = "Compression", set = "1", at = 540 },
+  { phase = "Compression", set = "1", at = 719 },
+  { open = "intake_lift", set = "1", at = 540 },
+  { shut = "intake_lift", set = "1", at = 719 },
+  { shut = "exhaust_lift", set = "1", at = 540 },
+  { shut = "exhaust_lift", set = "1", at = 719 },
+]
+
+[step.ask]
+choices = [
+  { say = "It would push the mixture back out", right = true, reply = "Right. To squeeze something, you have to close the door first." },
+  { say = "It would squeeze it anyway", reply = "Not if it can leave. The piston would just push the mixture back out through the open valve." },
+  { say = "Nothing much", reply = "The piston would still rise, but the mixture would escape through the open valve instead of being squeezed." },
+]
+
+[[step]]
+id = "power"
+title = "Second trip down"
+text = "Spark. The mixture burns, expands and pushes the piston down. This is the power stroke, the only one that drives the crank. The other three need the crank to keep moving the piston."
+at = 0
+sets = ["1"]
+parts = ["one"]
+lit = ["crank", "rod", "pin", "piston", "rings", "plug"]
+view = { from = [0.75, 0.2, 1], lens = 14, up = [1, 1, 0], frame = ["one"], room = [0, 180] }
+labels = [{ part = "plug", set = "1", say = "Spark plug", side = "right" }]
+compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+column = true
+turn = { by = 179, seconds = 4, say = "Run this stroke", then = "Down again, like the first trip. But this time the gas pushed the piston, instead of the piston pulling in gas." }
+deeper = "In a running engine, another cylinder's power stroke helps push this piston through its other three. The spark also comes a little before the top in a real engine. The model marks the start of the power stroke instead."
+source = [
+  { title = "NASA Glenn, 4-Stroke Internal Combustion Engine", url = "https://www.grc.nasa.gov/www/k-12/airplane/engopt.html" },
+  { title = "x-engineer.org, The pressure-volume (pV) diagram", url = "https://x-engineer.org/automotive-engineering/internal-combustion-engines/ice-components-systems/pressure-volume-pv-diagram-work-ice/" },
+]
+facts = [
+  { starts = "1", at = 0 },
+  { phase = "Power", set = "1", at = 179 },
+  { shut = "intake_lift", set = "1", at = 0 },
+  { shut = "exhaust_lift", set = "1", at = 0 },
+]
+
+[[step]]
+id = "exhaust"
+title = "Second trip up"
+text = "The piston is rising again. Last time it was squeezing. What's different now? Click it."
+at = 300
+sets = ["1"]
+parts = ["one"]
+lit = ["piston", "rings", "top"]
+view = { from = [0.75, 0.2, 1], lens = 14, up = [1, 1, 0], frame = ["one"], room = [0, 180] }
+compare = ["piston_from_deck"]
+flip = [300, 660]
+facts = [
+  { phase = "Exhaust", set = "1", at = 300 },
+  { phase = "Compression", set = "1", at = 660 },
+  { rising = "piston_from_deck", sets = ["1"], at = 300 },
+  { rising = "piston_from_deck", sets = ["1"], at = 660 },
+  { open = "exhaust_lift", set = "1", at = 300 },
+  { shut = "intake_lift", set = "1", at = 300 },
+  { shut = "exhaust_lift", set = "1", at = 660 },
+  { shut = "intake_lift", set = "1", at = 660 },
+]
+
+[step.ask]
+hidden = "Valve readings and stroke names stay hidden until you answer."
+choices = [
+  { say = "Intake valve", parts = ["intake_side"], reply = "That one is shut, just as it was at this height last time. The exhaust valve is the open one, so this is the exhaust stroke: the piston pushes the burned gas out." },
+  { say = "Exhaust valve", right = true, parts = ["exhaust_side"], reply = "Yes, it's open. The piston pushes the burned gas out past it, so this is the exhaust stroke. Flip between this trip up and the last one: same piston, same height, different job." },
+]
+after.lit = ["piston", "rings", "exhaust_side"]
+after.compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+after.column = true
+
+[[step]]
+id = "two-turns"
+title = "Why two turns?"
+text = "Two trips down and two trips up, each with its own job. Every trip takes half a turn of the crank, so all four take two turns. Then it starts over. Watch one full cycle."
+at = 360
+sets = ["1"]
+parts = ["one"]
+view = { from = [0.75, 0.2, 1], lens = 14, up = [1, 1, 0], frame = ["one"], room = [0, 180] }
+chart = "lines"
+column = true
+turn = { by = 720, seconds = 12, say = "Run all four strokes", then = "Intake, compression, power, exhaust. The piston can't tell its two trips apart. The valves can. The chart begins at power, but it's a loop, so any stroke could come first." }
+deeper = "The valves are worked by the camshaft, which turns once for every two turns of the crank."
+facts = [{ moves = "cam_angle", from = 0, to = 360, by = 180 }]
+
+[[step]]
+id = "check"
+title = "Which stroke is this?"
+text = "One last look at the piston by itself. It's on its way up. Which stroke is it on?"
+at = 660
+sets = ["1"]
+parts = ["bottom"]
+lit = ["rod", "piston", "rings", "pin"]
+view = { from = [0.75, 0.2, 1], lens = 14, up = [1, 1, 0], frame = ["bottom"], room = [0, 180] }
+compare = ["piston_from_deck"]
+facts = [
+  { rising = "piston_from_deck", sets = ["1"], at = 660 },
+  { phase = "Compression", set = "1", at = 660 },
+]
+
+[step.ask]
+hidden = "The stroke's name stays hidden until you answer."
+choices = [
+  { say = "Compression", reply = "It is this time. But the piston looks just the same on its exhaust stroke, so that was a guess. You have to see the valves." },
+  { say = "Exhaust", reply = "A fair guess, but it's on its compression stroke. The piston looks just the same on both, so you have to see the valves." },
+  { say = "Can't tell from this", right = true, reply = "Exactly. It could be compression or exhaust. Only the valves give it away, and here they are: both shut, so it's compression." },
+]
+after.parts = ["one"]
+after.lit = ["top"]
+after.view = { from = [0.75, 0.2, 1], lens = 14, up = [1, 1, 0], frame = ["one"], room = [0, 180] }
+after.compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+
+[[step]]
+id = "early-and-late"
+title = "Real valves don't wait"
+text = "So far, each valve seemed to open and shut with its own stroke. That was a simplification. Go through the cycle and find the moment each valve really moves."
+at = 300
+sets = ["1"]
+parts = ["one"]
+lit = ["top"]
+view = { from = [0.75, 0.2, 1], lens = 14, up = [1, 1, 0], frame = ["one"], room = [0, 180] }
+chart = "lines"
+deeper = "How long each valve stays open is published for this engine. The exact angles here also rest on estimates of the cam's shape and position. Engine builders usually time a cam from a slightly higher point on its lobes. Counted that way, this cam has no overlap at all."
+source = { title = "x-engineer.org, The pressure-volume (pV) diagram", url = "https://x-engineer.org/automotive-engineering/internal-combustion-engines/ice-components-systems/pressure-volume-pv-diagram-work-ice/" } # real valves open early and shut late
+facts = [
+  { opens = "intake_lift", set = "1", at = 329 },
+  { shuts = "exhaust_lift", set = "1", at = 398 },
+  { shuts = "intake_lift", set = "1", at = 632 },
+  { opens = "exhaust_lift", set = "1", at = 93 },
+  { open = "exhaust_lift", set = "1", at = 329 },
+  { phase = "Exhaust", set = "1", at = 329 },
+  { phase = "Intake", set = "1", at = 398 },
+  { phase = "Compression", set = "1", at = 632 },
+  { phase = "Power", set = "1", at = 93 },
+]
+
+[step.places]
+say = "Next valve event"
+seconds = 8
+then = "The four strokes are the idea. Real engines blur the edges, and this is how far this one goes."
+items = [
+  { at = [329], say = "Intake opens", then = "329°: about 30° early. The piston is still rising on its exhaust stroke." },
+  { at = [398], say = "Exhaust shuts", then = "398°: almost 40° late. Both valves were open for a while. That's called overlap." },
+  { at = [632], say = "Intake shuts", then = "632°: well into the compression stroke." },
+  { at = [93], say = "Exhaust opens", then = "93°: about halfway through the power stroke." },
+]

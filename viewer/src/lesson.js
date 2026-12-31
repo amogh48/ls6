@@ -7,6 +7,8 @@
 const STILL = matchMedia('(prefers-reduced-motion: reduce)');
 const PAUSE = 0.6; // seconds to take in a scene before it moves by itself
 const NEARLY = 1e-6; // how close to a start counts as there, against rounding
+const SWEEP = 1 / 16; // share of the cycle someone can drag past in one go and still count as passing through
+const BESIDE = 1 / 180; // share of the cycle around a place that counts as being at it
 
 export class Lesson {
   /**
@@ -24,7 +26,12 @@ export class Lesson {
 
   /** What the user has done in this step so far. */
   #forget() {
-    Object.assign(this, { chosen: null, found: false, hinted: false, turned: false });
+    Object.assign(this, { chosen: null, found: false, hinted: false });
+    this.turned = 0; // how many of the step's turns are done
+    this.layer = 0; // how many layers of the scene have been taken off
+    this.reached = new Set(); // which of the step's places have been found
+    this.place = null; // the last of them the user was at
+    this.beside = null; // the one they are at now
     this.begun = []; // the sets seen to start, as { set, gap }
     this.picked = null; // which pair is picked out
     this.apart = Boolean(this.step?.apart); // whether the sets are shown side by side
@@ -51,14 +58,28 @@ export class Lesson {
 
   /** True while the step has a question whose answer must not show yet. */
   get withheld() {
-    return this.step?.ask?.settles != null && !this.answered;
+    return this.step?.ask?.hidden != null && !this.answered;
   }
 
-  /** The step's scene as it is now. An answer can change what is lit, framed and compared. */
+  /** The step's scene as it is now. Each layer taken off changes it, and so can an answer. */
   get look() {
-    const { step } = this;
-    if (step.names) return { ...step, labels: this.names };
-    return this.answered ? { ...step, ...step.ask.after } : step;
+    const { step, layer, answered, bare } = this;
+    const look = Object.assign({}, step, ...(step.layers ?? []).slice(0, layer), answered && step.ask.after);
+    if (step.names) look.labels = this.names;
+    if (look.column && !bare) look.labels = [...(look.labels ?? []), { say: this.now.column.label }];
+    return look;
+  }
+
+  /** Whether everything a step has the user do is done. Turns, places and layers each count. */
+  get done() {
+    const { turn, places, layers } = this.step;
+    return Boolean(turn || places || layers) && (!turn || this.turned === this.legs.length) && (!places || this.reached.size === places.items.length) && (!layers || this.layer === layers.length);
+  }
+
+  /** Where each press of the turn button ends. */
+  get legs() {
+    const { turn, at } = this.step;
+    return turn ? Array.from({ length: turn.times ?? 1 }, (_, i) => this.model.wrap(at + turn.by * (i + 1))) : [];
   }
 
   /** Where the step stands still: its own start, or the last set that was seen to start. */
@@ -90,6 +111,7 @@ export class Lesson {
     this.saved ??= { model: model.capture(), stage: stage.capture(), playback: playback.capture() };
     this.now = lesson;
     this.paused = false;
+    this.bare = false; // true leaves the illustration out
     this.go(0);
   }
 
@@ -104,7 +126,7 @@ export class Lesson {
   /** Build the step's scene from nothing, whatever was on screen before. */
   show() {
     const { model, stage, playback, look } = this;
-    this.turned = false;
+    this.turned = 0;
     stage.dissolve(() => {
       this.arrange(true);
       playback.stop();
@@ -117,13 +139,13 @@ export class Lesson {
     this.changed();
   }
 
-  #picture({ sets, parts, lit = null, marks = null, outer = 'solid' }) {
+  #picture({ sets, parts, lit = null, marks = null, outer = 'solid', column = false }) {
     const { model, out } = this;
-    const shown = new Set(parts);
+    const shown = new Set(parts ?? model.parts.map((p) => p.id));
     return {
       shownSets: sets.length < model.sets.length ? sets : null, focus: (out ?? sets)[0],
       hidden: new Set(model.parts.map((p) => p.id).filter((id) => !shown.has(id))), only: null, selected: null,
-      byConfidence: false, style: outer, opened: false, lit, litSets: out, marks, quiet: this.withheld, position: this.at, exploded: 0,
+      byConfidence: false, style: outer, opened: false, lit, litSets: out, marks, column: column && !this.bare ? { ...this.now.column, set: sets[0] } : null, quiet: this.withheld, position: this.at, exploded: 0,
     };
   }
 
@@ -146,7 +168,7 @@ export class Lesson {
   pause() {
     if (!this.running) return;
     this.paused = true;
-    this.#release(this.step);
+    this.#release(this.look);
     this.changed();
   }
 
@@ -159,11 +181,11 @@ export class Lesson {
   /** Put the user's own view back, or `keep` what the lesson shows. */
   end({ keep = false } = {}) {
     if (!this.now) return;
-    const { model, stage, playback, saved, running, step } = this;
+    const { model, stage, playback, saved, running, look } = this;
     this.now = this.saved = null;
     this.paused = false;
     if (keep) {
-      if (running) this.#release(step);
+      if (running) this.#release(look);
     } else {
       stage.dissolve(() => {
         this.arrange(false);
@@ -181,7 +203,7 @@ export class Lesson {
     const release = () => {
       playback.stop();
       this.arrange(false);
-      model.lit = model.litSets = model.marks = null;
+      model.lit = model.litSets = model.marks = model.column = null;
       model.quiet = false;
       model.setPosition(model.position); // glows may show again
       model.refresh();
@@ -219,8 +241,9 @@ export class Lesson {
     const first = !this.answered;
     answer();
     if (first) {
-      model.lit = this.look.lit ?? null;
-      model.quiet = false;
+      const { lit, column, hidden } = this.#picture(this.look);
+      Object.assign(model, { lit, column, quiet: false });
+      if (this.step.ask.after?.parts) model.hidden = hidden;
       model.setPosition(model.position);
       model.refresh();
       if (this.step.ask.after?.view && !stage.astray) stage.view(this.look.view);
@@ -229,13 +252,78 @@ export class Lesson {
     this.changed();
   }
 
-  /** Turn through the step's motion, from its start. */
+  /**
+   * Take a tap on the picture as the answer, if the question is about parts. `find` says which of the
+   * parts in question it was on. Returns whether it was one.
+   */
+  tap(find) {
+    if (!this.running || this.answered || this.model.selected) return false;
+    const choices = this.step.ask?.choices.map((c) => c.parts ?? []) ?? [];
+    if (!choices.flat().length) return false;
+    const id = find(choices.flat());
+    const index = choices.findIndex((ids) => ids.includes(id));
+    if (index >= 0) this.choose(index);
+    return index >= 0;
+  }
+
+  /** Turn through the step's motion, from its start. With several turns to it, each asks for the next. */
   run(wait = 0) {
+    const { legs, turned } = this;
     const { at, turn } = this.step;
-    this.playback.scrub(at);
-    this.turned = false;
+    const leg = turned < legs.length ? turned : 0;
+    this.playback.scrub(leg ? legs[leg - 1] : at);
+    this.turned = leg;
     this.playback.turnBy(turn.by, turn.seconds, { wait });
     this.changed();
+  }
+
+  /** Take the next layer off the scene. */
+  peel() {
+    this.layer += 1;
+    this.show();
+  }
+
+  /** Draw the illustration, or leave it out. */
+  showColumn(on) {
+    this.bare = !on;
+    this.model.column = this.#picture(this.look).column;
+    this.model.refresh();
+    this.changed();
+  }
+
+  /** On to the next place there is, wherever the user is now. */
+  seek() {
+    const { model, playback, step } = this;
+    if (playback.turn && !playback.playing) return playback.play(true); // it was paused on the way
+    if (playback.turn) playback.finish();
+    const far = (at) => model.wrap(at - model.position) || model.period;
+    const next = step.places.items.flatMap((p) => p.at).reduce((a, b) => (far(b) < far(a) ? b : a));
+    playback.turnTo(next, (step.places.seconds * far(next)) / model.period);
+    this.changed();
+  }
+
+  /** Note which places the user came to or went past since the position was `last`. */
+  #find(last) {
+    const { model, step } = this;
+    const { position, period } = model;
+    const ahead = model.wrap(position - last);
+    const moved = ahead > period / 2 ? ahead - period : ahead;
+    const { items } = step.places;
+    const near = (at, most) => Math.min(model.wrap(at - position), model.wrap(position - at)) <= most;
+    const passed = (at) => {
+      const gone = model.wrap(moved > 0 ? at - last : last - at);
+      return Math.abs(moved) <= period * SWEEP && gone > 0 && gone <= Math.abs(moved);
+    };
+    const index = items.findIndex((p) => p.at.some((at) => near(at, NEARLY) || passed(at)));
+    const beside = items.findIndex((p) => p.at.some((at) => near(at, period * BESIDE)));
+    const before = [this.place, this.beside, this.reached.size].join();
+    if (index >= 0) {
+      this.reached.add(index);
+      this.place = index;
+    }
+    this.beside = beside < 0 ? null : beside;
+    if (step.names) this.names = beside < 0 ? undefined : [{ part: step.names, set: step.sets[0], say: items[beside].say, whole: true }];
+    if (before !== [this.place, this.beside, this.reached.size].join()) this.changed();
   }
 
   /** On to the next set to start. Asked again on the way there, it gets there at once and sets off for the one after. */
@@ -295,27 +383,28 @@ export class Lesson {
   /** Called after every change of position, whoever made it. */
   moved() {
     if (!this.running) return;
-    const { position, period } = this.model;
-    const { at, ask, turn } = this.step;
+    const { position } = this.model;
+    const { ask, places, next } = this.step;
     const [last, settles] = [this.last, ask?.settles];
     this.last = position;
     if (position === last) return;
-    if (this.step.next) this.#count(last);
-    // Someone who turns past the answer has found it for themselves.
-    if (this.withheld && last < settles && position >= settles) this.#settle(() => (this.found = true));
-    if (turn && !this.turned && !this.playback.turn && position === (at + turn.by) % period) {
-      this.turned = true;
+    if (next) this.#count(last);
+    if (places) this.#find(last);
+    if (!this.playback.turn && position === this.legs[this.turned]) {
+      this.turned += 1;
       this.changed();
     }
+    // Someone who turns past the answer, or does all there is to do, has found it for themselves.
+    if (this.withheld && (settles != null ? last < settles && position >= settles : this.done)) this.#settle(() => (this.found = true));
   }
 
   /** Whether the user has left the step's own scene, so there is something to go back to. */
   get astray() {
     const { model, stage, playback, step } = this;
     if (!this.running || playback.playing) return false;
-    const { hidden, only, style } = this.#picture(step);
-    const rests = [step.at, ...(step.flip ?? []), ...(step.turn ? [(step.at + step.turn.by) % model.period] : [])];
-    const placed = playback.turn || step.next || step.pairs || rests.includes(model.position); // those two run anywhere
+    const { hidden, only, style } = this.#picture(this.look);
+    const rests = [step.at, ...(step.flip ?? []), ...this.legs];
+    const placed = playback.turn || step.next || step.pairs || step.places || rests.includes(model.position); // those three run anywhere
     return stage.astray || model.only !== only || model.style !== style || !placed
       || hidden.size !== model.hidden.size || [...hidden].some((id) => !model.hidden.has(id));
   }

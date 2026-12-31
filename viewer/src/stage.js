@@ -1,12 +1,14 @@
 // Renderer, camera, touch and taps. Draws only when something has changed.
 import {
-  Color, DirectionalLight, MathUtils, NeutralToneMapping, PerspectiveCamera, PMREMGenerator, Raycaster, Scene,
+  Color, DirectionalLight, MathUtils, NeutralToneMapping, PerspectiveCamera, PMREMGenerator, Quaternion, Raycaster, Scene,
   Spherical, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const VIEW = new Vector3(0.9, 0.7, 0.95).normalize();
+const UP = new Vector3(0, 1, 0);
+const NEAR = [0, 5, 10, 15]; // CSS pixels a tap can miss a thin part by, when only a few parts are asked about
 const LENS = 35; // degrees from the top of the view to the bottom
 const FILL = 0.88; // share of the view the parts take up, leaving room for motion
 const TAP_SLOP = 8; // CSS pixels a finger may wander and still count as a tap
@@ -41,6 +43,8 @@ export class Stage {
     this.panes = null; // set ids, while each has a share of the view to itself
     this.flight = null; // { from, to, began } while the camera is on its way there
     this.controls.addEventListener('start', () => (this.flight = null)); // a hand on the view stops it
+    this.stance = new Quaternion(); // how the model stands. A view can tip it to put some other side up.
+    this.tipping = null; // { from, began } while it is on its way there, which nothing stops
 
     this.queued = false;
     this.beforeDraw = () => false; // returns true to keep drawing
@@ -77,8 +81,9 @@ export class Stage {
     requestAnimationFrame((now) => {
       this.queued = false;
       const more = this.beforeDraw(now);
+      const tipping = this.#tip(now);
       const flying = this.#fly(now);
-      if (this.controls.update() || more || flying) this.draw();
+      if (this.controls.update() || more || tipping || flying) this.draw();
       const away = this.camera.position.distanceTo(this.controls.target);
       this.camera.near = away * 0.02;
       this.camera.far = away + this.size * 6;
@@ -126,7 +131,11 @@ export class Stage {
     const right = new Vector3().crossVectors(this.camera.up, back).normalize();
     const up = new Vector3().crossVectors(back, right);
     const { model, panes } = this;
+    const { quaternion } = model.root;
+    const now = quaternion.clone();
+    quaternion.copy(this.stance); // where it will be, if it is still tipping
     const points = panes ? model.alone(panes[0], panes[0], () => model.corners(scope, room)) : model.corners(scope, room);
+    quaternion.copy(now);
     const half = spread(lens);
     const { top, bottom, sides } = this.covered();
     const share = (pixels) => (2 * pixels) / this.canvas.clientHeight;
@@ -191,24 +200,51 @@ export class Stage {
    * Look `from` a direction at some parts, named in `frame`, and keep doing so if the window changes.
    * A narrow `lens` looks from further off, so near and far parts are drawn closer to one size.
    * `room` lists positions to leave room for, instead of just framing the parts where they are now.
+   * `up` is the direction within the model that should point up, if not its own.
    */
   view(view, { fly = !STILL.matches } = {}) {
-    const { from, frame, lens = LENS, room } = view;
+    const { from, frame, lens = LENS, room, up } = view;
     const away = new Vector3(...from);
+    this.#stand(up, fly);
     const { target, distance } = this.#frame(away, frame, lens, room);
     this.held = { view, pose: { target, away: away.setLength(distance), lens } };
     this.#go(this.held.pose, fly);
   }
 
-  /** Stop keeping a view. What it framed stays framed, seen through the usual lens again. */
+  /** Stop keeping a view. What it framed stays framed, the usual way up and through the usual lens. */
   release() {
     const { held, astray } = this;
-    if (held && !astray) this.view({ ...held.view, lens: LENS });
+    if (held && !astray) this.view({ ...held.view, lens: LENS, up: null });
     this.held = null;
     if (!astray) return;
     const pose = this.#pose();
     const distance = (pose.away.length() * spread(pose.lens)) / spread(LENS);
-    this.#go({ target: pose.target, away: pose.away.clone().setLength(distance), lens: LENS });
+    const target = pose.target.applyQuaternion(this.stance.clone().invert()); // the same spot on the model
+    this.#stand(null);
+    this.#go({ target, away: pose.away.clone().setLength(distance), lens: LENS });
+  }
+
+  /** Stand the model with some direction of its own pointing up, or the usual way for null. */
+  #stand(up, fly = !STILL.matches) {
+    const { quaternion } = this.model.root;
+    if (up) this.stance.setFromUnitVectors(new Vector3(...up).normalize(), UP);
+    else this.stance.identity();
+    const there = quaternion.angleTo(this.stance) < 1e-6;
+    this.tipping = fly && !there ? { from: quaternion.clone(), began: null } : null;
+    if (!this.tipping) quaternion.copy(this.stance);
+    this.model.root.updateMatrix();
+  }
+
+  /** One frame of the way there, in step with the camera. */
+  #tip(now) {
+    if (!this.tipping) return false;
+    const { from } = this.tipping;
+    this.tipping.began ??= now;
+    const share = Math.min((now - this.tipping.began) / FLIGHT, 1);
+    this.model.root.quaternion.slerpQuaternions(from, this.stance, MathUtils.smootherstep(share, 0, 1));
+    this.model.root.updateMatrix();
+    if (share === 1) this.tipping = null;
+    return share < 1;
   }
 
   #pose() {
@@ -273,6 +309,7 @@ export class Stage {
   /** Put the camera back. If the view has another shape by now, the parts keep their place in it. */
   restore({ target, away, lens, aspect }) {
     this.held = this.flight = null;
+    this.#stand(null, false);
     this.split(null);
     this.resize();
     if (this.camera.aspect === aspect) return this.#aim(target, away, lens);
@@ -330,7 +367,18 @@ export class Stage {
     return panes ? model.alone(panes[pane], panes[0], () => model.pick(ray)) : model.pick(ray);
   }
 
-  /** Calls back with the part under a tap, or null. Drags and pinches never count. */
+  /** The id of the closest of some parts to a point in the window, if one is within a near miss of it. */
+  nearest(x, y, ids) {
+    for (const far of NEAR) {
+      for (let turn = 0; turn < (far ? 8 : 1); turn += 1) {
+        const id = this.partAt(x + far * Math.cos((turn * Math.PI) / 4), y + far * Math.sin((turn * Math.PI) / 4))?.id;
+        if (ids.includes(id)) return id;
+      }
+    }
+    return null;
+  }
+
+  /** Calls back with the part under a tap, or null, and where the tap was. Drags and pinches never count. */
   onTap(callback) {
     const down = new Set();
     let press = null;
@@ -349,7 +397,7 @@ export class Stage {
       down.delete(e.pointerId);
       if (press?.id !== e.pointerId) return;
       press = null;
-      callback(this.partAt(e.clientX, e.clientY));
+      callback(this.partAt(e.clientX, e.clientY), e.clientX, e.clientY);
     });
   }
 }

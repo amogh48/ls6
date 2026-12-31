@@ -175,6 +175,7 @@ details[open] > summary::before { content: '▾'; }
 .lesson #data { display: block; grid-area: data; }
 .lesson #panel { grid-template: 'controls data' minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, 42%); height: 150px; }
 .lesson #charts.one { display: flex; grid-area: data; }
+.lesson .one .chart { min-height: 0; }
 .lesson .one .chart:not(.wanted) { display: none; }
 .lesson #controls { display: flex; align-items: start; gap: 14px; }
 .lesson #controls .row:first-child { flex: 1; }
@@ -199,7 +200,14 @@ details[open] > summary::before { content: '▾'; }
 .views button { flex: 1; min-height: 38px; padding: 0 8px; font-size: 0.87rem; }
 .views button:first-child { border-radius: 8px 0 0 8px; }
 .views button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
-.views + p, .slots + p { margin-top: 6px; }
+.views + p, .slots + p, .places + p { margin-top: 6px; }
+.choices.two { grid-template-columns: 1fr 1fr; }
+.places { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+.places li { padding: 6px 10px; font-size: 0.87rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 6px; }
+.places .reached { color: var(--text); border-style: solid; }
+.places .latest { border-color: var(--accent); }
+#side-learn .drawn { margin-top: 10px; }
+.drawn small { display: block; color: var(--muted); }
 .views + p { font-size: 0.82rem; }
 .slots { display: flex; gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; }
 .slots li {
@@ -223,6 +231,7 @@ button:disabled, select:disabled { opacity: 0.4; cursor: default; }
 #labels line { stroke: var(--muted); }
 #labels circle { fill: var(--text); }
 #labels .covered { opacity: 0.45; }
+#labels .drawn { border-style: dashed; }
 #labels.panes::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px solid var(--line); }
 
 /* Phones and small tablets: the parts panel becomes a sheet over the controls. */

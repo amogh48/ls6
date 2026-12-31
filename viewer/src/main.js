@@ -208,7 +208,8 @@ async function start() {
   };
   playback.set(0); // fills the panel first, so the view is framed at its final size
   stage.show(model);
-  stage.onTap((target) => {
+  stage.onTap((target, x, y) => {
+    if (lesson?.tap((ids) => labels.at(x, y) ?? stage.nearest(x, y, ids))) return;
     side.select(target);
     if (!target) side.setOpen(false);
   });

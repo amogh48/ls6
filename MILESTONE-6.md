@@ -10,14 +10,14 @@ An optional Learn tab in the same viewer. Lessons ask first, then let the real m
 |---|---|---|
 | 6.1 The question | Learn tab, lesson player, content checks, and the first five steps of "Which cylinder fires next?" | Built |
 | 6.2 The full discovery | Both cylinders side by side, chalk marks on the sprockets, all eight in order, links that open a lesson | Built |
-| 6.3 Four-stroke | "How does a four-stroke engine work?", with a labeled illustration of the gas | Next |
-| | **First release** | |
+| 6.3 Four-stroke | "How does a four-stroke engine work?", with a labeled illustration of the gas | Built |
+| | **First release** | Next, once Amogh says so |
 | 6.4 Camshaft | "How does the camshaft open a valve?" | |
 | 6.5 Component notes | A closed "How it works" row on 12 part cards | |
 | | **Second release** | |
 | 6.6 Phones | A compact version for small screens | |
 
-In the list of lessons, the four-stroke one will come first, then "Which cylinder fires next?", then the camshaft.
+In the list of lessons, the four-stroke one comes first, then "Which cylinder fires next?", then the camshaft.
 
 ## Rules
 
@@ -47,13 +47,31 @@ In the list of lessons, the four-stroke one will come first, then "Which cylinde
 6. **No reason is given for GM's change of firing order.** The lesson shows that swapping two pairs turns the older order into this one. A source supports that and the name "companion cylinders". None traced the reason to GM.
 7. **Links always start at step 1.** Opening one in the middle would show an answer before its question.
 
+## Choices in 6.3
+
+1. **The engine opens in three presses, not one.** The plan had one button that did it all on a timer. Three presses leave time to look at each layer and say what it shows.
+2. **The engine rolls on its own, apart from the camera.** Grabbing the view stops the camera, as always, but the engine still finishes standing upright. It would otherwise be left leaning at some odd angle.
+3. **The prediction starts at 80°, not 90°.** The exhaust valve starts to move at 88° in the model, so "both valves are shut" isn't quite true at 90°.
+4. **Each stroke stops one degree short.** At exactly 180° apart, the readouts would already name the next stroke.
+5. **Step titles don't name their stroke.** They first did, and "First trip down: intake" answered its own question. The names now come with the answers.
+6. **A near miss counts as a click.** The valve stems are only a few pixels wide. While a question is about parts, a click within 15 pixels of one counts, and so does a click on its name.
+7. **"Which stroke is this?" has its own step.** It shows the piston with no valves, so "can't tell" is the right answer. The valves appear once it's answered.
+8. **The gas block has a flat top.** Its size is right, but a real chamber isn't flat, so the shut valves reach up to 0.2 in into it.
+9. **What the sources didn't support was left out.** That covers why the exhaust valve opens early, why the intake valve shuts late, and what keeps the crank turning beyond the other cylinders. The first lesson also claimed that spark timing changes with speed and load. Nothing read supported it, so that part is gone and the rest now has a source.
+
+Trying both lessons through the same checks turned up three faults from 6.2, now fixed:
+
+- Now and then, the text at the end of a guided turn never appeared. It showed up once in two full test runs. A frame could land on the end while rounding left the clock just short of it.
+- The lift chart was slightly too tall for the panel in a lesson, which would have cut off the stroke names.
+- Ending a lesson always moved the keyboard focus to the first lesson in the list, not the one just left.
+
 ## Sizes
 
-| | Before | After 6.1 | After 6.2 | Limit |
-|---|---|---|---|---|
-| Model | 1,858,756 | 1,858,756 | 1,858,756 | 2,200,000 |
-| Site | 2,593,407 | 2,618,855 | 2,632,619 | 3,000,000 |
-| Lessons | | 5,858 | 10,038 | 120,000 |
+| | Before | After 6.1 | After 6.2 | After 6.3 | Limit |
+|---|---|---|---|---|---|
+| Model | 1,858,756 | 1,858,756 | 1,858,756 | 1,858,756 | 2,200,000 |
+| Site | 2,593,407 | 2,618,855 | 2,632,619 | 2,659,478 | 3,000,000 |
+| Lessons | | 5,858 | 10,038 | 27,462 | 120,000 |
 
 ## Progress
 
@@ -61,4 +79,7 @@ In the list of lessons, the four-stroke one will come first, then "Which cylinde
 - [x] 6.2 built. The engine itself didn't change, so its collision report still stands.
 - [x] Tests: 291 in Python and 125 in the browsers pass (76 more are skipped, each meant for another screen size).
 - [x] Side by side runs at about 120 frames a second at 1920×1080 on an RTX 2080, the same as the single view.
-- [ ] 6.1 and 6.2 tried by Amogh.
+- [x] 6.3 built. The engine itself didn't change here either.
+- [x] Tests: 324 in Python and 140 in the browsers pass (106 more are skipped, each meant for another screen size).
+- [ ] 6.1, 6.2 and 6.3 tried by Amogh.
+- [ ] The four-stroke lesson tried by someone new to engines. Can they say why it takes two turns, and do they take the gas for a simulation?

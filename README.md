@@ -6,7 +6,7 @@ The page opens on the complete engine. **Solid**, **See-through** and **Off** de
 
 Two charts follow the crank. One shows valve lift for the cylinder you picked. The other shows which stroke each of the eight is on, in firing order.
 
-The **Learn** tab holds short lessons that use the model itself. The first asks which of two cylinders fires next, lets you turn the crank to find out, and ends with the firing order of all eight. It needs a window at least 900 pixels wide, so phones only see its title for now. [More about lessons](#lessons).
+The **Learn** tab holds short lessons that use the model itself. The first shows why a four-stroke engine needs two turns of the crank. The second asks which of two cylinders fires next, and ends with the firing order of all eight. Lessons need a window at least 900 pixels wide, so phones only see their titles for now. [More about lessons](#lessons).
 
 It's a static page, built for desktop Chrome and iPhone Safari.
 
@@ -69,7 +69,7 @@ Each lesson is one file in [data/lessons](data/lessons). To add or change one:
 2. Run `uv run scripts/lessons.py`. It stops at the first thing that's wrong and names the step.
 3. Run `npm run build`, then open the Learn tab.
 
-Two rules keep lessons honest. A decimal number can't be typed into the words. Write `{intake_lift 1@360}` and the script fills in cylinder 1's intake lift at 360° from the model. Everything a step claims about the engine also goes under `facts`, and the script checks each one. A claim the model can't show needs a `source`, which appears under **Go deeper**.
+Two rules keep lessons honest. A decimal number can't be typed into the words. Write `{intake_lift 1@360}` and the script fills in cylinder 1's intake lift at 360° from the model, or `{crank.stroke}` for a published dimension. It refuses an estimated one. Everything a step claims about the engine also goes under `facts`, and the script checks each one. A claim the model can't show needs a `source`, which appears under **Go deeper**.
 
 ## Test it
 
@@ -108,7 +108,7 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | The checks themselves | A mistimed cam, one mistimed cylinder, a tight bearing, loose and tight ball sockets and a misplaced valve must all be caught |
 | Covers | The lettering must read the right way round on both sides, with the fuel line slot on the driver cover and the oil hole on the passenger one |
 | Packing | Every triangle and shading direction in the compressed file must match the shape it was made from |
-| Lessons | The right answer, the swap after one turn, the crank and cam marks, the firing order, the four pairs and the numbers in the words are measured from the exported parts. 37 kinds of mistake in a lesson must be refused |
+| Lessons | The right answer, the swap after one turn, the crank and cam marks, the firing order, the four pairs and the numbers in the words are measured from the exported parts. Which valves are open in each stroke, the angles where they open and shut, and the size of the gas illustration are too. 59 kinds of mistake in a lesson must be refused |
 | Lessons in the page | Every step's scene and values, what stays hidden before you answer, pausing, resizing, links, the keyboard, and reduced motion. Ending from any step must put back the view, camera and controls exactly |
 | Side by side | Each half must show only its own cylinder, from the same angle and lit the same way. A click must pick the cylinder in that half |
 | Next to fire | Eight presses must give the published order, 90° apart, however fast they come |
@@ -204,7 +204,9 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **Lessons hide an answer until you've had a go at it.** Stroke names, valve readings and the spark flash stay out of sight, and turning the crank past the answer counts as finding it. The valves themselves are never hidden, because they are the clue.
 
-**Lessons look through a longer lens.** The two cylinders in the first lesson sit at different distances from the front of the engine. Seen from further away, they come out the same size and height, so the only visible difference is the valves.
+**The gas in the four-stroke lesson is an illustration, and says so.** Without it, "squeeze" is hard to see. It's one see-through block above the piston, sized by the published bore, stroke and compression ratio and tinted by stroke. Its label calls it an illustration, a line in the card says it isn't a simulation, and a checkbox removes it. It appears only in that lesson.
+
+**Lessons look through a longer lens.** The two cylinders in "Which cylinder fires next?" sit at different distances from the front of the engine. Seen from further away, they come out the same size and height, so the only visible difference is the valves.
 
 **Side by side is one engine drawn twice.** For the second half, the whole model is moved so cylinder 6 stands exactly where cylinder 1 does, and everything else is hidden. That works because every part of a cylinder shares one position and angle in the file. There is no second model to load or keep in step.
 
@@ -228,7 +230,7 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 - **The sensor wheel's starting position is a guess.** The order of its wide and narrow teeth has a source, but which tooth passes the sensor at top dead center doesn't. No source gave its diameter either.
 - **Some sizes were only seen in search results,** because the pages refused automated reading. Their entry in the list of sources says so, and each one is marked estimated.
 - **Some parts aren't modeled.** Among them are the exhaust manifolds, water pump, belt, alternator, power steering pump, A/C compressor, clutch, sensors, wiring harness, dipstick and engine mounts. The block has no water jackets or oil passages, and the covers have no gaskets. The rocker rail is drawn as part of the head, though the real one is a separate steel strip.
-- **Lessons show motion, not combustion.** The model has no gas, pressure or force. Lessons explain those in words and never claim the engine shows them.
+- **Lessons show motion, not combustion.** The model has no gas, pressure or force. Lessons explain those in words and never claim the engine shows them. The block of gas in the four-stroke lesson follows the piston and nothing else. Its flat top ignores the shape of the combustion chamber, so the shut valves reach into it slightly.
 - **Lessons need a wide window.** Below 900 pixels, a lesson pauses until there is room again.
 - **Parts are rigid.** There's no lifter hydraulics, valvetrain flex or valve float. The lifter rollers don't spin, and the rings stop just short of the bore wall.
 - **Some parts pass through each other partway through the explode**, such as the rod and crank. They are clear when assembled and when fully apart.

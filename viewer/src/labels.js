@@ -1,5 +1,5 @@
 // Names for a few copies, in the margins on either side of the picture, each with a line to what it
-// names and an arrow for the way it is moving. Margins keep them off the parts and off each other.
+// names. The name of a set has an arrow too, for the way it is moving. Margins keep them off the parts and off each other.
 // While sets stand side by side, each name sits under its own pane and needs no line.
 import { Vector3 } from 'three';
 import { el, svg } from './dom.js';
@@ -14,20 +14,27 @@ const RESTING = 1e-4; // share of the whole model a copy must move in one unit t
 export class Labels {
   constructor(host, stage, model) {
     Object.assign(this, { host, stage, model });
-    this.items = this.shown = NONE;
+    this.items = NONE;
+    this.shown = '[]';
     this.size = model.radius();
   }
 
-  /** `labels` is a list of { part, set, say }. Without `say`, a label names its set, and without `set` more than just that part. */
+  /**
+   * `labels` is a list of { part, set, say }. Without `say`, a label names its set, and without `set`
+   * more than just that part. `whole` says so of a label with both. Without `part`, it names the illustration.
+   * It goes in the nearer margin, or on the `side` it asks for.
+   */
   show(labels = NONE) {
-    if (labels === this.shown) return;
-    this.shown = labels;
-    this.items = labels.map(({ part, set = null, say }) => {
+    const wanted = JSON.stringify(labels);
+    if (wanted === this.shown) return;
+    this.shown = wanted;
+    this.items = labels.map(({ part, set = null, say, side, whole = Boolean(set) !== Boolean(say) }) => {
       const arrow = el('i', {});
+      if (!part) return { copy: null, set, arrow, box: el('span', { class: 'drawn' }, say), line: svg('line'), end: svg('circle', { r: 3 }) };
       const p = this.model.part(part);
       return {
-        copy: p.copies.find((c) => c.set === set || !c.set), set, arrow, whole: Boolean(set) !== Boolean(say),
-        box: el('span', {}, say ?? (set ? this.model.setName(set) : p.label), arrow),
+        copy: p.copies.find((c) => c.set === set || !c.set), set, side, arrow, whole,
+        box: el('span', {}, say ?? (set ? this.model.setName(set) : p.label), say ? null : arrow),
         line: svg('line'), end: svg('circle', { r: 3 }),
       };
     });
@@ -45,6 +52,15 @@ export class Labels {
     return this.stage.panes ? FOOT : 0;
   }
 
+  /** The part whose name is at a point in the window, or null. */
+  at(x, y) {
+    const item = this.items.find(({ box }) => {
+      const { left, right, top, bottom } = box.getBoundingClientRect();
+      return x >= left && x <= right && y >= top && y <= bottom;
+    });
+    return item?.copy?.meshes[0].userData.owner.id ?? null;
+  }
+
   #onScreen(point) {
     const { x, y, z } = point.project(this.stage.camera);
     return { x: ((x + 1) / 2) * this.host.clientWidth, y: ((1 - y) / 2) * this.host.clientHeight, ahead: z < 1 };
@@ -60,13 +76,15 @@ export class Labels {
     const reach = Math.min(w / 2 - EDGE, h * 0.8); // near the parts, however wide the window is
     for (const item of this.items) {
       const { copy } = item;
-      const [mesh] = copy.meshes;
+      const mesh = copy ? copy.meshes[0] : this.model.columnMesh;
+      item.shown = Boolean(mesh);
+      if (!mesh) continue;
       if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
       const middle = mesh.geometry.boundingBox.getCenter(new Vector3()).applyMatrix4(mesh.matrixWorld);
       item.at = this.#onScreen(middle);
-      item.shown = copy.offsetNode.visible && item.at.ahead && item.at.x > 0 && item.at.x < w && item.at.y > 0 && item.at.y < h;
-      this.#point(item, middle);
-      item.left = item.at.x < w / 2;
+      item.shown = (copy?.offsetNode ?? mesh).visible && item.at.ahead && item.at.x > 0 && item.at.x < w && item.at.y > 0 && item.at.y < h;
+      if (item.box.contains(item.arrow)) this.#point(item, middle);
+      item.left = item.side ? item.side === 'left' : item.at.x < w / 2;
       item.y = Math.min(Math.max(item.at.y, TOP), h - APART);
     }
     for (const left of [true, false]) {
@@ -75,6 +93,7 @@ export class Labels {
     }
     for (const { shown, left, wide, at, y, box, line, end } of this.items) {
       for (const node of [box, line, end]) node.style.display = shown ? '' : 'none';
+      if (!shown) continue;
       const x = left ? w / 2 - reach : w / 2 + reach - wide;
       box.style.transform = `translate(${x}px, ${y}px) translateY(-50%)`;
       for (const [name, value] of Object.entries({ x1: left ? x + wide : x, y1: y, x2: at.x, y2: at.y })) line.setAttribute(name, value);
@@ -109,6 +128,7 @@ export class Labels {
   #fadeCovered() {
     const view = this.host.getBoundingClientRect();
     for (const { shown, at, copy, box, whole } of this.items) {
+      if (!copy) continue; // it can be seen through whatever is inside it
       const nearest = shown && this.stage.partAt(view.left + at.x, view.top + at.y);
       const { id, set } = copy.meshes[0].userData.owner;
       // A label for a whole set, or for what several parts make up, is not covered by the rest of it.

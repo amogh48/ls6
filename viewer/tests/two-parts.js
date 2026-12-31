@@ -34,6 +34,7 @@ const both = { sets: ['east', 'west'], parts: ['slider'], view: { from: [1, 1, 1
 export const lesson = {
   id: 'lanes', title: 'Which lane is first?', about: 'Two blocks.', phase: 'Leg',
   views: { together: 'Mixed', apart: 'Split', note: 'One is turned round.' },
+  column: { part: 'slider', along: [0, 1, 0], reads: 'travel', wide: 0.6, most: 3, rest: 0.5, unit: 1, label: 'Filling (drawn)', say: 'Show the filling', note: 'Only drawn.' },
   steps: [
     {
       ...both, id: 'ask', title: 'Which is coming back?', text: 'Both are moving.', at: 60, compare: ['travel'],
@@ -46,6 +47,12 @@ export const lesson = {
       marks: [{ part: 'base', face: [0, 0, 1], along: [0, 1, 0], from: 0.1, to: 0.5, wide: 0.1 }],
     },
     { ...both, id: 'starts', title: 'In turn', text: 'One, then the other.', at: 75, names: 'slider', next: { say: 'On', seconds: 0.2, hidden: 'Not yet.', then: 'Both.' } },
+    {
+      sets: ['east'], parts: ['base', 'slider'], view: both.view, id: 'under', title: 'What is under the plate?', text: 'Take it off.', at: 20, compare: ['travel'], names: 'slider',
+      layers: [{ say: 'Plate off', then: 'It is off.', parts: ['slider'], view: { from: [1, 0, 0], up: [0, 0, 1], frame: ['slider'] } }],
+      places: { say: 'Go there', seconds: 0.4, then: 'All of them.', items: [{ at: [50], say: 'Far end', then: 'As far as it goes.' }] },
+      ask: { hidden: 'Hidden for now.', found: 'There it is.', choices: [{ say: 'Plate', reply: 'No.', parts: ['base'] }, { say: 'Block', reply: 'Yes.', parts: ['slider'], right: true }], after: { column: true } },
+    },
     { ...both, id: 'pair', title: 'The pair', text: 'Half a cycle apart.', at: 0, names: 'slider', pairs: { rows: ['One', 'Two'], then: 'Together.' } },
   ],
 };

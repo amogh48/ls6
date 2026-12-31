@@ -7,7 +7,8 @@ import * as rig from './two-parts.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const packed = JSON.parse(readFileSync(join(ROOT, 'viewer/public/models/ls6.lessons.json'), 'utf8'));
-const [lesson] = packed.lessons;
+const lesson = packed.lessons.find((l) => l.id === 'fires-next');
+const four = packed.lessons.find((l) => l.id === 'four-stroke');
 const { period, phases } = info.cycle;
 const index = (id) => lesson.steps.findIndex((s) => s.id === id);
 const setName = (set) => `${info.sets.label} ${set}`;
@@ -24,13 +25,26 @@ async function begin(page, title = lesson.title) {
   await tab(page, 'Learn');
   await card(page).getByRole('button', { name: title }).click();
 }
-async function goTo(page, id) {
-  await begin(page);
-  for (let i = 0; i < index(id); i++) await button(page, 'Next').click();
-  await expect(card(page).locator('h2')).toHaveText(lesson.steps[index(id)].title);
+async function goTo(page, id, { title, steps } = lesson) {
+  await begin(page, title);
+  const to = steps.findIndex((s) => s.id === id);
+  for (let i = 0; i < to; i++) await button(page, 'Next').click();
+  await expect(card(page).locator('h2')).toHaveText(steps[to].title);
+}
+/** Do everything a step has to offer, so its card is as long as it gets. */
+async function doAll(page, step) {
+  for (const { say } of step.layers ?? []) await button(page, say).click();
+  if (step.ask) await button(page, step.ask.choices.reduce((a, b) => (b.reply.length > a.reply.length ? b : a)).say).click();
+  for (const { at } of step.places?.items ?? []) await setSlider(page, '#cycle', at[0]);
+  for (let i = 1; i <= (step.turn ? step.turn.times ?? 1 : 0); i++) {
+    await setSlider(page, '#cycle', (step.at + 1) % period); // away from the end, if it is where it began
+    await setSlider(page, '#cycle', (step.at + step.turn.by * i) % period);
+  }
+  if (step.next) await button(page, 'Show me').click();
+  if (step.pairs) await card(page).locator('.pairs button').first().click();
 }
 /** Wait until neither the camera nor the crank is moving by itself. */
-const settled = (page) => page.waitForFunction(() => !window.explorer.stage.flight && !window.explorer.playback.playing);
+const settled = (page) => page.waitForFunction(() => !window.explorer.stage.flight && !window.explorer.stage.tipping && !window.explorer.playback.playing);
 
 /** Everything a lesson could disturb: the picture, the camera, playback and what the controls say. */
 const everything = (page) => page.evaluate(() => {
@@ -42,7 +56,7 @@ const everything = (page) => page.evaluate(() => {
   return {
     picture, hidden: [...hidden].sort(), playback: playback.capture(),
     camera: [...target.toArray(), ...away.toArray(), lens, aspect].map(round),
-    size: [stage.wide, stage.high],
+    size: [stage.wide, stage.high], stands: model.root.quaternion.toArray().map(round),
     controls: ['cycle', 'explode', 'speed'].map((id) => document.getElementById(id).value),
     checks: [...document.querySelectorAll('#side-list input')].map((i) => [i.checked, i.indeterminate]),
     pressed: [...document.querySelectorAll('#outer button, #set-buttons button')].map((b) => [b.getAttribute('aria-pressed'), b.className]),
@@ -79,19 +93,20 @@ test.describe('on a computer', () => {
     expect(page.lessonRequests).toHaveLength(1);
   });
 
-  test('every step shows its own scene, values and labels', async ({ page }) => {
+  for (const lesson of packed.lessons) test(`every step shows its own scene, values and labels: ${lesson.id}`, async ({ page }) => {
     await skipDrawing(page);
     await page.emulateMedia({ reducedMotion: 'reduce' }); // so nothing turns by itself
-    await begin(page);
+    await begin(page, lesson.title);
     for (const [i, step] of lesson.steps.entries()) {
       await expect(card(page).locator('h2')).toHaveText(step.title);
       await expect(card(page).locator('h2')).toBeFocused();
       await expect(card(page)).toContainText(step.text);
       await expect(card(page)).toContainText(`${i + 1} of ${lesson.steps.length}`);
       expect(await position(page)).toBe(step.at);
-      const want = copies.filter(([id, set]) => step.parts.includes(id) && (!set || step.sets.includes(set)));
+      const want = copies.filter(([id, set]) => (step.parts?.includes(id) ?? true) && (!set || step.sets.includes(set)));
       expect((await visibleCopies(page)).sort()).toEqual(want.map(([id, set]) => nameOf(id, set)).sort());
-      const { compare = [], labels = [] } = step;
+      const { compare = [], column } = step;
+      const labels = [...(step.labels ?? []), ...(column ? [{ say: lesson.column.label }] : [])];
       const rows = compare.map((id) => {
         const channel = info.channels.find((c) => c.id === id);
         const sets = channel?.shared ? [null] : step.sets; // one value for both
@@ -99,7 +114,7 @@ test.describe('on a computer', () => {
       });
       await expect(page.locator('#data thead th')).toHaveText(rows.length ? step.sets.map(setName) : []);
       await expect(page.locator('#data tbody tr')).toHaveText(rows);
-      await expect(page.locator('#labels span')).toHaveText(labels.map((l) => new RegExp(`^${l.say ?? setName(l.set)}.?$`)));
+      await expect(page.locator('#labels span')).toHaveText(labels.map((l) => new RegExp(`^${(l.say ?? setName(l.set)).replace(/[()]/g, '\\$&')}.?$`)));
       expect(await page.evaluate(() => window.explorer.stage.panes)).toEqual(step.apart ? step.sets : null);
       await expect(page.locator('#restore')).toBeHidden();
       if (i < lesson.steps.length - 1) await button(page, 'Next').click();
@@ -183,6 +198,22 @@ test.describe('on a computer', () => {
     await expect(card(page).locator('.then')).toHaveText('');
   });
 
+  test('a turn whose last frames fall a rounding error short of the end still counts as done', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'turn');
+    await settled(page);
+    const { at, turn } = lesson.steps[index('turn')];
+    await page.evaluate(() => {
+      const { lesson, playback } = window.explorer;
+      lesson.run();
+      playback.turn.seconds = 0.8;
+      const now = performance.now();
+      for (let i = 1; i < 10; i++) playback.step(now + 1000 * i); // a tenth of a second each, and eight of those add up to 0.7999999999999999
+    });
+    expect(await position(page)).toBe((at + turn.by) % period);
+    await expect(card(page).locator('.then')).toHaveText(turn.then);
+  });
+
   test('the answer plays by itself when the step is reached, and lights the plug', async ({ page }) => {
     await skipDrawing(page);
     await goTo(page, 'watch');
@@ -217,7 +248,7 @@ test.describe('on a computer', () => {
     await expect(page.locator('#restore')).toBeHidden();
   });
 
-  test('ending from any step puts back a view changed in every way', async ({ page }) => {
+  for (const lesson of packed.lessons) test(`ending from any step puts back a view changed in every way: ${lesson.id}`, async ({ page }) => {
     await skipDrawing(page);
     await setSlider(page, '#cycle', 123);
     await pickSet(page, setName('4'));
@@ -235,7 +266,7 @@ test.describe('on a computer', () => {
     const before = await everything(page);
     expect(before.hidden).toEqual(['cam', 'piston']);
     for (let last = 0; last < lesson.steps.length; last++) {
-      await begin(page);
+      await begin(page, lesson.title);
       for (let i = 0; i < last; i++) await button(page, 'Next').click();
       expect((await everything(page)).picture).not.toEqual(before.picture);
       await button(page, 'End lesson').click();
@@ -320,10 +351,10 @@ test.describe('on a computer', () => {
     expect(await everything(page)).toEqual(before);
   });
 
-  test('going back and forth twice gives the same scenes', async ({ page }) => {
+  for (const lesson of packed.lessons) test(`going back and forth twice gives the same scenes: ${lesson.id}`, async ({ page }) => {
     await skipDrawing(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await begin(page);
+    await begin(page, lesson.title);
     await expect(button(page, 'Back')).toBeDisabled();
     const seen = new Map();
     const { length } = lesson.steps;
@@ -423,21 +454,19 @@ test.describe('on a computer', () => {
     expect(await position(page)).toBe(360);
   });
 
-  for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) {
-    test(`every step fits a ${width} by ${height} window`, async ({ page }) => {
+  for (const lesson of packed.lessons) for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) {
+    test(`every step fits a ${width} by ${height} window: ${lesson.id}`, async ({ page }) => {
       await skipDrawing(page);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.setViewportSize({ width, height });
       const explore = await page.locator('#stage').evaluate((e) => e.clientHeight);
-      await begin(page);
+      await begin(page, lesson.title);
       const high = await page.locator('#stage').evaluate((e) => e.clientHeight);
       expect(high).toBeGreaterThan(explore * 1.1); // the view gets the room
       for (const [i, step] of lesson.steps.entries()) {
-        // The longest the card gets.
-        if (step.ask) await button(page, step.ask.choices[0].say).click();
-        if (step.next) await button(page, 'Show me').click();
-        if (step.pairs) await card(page).locator('.pairs button').first().click();
-        const named = step.pairs ? 2 : (step.labels?.length ?? 0);
+        await doAll(page, step);
+        const look = { ...step, ...step.ask?.after };
+        const named = step.pairs ? 2 : step.places && step.names ? 1 : (look.labels?.length ?? 0) + (look.column ? 1 : 0);
         const fits = await page.evaluate(async () => {
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); // drawn at least once
           const boxes = [...document.querySelectorAll('#labels span')].map((e) => e.getBoundingClientRect());
@@ -776,6 +805,309 @@ test.describe('on a computer', () => {
     await expect(card(page).getByRole('link', { includeHidden: true })).toHaveAttribute('href', lesson.steps[index('pattern')].source.url);
   });
 
+  // ------------------------------------------------- how a four-stroke works
+
+  const stepOf = (id) => four.steps.find((s) => s.id === id);
+  /** The way cylinder 1's piston travels, in the scene, and how far the engine is tipped, in degrees. */
+  const stands = (page) => page.evaluate(() => {
+    const { model, stage } = window.explorer;
+    model.root.updateMatrixWorld(true);
+    const { node } = model.part('piston').copies.find((c) => c.set === '1');
+    const way = node.position.clone().setFromMatrixColumn(node.matrixWorld, 1).normalize();
+    return { up: way.toArray().map((v) => Number(v.toFixed(4)) + 0), tipped: (2 * Math.acos(Math.min(model.root.quaternion.w, 1)) * 180) / Math.PI, tipping: Boolean(stage.tipping) };
+  });
+  const straight = [0, 1, 0];
+  const leaning = [0.7071, 0.7071, 0];
+
+  test('the engine comes apart in layers, down to one cylinder standing upright', async ({ page }) => {
+    await skipDrawing(page);
+    await begin(page, four.title);
+    const { layers } = four.steps[0];
+    const style = () => page.evaluate(() => window.explorer.model.style);
+    expect(await visibleCopies(page)).toHaveLength(copies.length);
+    expect(await style()).toBe('solid');
+    await button(page, layers[0].say).click();
+    await expect(card(page).locator('.then')).toHaveText(layers[0].then);
+    expect(await visibleCopies(page)).toHaveLength(copies.length);
+    expect(await style()).toBe('clear');
+    await button(page, layers[1].say).click();
+    const outer = info.parts.filter((p) => p.outer).map((p) => p.id);
+    expect((await visibleCopies(page)).sort()).toEqual(copies.filter(([id]) => !outer.includes(id)).map(([id, set]) => nameOf(id, set)).sort());
+    expect((await stands(page)).up).toEqual(leaning);
+    // Letting go of the picture part of the way leaves the camera there, but the engine still ends upright.
+    await button(page, layers[2].say).click();
+    await expect.poll(async () => (await stands(page)).tipped).toBeGreaterThan(1);
+    await page.mouse.move(400, 250);
+    await page.mouse.down();
+    await page.mouse.move(420, 250, { steps: 2 });
+    await page.mouse.up();
+    expect((await stands(page)).tipped).toBeLessThan(45);
+    await settled(page);
+    expect(await stands(page)).toEqual({ up: straight, tipped: expect.closeTo(45, 3), tipping: false });
+    expect([...new Set((await visibleCopies(page)).map((name) => name.split('.')[1]).filter(Boolean))]).toEqual(['1']);
+    await expect(button(page, layers[2].say)).toHaveCount(0);
+    // Paused, it leans as it does in the car, and it comes back as it was left.
+    await tab(page, 'Parts');
+    await settled(page);
+    expect(await stands(page)).toEqual({ up: leaning, tipped: 0, tipping: false });
+    await page.locator('#resume').click();
+    await settled(page);
+    expect((await stands(page)).up).toEqual(straight);
+    await expect(card(page).locator('.then')).toHaveText(layers[2].then);
+    // Exploring from the end keeps the view, the right way up.
+    for (let i = 1; i < four.steps.length; i++) await button(page, 'Next').click();
+    await button(page, 'Explore from here').click();
+    await settled(page);
+    expect((await stands(page)).up).toEqual(leaning);
+    expect((await offscreen(page)).filter((name) => !name.startsWith('crank'))).toEqual([]);
+  });
+
+  test('the top and bottom can be found by hand or with the button', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'up-and-down', four);
+    const { places } = stepOf('up-and-down');
+    const found = card(page).locator('.places .reached');
+    await setSlider(page, '#cycle', 170);
+    await setSlider(page, '#cycle', 400); // a jump, which could not have been seen
+    await setSlider(page, '#cycle', 300);
+    await expect(found).toHaveCount(0);
+    for (const at of [330, 350, 370]) await setSlider(page, '#cycle', at); // past the top, without stopping on it
+    await expect(found).toHaveText([places.items[0].say]);
+    await expect(card(page).locator('.places + p')).toHaveText(places.items[0].then);
+    await expect(page.locator('#labels span')).toHaveCount(0); // it is not at the top now
+    await setSlider(page, '#cycle', 361);
+    await expect(page.locator('#labels span')).toHaveText(places.items[0].say);
+    await expect(card(page).locator('.then')).toHaveText('');
+    await button(page, places.say).click();
+    await settled(page);
+    expect(await position(page)).toBe(540);
+    await expect(found).toHaveCount(2);
+    await expect(page.locator('#labels span')).toHaveText(places.items[1].say);
+    await expect(card(page).locator('.then')).toHaveText(places.then);
+    expect(places.then).toContain(`${info.dims['crank.stroke'].value} in`);
+    await expect(page.locator('#restore')).toBeHidden();
+    // Backward counts too.
+    await button(page, 'Next').click();
+    await button(page, 'Back').click();
+    await expect(found).toHaveCount(0);
+    for (const at of [40, 20, 5]) await setSlider(page, '#cycle', at);
+    await setSlider(page, '#cycle', 700); // round the end of the slider
+    await expect(found).toHaveText([places.items[0].say]);
+  });
+
+  test('one turn brings back the piston, and two bring back everything', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'repeat', four);
+    const { at, ask, turn } = stepOf('repeat');
+    const where = () => page.evaluate(() => {
+      const { model } = window.explorer;
+      model.root.updateMatrixWorld(true);
+      return Object.fromEntries(['piston', 'valve_intake', 'valve_exhaust'].map((id) => [id, model.part(id).copies.find((c) => c.set === '1').node.matrixWorld.elements.slice(12, 15).map((v) => Number(v.toFixed(5)))]));
+    });
+    await settled(page);
+    const start = await where();
+    await button(page, turn.say).click();
+    await settled(page);
+    expect(await position(page)).toBe(at + 360);
+    const once = await where();
+    expect(once.piston).toEqual(start.piston);
+    expect(once.valve_intake).not.toEqual(start.valve_intake);
+    await expect(card(page).locator('.then')).toHaveText(turn.then[0]);
+    await expect(card(page).locator('.reply')).toHaveText(''); // still a question
+    await expect(page.locator('#data')).toContainText(ask.hidden);
+    await button(page, turn.again).click();
+    await settled(page);
+    expect(await position(page)).toBe(at);
+    expect(await where()).toEqual(start);
+    await expect(card(page).locator('.then')).toHaveText(turn.then[1]);
+    await expect(card(page).locator('.reply')).toHaveText(ask.found);
+    await expect(page.locator('#data')).not.toContainText(ask.hidden);
+    await expect(page.locator('#restore')).toBeHidden();
+    await button(page, 'Replay').click();
+    await expect.poll(() => position(page)).toBeGreaterThan(at);
+    await expect(card(page).locator('.then')).toHaveText('');
+  });
+
+  test('no question gives its answer away', async ({ page }) => {
+    await skipDrawing(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await begin(page, four.title);
+    const secrets = [...phases.map((p) => p.label), ...info.channels.filter((c) => c.chart).map((c) => c.label)];
+    let asked = 0;
+    for (const step of four.steps) {
+      if (step.ask?.hidden) {
+        asked += 1;
+        for (const at of [step.at, (step.at + 7) % period]) {
+          await setSlider(page, '#cycle', at);
+          const text = await page.evaluate(() => { // but for the answers to pick from, and what the parts are called
+            const page = document.body.cloneNode(true);
+            for (const e of page.querySelectorAll('.choices, #labels, [hidden], #groups, #charts, #readouts, script')) e.remove();
+            return page.textContent;
+          });
+          expect(secrets.filter((s) => text.toLowerCase().includes(s.toLowerCase())), step.id).toEqual([]);
+          expect(await page.evaluate(() => window.explorer.model.columnMesh), step.id).toBeNull(); // its color would tell
+          await expect(page.locator('#charts')).toBeHidden();
+          expect(await glows(page)).toEqual({});
+        }
+      }
+      if (step !== four.steps.at(-1)) await button(page, 'Next').click();
+    }
+    expect(asked).toBe(4);
+  });
+
+  test('clicking the part answers a question about parts', async ({ page }) => {
+    await skipDrawing(page);
+    const reply = card(page).locator('.reply');
+    const { choices } = stepOf('intake').ask;
+    const ask = async () => {
+      await goTo(page, 'intake', four);
+      await settled(page);
+      await expect(reply).toHaveText('');
+    };
+    await ask();
+    // Something else opens its card, as ever, and leads back to the question.
+    const piston = await pointOn(page, 'piston.1');
+    await page.mouse.click(piston.x, piston.y);
+    await page.getByRole('button', { name: '‹ Back to lesson' }).click();
+    await expect(reply).toHaveText('');
+    const exhaust = await pointOn(page, 'spring_exhaust.1');
+    await page.mouse.click(exhaust.x, exhaust.y);
+    await expect(reply).toHaveText(choices[1].reply);
+    // Once it is answered, a click opens the card.
+    await page.mouse.click(exhaust.x, exhaust.y);
+    await expect(page.locator('#side-detail')).toContainText(info.parts.find((p) => p.id === 'spring_exhaust').label);
+    await page.getByRole('button', { name: '‹ Back to lesson' }).click();
+    await button(page, 'End lesson').click();
+    // Just beside the thin stem counts too. So does the part's name.
+    await ask();
+    const beside = await page.evaluate(() => {
+      const box = document.getElementById('view').getBoundingClientRect();
+      const id = (x, y) => window.explorer.partAt(x, y)?.id;
+      for (let y = box.top; y < box.bottom; y += 4) for (let x = box.left; x < box.right; x += 2) {
+        if (id(x, y) === 'valve_intake' && !id(x - 9, y) && !id(x - 14, y)) return { x: x - 9, y };
+      }
+      return null;
+    });
+    await page.mouse.click(beside.x, beside.y);
+    await expect(reply).toHaveText(choices[0].reply);
+    await button(page, 'End lesson').click();
+    await ask();
+    await page.locator('#labels span', { hasText: 'Exhaust valve' }).evaluate((e) => e.getBoundingClientRect().toJSON()).then(({ x, y }) => page.mouse.click(x + 8, y + 8));
+    await expect(reply).toHaveText(choices[1].reply);
+  });
+
+  test('the gas is the size the published dimensions say, and can be left out', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'intake', four);
+    await settled(page);
+    await button(page, 'Intake valve').click();
+    const inch = 0.0254;
+    const [stroke, bore, ratio] = ['crank.stroke', 'block.bore', 'head.compression_ratio'].map((k) => info.dims[k].value);
+    /** Its ends along the way the piston travels, its width, both in inches, and its color. */
+    const gas = () => page.evaluate((inch) => {
+      const { model } = window.explorer;
+      model.root.updateMatrixWorld(true);
+      const mesh = model.columnMesh;
+      if (!mesh) return null;
+      const { node, meshes } = model.part('piston').copies.find((c) => c.set === '1');
+      const p = node.position.clone();
+      const span = (m, k) => {
+        const { position } = m.geometry.attributes;
+        const all = Array.from({ length: position.count }, (_, i) => p.fromBufferAttribute(position, i).applyMatrix4(m.matrixWorld).getComponent(k) / inch);
+        return [Math.min(...all), Math.max(...all)];
+      };
+      const [low, high] = span(mesh, 1);
+      const side = span(mesh, 2);
+      return { low, high, wide: side[1] - side[0], crown: Math.max(...meshes.map((m) => span(m, 1)[1])), color: `#${mesh.material.color.getHexString()}` };
+    }, inch);
+    const at = {};
+    for (const angle of [360, 450, 539, 180, 0]) {
+      await setSlider(page, '#cycle', angle);
+      const now = (at[angle] = await gas());
+      expect(now.low).toBeCloseTo(now.crown, 3); // it stands on the piston
+      expect(now.wide).toBeCloseTo(bore, 2);
+      expect(now.color).toBe(phases.find((p) => angle >= p.from && angle < p.to).color);
+    }
+    const tall = ({ low, high }) => high - low;
+    expect(tall(at[180]) - tall(at[0])).toBeCloseTo(stroke, 2);
+    expect(tall(at[180]) / tall(at[0])).toBeCloseTo(ratio, 1);
+    for (const { high } of Object.values(at)) expect(high).toBeCloseTo(at[0].high, 3); // only the piston's end moves
+    // It says what it is, and nothing can be clicked on it.
+    await setSlider(page, '#cycle', 450);
+    const name = page.locator('#labels .drawn');
+    await expect(name).toContainText('illustration');
+    await expect(card(page).locator('.drawn')).toContainText('not a simulation');
+    expect(await page.evaluate(() => {
+      const mesh = window.explorer.model.columnMesh;
+      const box = document.getElementById('view').getBoundingClientRect();
+      const p = mesh.position.clone().set(0, 0.5, 0).applyMatrix4(mesh.matrixWorld).project(window.explorer.camera);
+      return window.explorer.partAt(box.left + ((p.x + 1) / 2) * box.width, box.top + ((1 - p.y) / 2) * box.height);
+    })).toBeNull();
+    // Turned off, it stays off until it is wanted again.
+    const show = card(page).getByRole('checkbox', { name: four.column.say });
+    await show.uncheck();
+    expect(await gas()).toBeNull();
+    await expect(name).toHaveCount(0);
+    await button(page, 'Next').click();
+    expect(await gas()).toBeNull();
+    await expect(show).not.toBeChecked();
+    await show.check();
+    expect(await gas()).not.toBeNull();
+    await expect(name).toHaveCount(1);
+    // It is only ever part of a lesson.
+    await tab(page, 'Parts');
+    expect(await gas()).toBeNull();
+    await page.locator('#resume').click();
+    expect(await gas()).not.toBeNull();
+    await button(page, 'End lesson').click();
+    expect(await gas()).toBeNull();
+    expect(await page.evaluate(() => { let n = 0; window.explorer.model.root.traverse((o) => (n += o.type === 'LineSegments')); return n; })).toBe(0);
+  });
+
+  test('the piston alone cannot say which stroke it is, and then the valves do', async ({ page }) => {
+    await skipDrawing(page);
+    await goTo(page, 'check', four);
+    const { ask } = stepOf('check');
+    const seen = async () => [...new Set((await visibleCopies(page)).map((name) => name.split('.')[0]))].sort();
+    expect((await seen()).filter((id) => id.startsWith('valve'))).toEqual([]);
+    await button(page, 'Show me').click();
+    await expect(card(page).locator('.reply')).toHaveText(ask.choices.find((c) => c.right).reply);
+    expect(await seen()).toEqual([...ask.after.parts].sort());
+    await settled(page);
+    await expect(page.locator('#restore')).toBeHidden();
+    expect(await offscreen(page)).toEqual([]);
+  });
+
+  test('Next valve event stops at each one in turn, and the next lesson follows', async ({ page }) => {
+    await skipDrawing(page);
+    await setSlider(page, '#cycle', 40);
+    const before = await everything(page);
+    await goTo(page, 'early-and-late', four);
+    const { places } = stepOf('early-and-late');
+    for (const { at, then } of places.items) {
+      await button(page, places.say).click();
+      await settled(page);
+      expect(await position(page)).toBe(at[0]);
+      await expect(card(page).locator('.places + p')).toHaveText(then);
+      expect(then).toContain(`${at[0]}°`);
+    }
+    await expect(card(page).locator('.places .reached')).toHaveCount(4);
+    await expect(card(page).locator('.then')).toHaveText(places.then);
+    // Paused on the way, the same button carries on.
+    await button(page, places.say).click();
+    await expect.poll(() => position(page)).toBeGreaterThan(110);
+    await page.locator('#play').click();
+    await button(page, places.say).click();
+    await settled(page);
+    expect(await position(page)).toBe(places.items[0].at[0]);
+    await button(page, `Next lesson: ${lesson.title}`).click();
+    await expect(card(page).locator('h2')).toHaveText(lesson.steps[0].title);
+    await settled(page);
+    expect((await stands(page)).tipped).toBe(0);
+    await button(page, 'End lesson').click();
+    expect(await everything(page)).toEqual(before); // the view from before both
+  });
+
   // ----------------------------------------------------------------- links
 
   test('the address follows a lesson, and typing one in opens it', async ({ page }) => {
@@ -922,7 +1254,34 @@ test('runs a made-up lesson on a made-up assembly', async ({ page, baseURL }, te
     await expect(card(page).locator('.slots + p')).toHaveText(words);
   }
   await expect(card(page).locator('.then')).toHaveText('Both.');
+  // Another way up, one part fewer, a place to find, and then a block drawn over the slider. All of it answers the question.
   await button(page, 'Next').click();
+  const under = () => page.evaluate(() => {
+    const { model } = window.explorer;
+    model.root.updateMatrixWorld(true);
+    const mesh = model.columnMesh;
+    return {
+      up: model.root.position.clone().set(0, 0, 1).applyQuaternion(model.root.quaternion).toArray().map((v) => Number(v.toFixed(4)) + 0),
+      filling: mesh && [mesh.scale.y, mesh.position.y - model.part('slider').copies[0].node.position.y].map((v) => Number(v.toFixed(3))),
+    };
+  });
+  expect(await under()).toEqual({ up: [0, 0, 1], filling: null });
+  await button(page, 'Plate off').click();
+  await settled(page);
+  expect(await under()).toEqual({ up: [0, 1, 0], filling: null });
+  expect(await visibleCopies(page)).toEqual(['slider.east']);
+  await expect(page.locator('#data')).toContainText('Hidden for now.');
+  await button(page, 'Go there').click();
+  await settled(page);
+  expect(await position(page)).toBe(50);
+  await expect(card(page).locator('.reply')).toHaveText('There it is.');
+  await expect(page.locator('#labels span')).toHaveText(['Far end', 'Filling (drawn)']);
+  expect(await under()).toEqual({ up: [0, 1, 0], filling: [0.5, 0.4] }); // from the top of the slider, and as short as it gets
+  await setSlider(page, '#cycle', 0);
+  expect((await under()).filling).toEqual([3.5, 0.4]);
+  await button(page, 'Next').click();
+  await settled(page);
+  expect(await under()).toEqual({ up: [0, 0, 1], filling: null });
   await card(page).getByRole('button', { name: 'Lane east and Lane west' }).click();
   await expect(page.locator('#labels span')).toHaveCount(2);
   await button(page, 'Finish').click();

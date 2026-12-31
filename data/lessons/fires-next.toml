@@ -81,7 +81,8 @@ beside = { from = [1, -0.45, 0], lens = 10, frame = ["piston", "gas", "plug"], r
 labels = [{ part = "piston", set = "1" }, { part = "piston", set = "6" }]
 compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
 turn = { by = 60, seconds = 3, say = "Watch it happen", auto = true }
-deeper = "Here, firing means the start of the modeled power stroke. In a real engine the spark comes a little earlier, and how much earlier changes with speed and load."
+deeper = "Here, firing means the start of the modeled power stroke. In a real engine the spark comes a little earlier, while the piston is still rising."
+source = { title = "x-engineer.org, The pressure-volume (pV) diagram", url = "https://x-engineer.org/automotive-engineering/internal-combustion-engines/ice-components-systems/pressure-volume-pv-diagram-work-ice/" } # its example sparks about 25° early
 facts = [
   { starts = "6", at = 360 },
   { phase = "Power", set = "6", at = 360 },
