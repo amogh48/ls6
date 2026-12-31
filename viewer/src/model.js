@@ -12,8 +12,8 @@
 // Everything that decides the picture can be captured as one plain object and put back later.
 import {
   AnimationMixer, Box3, BufferGeometry, CanvasTexture, Color, DoubleSide, EdgesGeometry, Float32BufferAttribute, Group,
-  LatheGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, Raycaster, Sprite, SpriteMaterial, SRGBColorSpace,
-  Vector2, Vector3,
+  LatheGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, Plane, Raycaster, ShapeUtils, Sprite, SpriteMaterial,
+  SRGBColorSpace, Vector2, Vector3,
 } from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -24,7 +24,7 @@ const CLEAR_LIT = 0.5; // the same while it is selected
 const BEHIND_SELECTED = 0.3; // how bright everything else is while a part is selected
 const BEHIND_LIT = 0.4; // the same while some parts are picked out
 /** What `capture` keeps, besides position and explosion. */
-const PICTURE = ['shownSets', 'focus', 'hidden', 'only', 'selected', 'byConfidence', 'style', 'opened', 'lit', 'litSets', 'marks', 'column', 'quiet'];
+const PICTURE = ['shownSets', 'focus', 'hidden', 'only', 'selected', 'byConfidence', 'style', 'opened', 'lit', 'litSets', 'marks', 'column', 'slice', 'quiet'];
 // Drawn before the clear parts, so only the surface nearest the eye shows and not the ones behind it.
 const NEAREST = new MeshBasicMaterial({ colorWrite: false, transparent: true });
 
@@ -34,6 +34,9 @@ const NARROWER = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]; // shares of its w
 
 const COLUMN = 0.32; // how much of an illustrated column shows
 const UP = new Vector3(0, 1, 0);
+
+const SPARE = 1.02; // a slice is this much thicker than asked, so its cuts miss the faces of what it shows
+const CUT = 0.55; // how bright a cut face is beside the surface around it
 
 /** A round glow, white in the middle, then its own color, and gone at the edge. */
 function glowPicture(color) {
@@ -148,9 +151,83 @@ function chalk({ node, meshes }, { face, along, from, to, wide }) {
   return mark;
 }
 
+/** How far each corner of a mesh is above a plane in world space. */
+function heights({ geometry: { attributes: { position } }, matrixWorld }, plane) {
+  const p = new Vector3();
+  return Array.from({ length: position.count }, (_, i) => plane.distanceToPoint(p.fromBufferAttribute(position, i).applyMatrix4(matrixWorld)));
+}
+
+/** A mesh's shape without the triangles that lie wholly beyond one of some planes in world space. */
+function trimmed(mesh, planes) {
+  const { index, attributes } = mesh.geometry;
+  const above = planes.map((plane) => heights(mesh, plane));
+  const kept = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const all = [0, 1, 2].map((k) => index.getX(i + k));
+    if (!above.some((by) => all.every((corner) => by[corner] < 0))) kept.push(...all);
+  }
+  const shape = new BufferGeometry().setIndex(kept);
+  for (const [name, values] of Object.entries(attributes)) shape.setAttribute(name, values);
+  return shape;
+}
+
+/** The flat face left where a plane in world space cuts through a closed mesh, attached to `node`. Null if it misses. */
+function section(mesh, node, plane) {
+  const { index, attributes: { position } } = mesh.geometry;
+  const above = heights(mesh, plane);
+  const corners = new Map(); // by where they are, since pieces of one surface repeat the corners they share
+  const corner = (i) => {
+    const p = new Vector3().fromBufferAttribute(position, i);
+    const key = p.toArray().join();
+    if (!corners.has(key)) corners.set(key, { id: corners.size, p: p.applyMatrix4(mesh.matrixWorld), above: above[i] });
+    return corners.get(key);
+  };
+  // Each triangle the plane crosses adds a line, from the side where it goes down through the plane to the side where
+  // it comes back up. Its neighbor goes through that side the other way, so the lines join up into loops.
+  const lines = new Map();
+  for (let i = 0; i < index.count; i += 3) {
+    const ids = [0, 1, 2].map((k) => index.getX(i + k));
+    if (ids.every((id) => above[id] >= 0 === above[ids[0]] >= 0)) continue;
+    const all = ids.map(corner);
+    const crossed = all.map((a, k) => [a, all[(k + 1) % 3]]).filter(([a, b]) => a.above >= 0 !== b.above >= 0);
+    const [down, up] = crossed[0][0].above >= 0 ? crossed : crossed.reverse();
+    const name = (side) => side.map((c) => c.id).sort((a, b) => a - b).join();
+    lines.set(name(down), { to: name(up), at: down[0].p.clone().lerp(down[1].p, down[0].above / (down[0].above - down[1].above)) });
+  }
+  if (!lines.size) return null;
+  const across = new Vector3(...(Math.abs(plane.normal.x) < 0.9 ? [1, 0, 0] : [0, 1, 0])).cross(plane.normal).normalize();
+  const upward = plane.normal.clone().cross(across);
+  const loops = [];
+  while (lines.size) {
+    const loop = [];
+    for (let name = lines.keys().next().value; lines.has(name);) {
+      const { to, at } = lines.get(name);
+      lines.delete(name);
+      loop.push(Object.assign(new Vector2(at.dot(across), at.dot(upward)), { at }));
+      name = to;
+    }
+    loops.push({ loop, area: ShapeUtils.area(loop) });
+  }
+  // The edge of the metal runs one way round its outside and the other way round a hole.
+  const outside = Math.sign(loops.reduce((a, b) => (Math.abs(b.area) > Math.abs(a.area) ? b : a)).area);
+  const within = ({ x, y }, loop) => loop.reduce((is, a, i) => {
+    const b = loop[(i + 1) % loop.length];
+    return a.y > y !== b.y > y && x < a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x) ? !is : is;
+  }, false);
+  const points = loops.filter((l) => Math.sign(l.area) === outside).flatMap(({ loop }) => {
+    const holes = loops.filter((l) => Math.sign(l.area) === -outside && within(l.loop[0], loop)).map((l) => l.loop);
+    const all = [loop, ...holes].flat();
+    return ShapeUtils.triangulateShape(loop, holes).flat().map((i) => all[i].at);
+  });
+  const face = new Mesh(new BufferGeometry().setFromPoints(points.map((p) => node.worldToLocal(p.clone()))), new MeshBasicMaterial({ side: DoubleSide }));
+  node.add(face);
+  return face;
+}
+
 export class Model {
   #marks = { asked: null, drawn: [] };
   #column = { asked: null };
+  #slice = { asked: null };
 
   constructor(gltf) {
     this.info = gltf.asset.extras.explorer;
@@ -170,6 +247,7 @@ export class Model {
     this.litSets = null; // the same for set ids. A copy has to be in both to stay bright.
     this.marks = null; // chalk marks to draw on parts. See `chalk`.
     this.column = null; // an illustration to draw over one part. See `#raise`.
+    this.slice = null; // which slice of a part to show instead of all of it. See `#carve`.
     this.quiet = false; // true keeps every glow dark
     this.exploded = 0;
 
@@ -470,10 +548,64 @@ export class Model {
     return this.#column.mesh ?? null;
   }
 
+  /**
+   * Show the slice asked for, if it is not cut already: one part between two flat cuts that face
+   * `along`, as thick as `wide` and centered on where the part `around` it stands. `unit` is as for a column.
+   * The part may turn about `along` as it moves, and nothing else, or the cut faces would no longer fit it.
+   */
+  #carve() {
+    const old = this.#slice;
+    if (old.asked === this.slice) return;
+    if (old.copy) {
+      for (const material of old.copy.materials) material.clippingPlanes = null;
+      old.copy.meshes.forEach((mesh, i) => {
+        delete mesh.onBeforeRender;
+        mesh.geometry.dispose();
+        mesh.geometry = old.whole[i];
+      });
+      for (const face of old.faces) {
+        face.removeFromParent();
+        face.geometry.dispose();
+        face.material.dispose();
+      }
+    }
+    this.#slice = { asked: this.slice };
+    if (!this.slice) return;
+    const { part, set, around, along, wide, unit } = this.slice;
+    const own = (id) => this.part(id).copies.find((c) => c.set === set || !c.set);
+    const [copy, { node: center }] = [own(part), own(around)];
+    const { node, offsetNode, meshes, materials } = copy;
+    center.updateWorldMatrix(true, false);
+    offsetNode.updateWorldMatrix(true, true);
+    const way = new Vector3(...along).normalize();
+    const at = new Vector3().setFromMatrixPosition(center.matrixWorld).applyMatrix4(offsetNode.matrixWorld.clone().invert()).dot(way);
+    const middle = node.position.clone().addScaledVector(way, at - node.position.dot(way));
+    const cuts = [1, -1].map((end) => new Plane(way.clone().multiplyScalar(-end), end * at + (wide * unit * SPARE) / 2));
+    const planes = cuts.map((cut) => cut.clone()); // the same in world space, wherever the model stands
+    const follow = () => planes.forEach((plane, i) => plane.copy(cuts[i]).applyMatrix4(offsetNode.matrixWorld));
+    follow();
+    for (const material of materials) material.clippingPlanes = planes;
+    const faces = planes.flatMap((plane) => meshes.map((mesh) => section(mesh, node, plane))).filter(Boolean);
+    const whole = meshes.map((mesh) => mesh.geometry);
+    for (const mesh of meshes) Object.assign(mesh, { geometry: trimmed(mesh, planes), onBeforeRender: follow });
+    for (const face of faces) face.userData = meshes[0].userData; // a click on one finds the part
+    this.#slice = { asked: this.slice, copy, faces, whole, planes, follow, middle };
+  }
+
+  /** The middle of a copy in world space, or of the slice of it on show. Null means the illustration. */
+  middle(copy) {
+    const { copy: cut, middle } = this.#slice;
+    if (cut && copy === cut) return middle.clone().applyMatrix4(copy.offsetNode.matrixWorld);
+    const mesh = copy ? copy.meshes[0] : this.columnMesh;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    return mesh.geometry.boundingBox.getCenter(new Vector3()).applyMatrix4(mesh.matrixWorld);
+  }
+
   refresh() {
     const { selected, lit: parts, litSets } = this;
     this.#mark();
     this.#raise();
+    this.#carve();
     for (const p of this.parts) {
       const shown = new Set(this.isVisible(p) ? this.shownCopies(p) : []);
       for (const copy of p.copies) {
@@ -500,6 +632,8 @@ export class Model {
         }
       }
     }
+    const { copy: cut, faces = [] } = this.#slice;
+    for (const face of faces) face.material.color.copy(cut.meshes[0].material.color).multiplyScalar(CUT);
   }
 
   /** Where everything that belongs to one set is attached, in world space. */
@@ -544,16 +678,28 @@ export class Model {
   /** The nearest part under a ray, as { id, set }. Clear parts let it through to what they show. */
   pick(raycaster) {
     this.root.updateMatrixWorld(true);
-    return raycaster.intersectObjects(this.#meshes('visible', (p) => !this.isClear(p)), false)[0]?.object.userData.owner ?? null;
+    const { copy, faces, planes, follow } = this.#slice;
+    follow?.();
+    const meshes = this.#meshes('visible', (p) => !this.isClear(p));
+    const cutAway = ({ object, point }) => copy?.meshes.includes(object) && planes.some((plane) => plane.distanceToPoint(point) < 0);
+    const hits = raycaster.intersectObjects(copy?.offsetNode.visible ? [...meshes, ...faces] : meshes, false);
+    return hits.find((hit) => !cutAway(hit))?.object.userData.owner ?? null;
   }
 
   /** The points that reach furthest out of each part, in world space: now, or at each of some positions. */
   corners(scope = 'all', positions = null) {
     const choices = [this.#meshes(scope), this.#meshes('visible'), this.#meshes('all')];
     const found = choices.find((meshes) => meshes.length);
+    const { copy, planes, follow } = this.#slice;
     const points = () => {
       this.root.updateMatrixWorld(true);
-      return found.flatMap((mesh) => furthest(mesh.geometry).map((p) => p.clone().applyMatrix4(mesh.matrixWorld)));
+      follow?.();
+      return found.flatMap((mesh) => {
+        const all = furthest(mesh.geometry).map((p) => p.clone().applyMatrix4(mesh.matrixWorld));
+        // Whatever is cut away is brought in to the cut, so a slice is framed as what is left.
+        if (copy?.meshes.includes(mesh)) for (const p of all) for (const plane of planes) p.addScaledVector(plane.normal, -Math.min(plane.distanceToPoint(p), 0));
+        return all;
+      });
     };
     if (!positions) return points();
     const here = this.position;

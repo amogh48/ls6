@@ -1,0 +1,295 @@
+# How does the camshaft open a valve?
+#
+# Starts at the moving valve and keeps asking what moves it, back to the crank. Then runs the same
+# chain forward. Angles are the crank angle on the slider: 0 is cylinder 1 at the start of its
+# power stroke. Numbers are filled in by scripts/lessons.py, and `facts` are checked against the model.
+#
+# Cylinder 1 stands upright, as in the four-stroke lesson, so a push up looks like a push up.
+
+id = "camshaft"
+order = 3
+title = "How does the camshaft open a valve?"
+about = "Follow the push back from one valve, part by part, to the crank."
+phase = "Stroke"
+
+[groups]
+intake_valve = ["valve_intake", "spring_intake", "retainer_intake"]
+intake_rocker = ["rocker_intake", "trunnion_intake"]
+intake_chain = ["intake_valve", "intake_rocker", "pushrod_intake", "lifter_intake"]
+exhaust_valve = ["valve_exhaust", "spring_exhaust", "retainer_exhaust"]
+exhaust_chain = ["exhaust_valve", "rocker_exhaust", "trunnion_exhaust", "pushrod_exhaust", "lifter_exhaust"]
+drive = ["crank_sprocket", "chain", "cam_sprocket", "cam_sprocket_bolts"]
+
+[[step]]
+id = "valve"
+title = "What's moving this valve?"
+text = "This is the intake valve of cylinder 1, with its spring. Drag the crank angle, or press Play, and watch it open and shut. A valve can't move itself. Something has to push it."
+at = 420
+sets = ["1"]
+parts = ["intake_valve"]
+view = { from = [0.35, 0.12, 1], lens = 14, up = [1, 1, 0], frame = ["intake_valve", "intake_rocker"], room = [300, 480] }
+labels = [{ part = "valve_intake", set = "1", say = "Intake valve", side = "right" }]
+chart = "lines"
+lines = ["intake_lift"]
+deeper = "It opens once in every two turns of the crank, for the intake stroke. This engine has sixteen valves: one intake and one exhaust for each cylinder."
+facts = [
+  { open = "intake_lift", set = "1", at = 420 },
+  { phase = "Intake", set = "1", at = 480 },
+]
+
+[[step.layers]]
+say = "What's moving that?"
+then = "A rocker. It tips on a pivot, like a seesaw. When its far end goes up, this end pushes the valve down."
+parts = ["intake_valve", "intake_rocker"]
+lit = ["intake_rocker"]
+labels = [{ part = "valve_intake", set = "1", say = "Intake valve", side = "right" }, { part = "rocker_intake", set = "1", say = "Rocker", side = "left" }]
+
+[[step]]
+id = "rocker"
+title = "How far does the valve go?"
+text = "Something below pushes the rocker's left end up. By the time the valve is fully open, that end has risen {intake_rise 1@480}. How far has the valve moved?"
+at = 300
+sets = ["1"]
+parts = ["intake_valve", "intake_rocker"]
+view = { from = [0.12, 0.06, 1], lens = 14, up = [1, 1, 0], frame = ["intake_valve", "intake_rocker"], room = [300, 480] }
+labels = [{ part = "rocker_intake", set = "1", say = "Rocker", side = "left" }, { part = "valve_intake", set = "1", say = "Intake valve", side = "right" }]
+compare = ["intake_rise"]
+turn = { by = 180, seconds = 4, say = "Open the valve", then = "The end over the valve is further from the pivot, so it swings further. That's how a small push opens the valve wide." }
+deeper = "The ratio of {rocker.ratio} is published. The rocker's exact shape isn't, so this one was drawn to keep the same ratio all the way. A real one's may drift a little as it swings."
+facts = [
+  { shut = "intake_lift", set = "1", at = 300 },
+  { peak = "intake_lift", set = "1", at = 480 },
+  { peak = "intake_rise", set = "1", at = 480 },
+  { ratio = ["intake_lift", "intake_rise"], is = "rocker.ratio", set = "1", at = 480 },
+]
+
+[step.ask]
+hint = "Look at where the pivot is. Is it halfway along?"
+hidden = "The valve's reading stays hidden until you answer."
+found = "You opened it and found out: {intake_lift 1@480}, which is {rocker.ratio} times as far. Engine builders call that the rocker ratio."
+choices = [
+  { say = "Less than that", reply = "The other way round. It moves {intake_lift 1@480}, which is {rocker.ratio} times as far. Engine builders call that the rocker ratio." },
+  { say = "Just as far", reply = "It would, if the pivot were in the middle. It moves {intake_lift 1@480}, which is {rocker.ratio} times as far. Engine builders call that the rocker ratio." },
+  { say = "Further than that", right = true, reply = "Yes: {intake_lift 1@480}, which is {rocker.ratio} times as far. Engine builders call that the rocker ratio." },
+]
+after.compare = ["intake_rise", "intake_lift"]
+
+[[step]]
+id = "down"
+title = "Down into the engine"
+text = "The rocker sits at the top of the engine, in the cylinder head. Whatever pushes it has to reach up from below. Keep asking, until you get to something that turns."
+at = 420
+sets = ["1"]
+parts = ["block", "head_driver", "intake_valve", "intake_rocker"]
+lit = ["intake_valve", "intake_rocker"]
+outer = "clear"
+view = { from = [0.3, 0.1, 1], lens = 14, up = [1, 1, 0], frame = ["intake_chain", "cam"] }
+labels = [{ part = "rocker_intake", set = "1", say = "Rocker", side = "left" }]
+chart = "lines"
+lines = ["intake_lift"]
+deeper = "Many engines put the camshaft up in the head instead, right above the valves. Those overhead-cam engines need no pushrods, but they come out larger for the same displacement. The LS6 keeps one camshaft low in the middle of the V, where it works both sides."
+source = { title = "Wikipedia, Overhead camshaft engine", url = "https://en.wikipedia.org/wiki/Overhead_camshaft_engine" }
+
+[[step.layers]]
+say = "What's moving that?"
+then = "A pushrod: a thin, hollow tube, {pushrod.length} long. It carries the push from deep in the block up to the head."
+parts = ["block", "head_driver", "intake_valve", "intake_rocker", "pushrod_intake"]
+lit = ["pushrod_intake"]
+labels = [{ part = "pushrod_intake", set = "1", say = "Pushrod", side = "left" }]
+
+[[step.layers]]
+say = "And what's moving that?"
+then = "A lifter. It slides up and down in a hole in the block, and it has a small roller at the bottom."
+parts = ["block", "head_driver", "intake_chain"]
+lit = ["lifter_intake"]
+labels = [{ part = "pushrod_intake", set = "1", say = "Pushrod", side = "left" }, { part = "lifter_intake", set = "1", say = "Lifter", side = "left" }]
+
+[[step.layers]]
+say = "And that?"
+then = "The camshaft, and it's the end of the trail: it turns instead of sliding. It runs the length of the engine, with an egg-shaped lobe for every valve."
+parts = ["block", "head_driver", "intake_chain", "cam"]
+lit = ["cam"]
+labels = [{ part = "pushrod_intake", set = "1", say = "Pushrod", side = "left" }, { part = "lifter_intake", set = "1", say = "Lifter", side = "left" }, { part = "cam", say = "Camshaft", side = "right" }]
+
+[[step]]
+id = "lobe"
+title = "The shape is the motion"
+text = "Here's a slice of the camshaft, just the one lobe that works this valve. The lifter's roller rides on it. Drag the crank angle and find where the valve starts to open, where it's open widest, and where it shuts."
+at = 270
+sets = ["1"]
+parts = ["cam", "intake_chain"]
+lit = ["cam", "lifter_intake"]
+view = { from = [0.12, 0.06, 1], lens = 14, up = [1, 1, 0], frame = ["lifter_intake", "cam"], room = [300, 480] }
+slice = { part = "cam", along = [0, 0, 1], around = "lifter_intake", wide = "cam.lobe_width" }
+labels = [{ part = "cam", say = "Lobe" }, { part = "lifter_intake", set = "1", say = "Lifter" }]
+chart = "lines"
+lines = ["intake_lift"]
+deeper = "The published lift is {cam.intake_valve_lift} at the intake valve and {cam.exhaust_valve_lift} at the exhaust valve. How long each one stays open is published too. The exact outline of the lobe between those points is an estimate."
+facts = [
+  { opens = "intake_lift", set = "1", at = 329 },
+  { peak = "intake_lift", set = "1", at = 480 },
+  { shuts = "intake_lift", set = "1", at = 632 },
+]
+
+[step.places]
+say = "Take me to the next one"
+seconds = 8
+then = "On the round part nothing happens. On the bump the valve opens. The curve in the chart is that bump, unrolled."
+items = [
+  { at = [329], say = "Starts to open", then = "The round part ends here, and the bump begins to lift the roller." },
+  { at = [480], say = "Wide open", then = "The roller is on the tip of the lobe. The valve can't open any further." },
+  { at = [632], say = "Shut again", then = "Back on the round part. Nothing moves until the bump comes round again." },
+]
+
+[[step]]
+id = "drive"
+title = "What turns the camshaft?"
+text = "The crank does, through a chain. We've put a chalk mark on each sprocket. When the crank turns once, how far does the camshaft turn?"
+at = 0
+sets = ["1"]
+parts = ["crank", "drive", "cam"]
+lit = ["drive"]
+view = { from = [0.32, 0.12, 1], lens = 14, frame = ["drive"] }
+labels = [{ part = "cam_sprocket", say = "Camshaft" }, { part = "crank_sprocket", say = "Crankshaft" }]
+marks = [
+  { part = "crank_sprocket", face = [0, 0, 1], along = [1, 7, 0], from = 0.72, to = 0.99, wide = 0.16 }, # one whole tooth
+  { part = "cam_sprocket", face = [0, 0, 1], along = [0, 1, 0], from = 0.42, to = 0.88, wide = 0.08 }, # between two of its holes
+]
+deeper = "The sprockets here have 22 and 44 teeth. Those counts are estimates, but two to one has to be right. Each valve opens once per cycle, and a cycle takes two turns of the crank."
+facts = [
+  { moves = "cam_angle", from = 0, to = 360, by = 180 },
+]
+
+[step.turn]
+by = 360
+times = 2
+seconds = 5
+say = "Turn the crank once"
+again = "Turn it once more"
+then = [
+  "The crank's mark is back where it started. The camshaft's is only halfway, on the opposite side.",
+  "Now both are back. Two turns of the crank, one turn of the camshaft, and each valve has opened once.",
+]
+
+[step.ask]
+hint = "Compare the sizes of the two sprockets."
+hidden = "The camshaft's angle stays hidden until you answer."
+found = "You turned it and found out: the camshaft goes half as fast."
+choices = [
+  { say = "Half a turn", right = true, reply = "Yes. Its sprocket has twice as many teeth, so it goes half as fast." },
+  { say = "One turn", reply = "It would, if the sprockets were the same size. The camshaft's has twice as many teeth, so it only gets halfway." },
+  { say = "Two turns", reply = "The other way round. The camshaft's sprocket has twice as many teeth, so it only gets halfway." },
+]
+after.compare = ["cam_angle"]
+
+[[step]]
+id = "shut"
+title = "What shuts it?"
+text = "The valve is wide open. The lobe can only push, and none of the parts in between are fastened together, so they can't pull either. So what shuts the valve? Click it."
+at = 480
+sets = ["1"]
+parts = ["cam", "intake_chain"]
+view = { from = [0.3, 0.1, 1], lens = 14, up = [1, 1, 0], frame = ["intake_chain", "cam"], room = [300, 480] }
+chart = "lines"
+lines = ["intake_lift"]
+turn = { by = 152, seconds = 4, say = "Shut the valve", then = "The lobe turned away and the spring did the rest. It also kept the roller pressed on the lobe all the way down." }
+deeper = "At very high engine speed, a spring can't keep up and the valve stops following the lobe. That's called valve float, and the piston can hit the open valve. GM said the 2002 LS6's lighter valves let them follow the cam at higher speeds. This model has no forces in it, so it can't show that."
+source = [
+  { title = "Cycle World, Valve Float", url = "https://www.cycleworld.com/valve-float/" },
+  { title = "GM press release for the 2002 Corvette, at Corvette Action Center", url = "https://corvetteactioncenter.com/specs/c5/2002/2002press.html" },
+]
+facts = [
+  { peak = "intake_lift", set = "1", at = 480 },
+  { shuts = "intake_lift", set = "1", at = 632 },
+]
+
+[step.ask]
+choices = [
+  { say = "The spring", right = true, parts = ["spring_intake", "retainer_intake"], reply = "Yes. Opening the valve squeezed the spring. Now it wants to push the valve back up." },
+  { say = "The rocker", parts = ["intake_rocker"], reply = "It only rests on top of the valve, so it can push but not pull. Look at what got squeezed when the valve opened: the spring." },
+  { say = "The camshaft", parts = ["cam"], reply = "The lobe can only push. When it turns away, it just stops pushing. Look at what got squeezed when the valve opened: the spring." },
+]
+after.lit = ["spring_intake", "retainer_intake", "valve_intake"]
+
+[[step]]
+id = "two-lobes"
+title = "One lobe for each valve"
+text = "The exhaust valve has its own rocker, pushrod, lifter and lobe. It's the same idea with different timing. Find where each valve is open widest."
+at = 90
+sets = ["1"]
+parts = ["cam", "intake_chain", "exhaust_chain"]
+view = { from = [0.9, 0.3, 1], lens = 14, up = [1, 1, 0], frame = ["intake_chain", "exhaust_chain", "cam"], room = [300, 480] }
+labels = [{ part = "valve_intake", set = "1", say = "Intake valve", side = "left" }, { part = "valve_exhaust", set = "1", say = "Exhaust valve", side = "right" }]
+chart = "lines"
+deeper = "The angle between the two lobes is published: {cam.lsa} on the camshaft, which is twice that at the crank. Where the pair sits against the crank is an estimate."
+facts = [
+  { peak = "exhaust_lift", set = "1", at = 245 },
+  { peak = "intake_lift", set = "1", at = 480 },
+]
+
+[step.places]
+say = "Take me to the next one"
+seconds = 8
+then = "Both lobes are part of the same shaft, so one always follows the other by the same angle. That's how the camshaft keeps the valves in order."
+items = [
+  { at = [245], say = "Exhaust wide open", then = "245°: the exhaust lobe is at its tip, and the intake valve is shut." },
+  { at = [480], say = "Intake wide open", then = "480°: now it's the intake lobe's turn." },
+]
+
+[[step]]
+id = "forward"
+title = "Now run it forward"
+text = "You've followed the push all the way back. This is the way it really goes. Press Play, then light up one link at a time while the engine turns."
+at = 300
+sets = ["1"]
+parts = ["crank", "drive", "cam", "intake_chain"]
+lit = ["crank"]
+view = { from = [0.75, 0.2, 1], lens = 14, up = [1, 1, 0], frame = ["drive", "intake_chain"], room = [300, 480] }
+labels = [{ part = "crank_sprocket", say = "Crankshaft" }]
+chart = "lines"
+lines = ["intake_lift"]
+
+[[step.layers]]
+say = "Next link"
+then = "The crank pulls the chain, and the chain turns the camshaft at half the speed."
+lit = ["crank", "drive"]
+labels = [{ part = "chain", say = "Timing chain" }]
+
+[[step.layers]]
+say = "Next link"
+then = "The camshaft brings its lobe round."
+lit = ["crank", "drive", "cam"]
+labels = [{ part = "cam_sprocket", say = "Camshaft" }]
+
+[[step.layers]]
+say = "Next link"
+then = "The lobe raises the lifter."
+lit = ["crank", "drive", "cam", "lifter_intake"]
+labels = [{ part = "lifter_intake", set = "1", say = "Lifter" }]
+
+[[step.layers]]
+say = "Next link"
+then = "The lifter raises the pushrod."
+lit = ["crank", "drive", "cam", "lifter_intake", "pushrod_intake"]
+labels = [{ part = "pushrod_intake", set = "1", say = "Pushrod" }]
+
+[[step.layers]]
+say = "Next link"
+then = "The pushrod tips the rocker."
+lit = ["crank", "drive", "cam", "lifter_intake", "pushrod_intake", "intake_rocker"]
+labels = [{ part = "rocker_intake", set = "1", say = "Rocker" }]
+
+[[step.layers]]
+say = "Next link"
+then = "The rocker pushes the valve open. Once the lobe has gone by, the spring shuts it again."
+lit = ["crank", "drive", "cam", "intake_chain"]
+labels = [{ part = "valve_intake", set = "1", say = "Intake valve" }]
+
+[[step.layers]]
+say = "Show all sixteen valves"
+then = "One crank, one chain, one camshaft and sixteen lobes, each opening its own valve at its own moment."
+sets = ["1", "2", "3", "4", "5", "6", "7", "8"]
+parts = ["crank", "drive", "cam", "intake_chain", "exhaust_chain"]
+lit = ["crank", "drive", "cam", "intake_chain", "exhaust_chain"]
+labels = []
+view = { from = [0.9, 0.55, 1], lens = 20, frame = ["crank", "drive", "cam", "intake_chain", "exhaust_chain"] }

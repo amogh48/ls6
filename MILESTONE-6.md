@@ -11,8 +11,8 @@ An optional Learn tab in the same viewer. Lessons ask first, then let the real m
 | 6.1 The question | Learn tab, lesson player, content checks, and the first five steps of "Which cylinder fires next?" | Built |
 | 6.2 The full discovery | Both cylinders side by side, chalk marks on the sprockets, all eight in order, links that open a lesson | Built |
 | 6.3 Four-stroke | "How does a four-stroke engine work?", with a labeled illustration of the gas | Built |
-| | **First release** | Next, once Amogh says so |
-| 6.4 Camshaft | "How does the camshaft open a valve?" | |
+| | **First release** | Published, as pull request 5 |
+| 6.4 Camshaft | "How does the camshaft open a valve?" | Built |
 | 6.5 Component notes | A closed "How it works" row on 12 part cards | |
 | | **Second release** | |
 | 6.6 Phones | A compact version for small screens | |
@@ -65,13 +65,24 @@ Trying both lessons through the same checks turned up three faults from 6.2, now
 - The lift chart was slightly too tall for the panel in a lesson, which would have cut off the stroke names.
 - Ending a lesson always moved the keyboard focus to the first lesson in the list, not the one just left.
 
+## Choices in 6.4
+
+1. **The model gained one readout and nothing else.** "Intake lifter rise" comes from the same lobe curve that moves the lifter. Every shape in the rebuilt file is byte for byte the published one, and the full collision check was run again.
+2. **The rocker question gives one number and asks for the other.** Lifter rise is on show, and valve lift stays hidden until you answer. "Go deeper" says the ratio is published but the rocker's shape was drawn to hold it steady.
+3. **The lobe is shown as a slice.** The plan looked along the camshaft, but its front journal is bigger than the lobe and hid it. The first way of filling the cut left stray dots around the edges that twinkled as it turned. Now the real cross-section is worked out once, and there are none.
+4. **The parts come on while the engine runs.** Pressing "What's moving that?" or "Next link" no longer sends the crank back to where the step began.
+5. **The chart shows one curve when only one valve is in question.** It keeps the scale it has with both.
+6. **The chalk marks don't start at the top.** The plan's words would have said they did. The lesson now says one mark is back where it started and the other is on the opposite side.
+7. **"Lighter valves" is GM's claim, with its source.** The lesson says that valve float exists, and that this model has no forces and can't show it.
+8. **The new readout is hidden on phones.** A comparison with the published site showed that it took 38 pixels from the view there. On a computer the layout is exactly the same.
+
 ## Sizes
 
-| | Before | After 6.1 | After 6.2 | After 6.3 | Limit |
-|---|---|---|---|---|---|
-| Model | 1,858,756 | 1,858,756 | 1,858,756 | 1,858,756 | 2,200,000 |
-| Site | 2,593,407 | 2,618,855 | 2,632,619 | 2,659,478 | 3,000,000 |
-| Lessons | | 5,858 | 10,038 | 27,462 | 120,000 |
+| | Before | After 6.1 | After 6.2 | After 6.3 | After 6.4 | Limit |
+|---|---|---|---|---|---|---|
+| Model | 1,858,756 | 1,858,756 | 1,858,756 | 1,858,756 | 1,862,148 | 2,200,000 |
+| Site | 2,593,407 | 2,618,855 | 2,632,619 | 2,659,478 | 2,689,976 | 3,000,000 |
+| Lessons | | 5,858 | 10,038 | 27,462 | 43,568 | 120,000 |
 
 ## Progress
 
@@ -81,5 +92,9 @@ Trying both lessons through the same checks turned up three faults from 6.2, now
 - [x] Side by side runs at about 120 frames a second at 1920×1080 on an RTX 2080, the same as the single view.
 - [x] 6.3 built. The engine itself didn't change here either.
 - [x] Tests: 324 in Python and 140 in the browsers pass (106 more are skipped, each meant for another screen size).
+- [x] First release merged and checked on the live site.
+- [x] 6.4 built. 111,948 pairs checked again after the new readout, no overlaps.
+- [x] Tests: 349 in Python and 156 in the browsers pass (132 more are skipped, each meant for another screen size).
+- [ ] 6.4 tried by Amogh.
 - [ ] 6.1, 6.2 and 6.3 tried by Amogh.
 - [ ] The four-stroke lesson tried by someone new to engines. Can they say why it takes two turns, and do they take the gas for a simulation?

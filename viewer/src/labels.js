@@ -79,8 +79,7 @@ export class Labels {
       const mesh = copy ? copy.meshes[0] : this.model.columnMesh;
       item.shown = Boolean(mesh);
       if (!mesh) continue;
-      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-      const middle = mesh.geometry.boundingBox.getCenter(new Vector3()).applyMatrix4(mesh.matrixWorld);
+      const middle = this.model.middle(copy);
       item.at = this.#onScreen(middle);
       item.shown = (copy?.offsetNode ?? mesh).visible && item.at.ahead && item.at.x > 0 && item.at.x < w && item.at.y > 0 && item.at.y < h;
       if (item.box.contains(item.arrow)) this.#point(item, middle);

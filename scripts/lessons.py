@@ -25,6 +25,7 @@ LESSON = {"id", "order", "title", "about", "phase", "views", "column", "groups",
 STEP = {
     "id", "title", "text", "at", "sets", "parts", "lit", "outer", "view", "beside", "apart", "labels", "marks", "compare", "chart",
     "ask", "turn", "flip", "next", "pairs", "names", "deeper", "source", "facts", "column", "layers", "places",
+    "lines", "slice",
 }
 NEEDED = {"id", "title", "text", "at", "sets", "parts", "view"}
 ASK = {"hint", "hidden", "settles", "found", "choices", "after"}
@@ -32,6 +33,7 @@ AFTER = {"lit", "compare", "labels", "view", "column", "parts"}
 TURN = {"by", "seconds", "say", "then", "auto", "times", "again"}  # `times` over, with a `then` for each and `again` on the button
 LAYER = {"say", "then", "sets", "parts", "lit", "outer", "view", "labels"}  # each press of its button changes this much of the scene
 PLACES = {"say", "seconds", "items", "then"}  # crank angles to find, by hand or with the button
+SLICE = {"part", "along", "around", "wide"}  # how much of a part to show: as wide as a dimension, centered on another part
 COLUMN = {"part", "along", "reads", "wide", "travel", "ratio", "label", "say", "note"}  # a block of gas to draw over a piston
 NEXT = {"say", "seconds", "hidden", "then"}
 PAIRS = {"rows", "then"}
@@ -104,6 +106,14 @@ class Checker:
                 # The angle where the readout first shows something, or first shows nothing again.
                 before, now = (round(self.value(fact[kind], cylinder, a % self.period), self.channels[fact[kind]]["decimals"]) > 0 for a in (at - 1, at))
                 return (before, now) == ((False, True) if kind == "opens" else (True, False))
+            case "peak":
+                values = self.channels[fact["peak"]]["values"]
+                return self.value(fact["peak"], cylinder, at) == max(values)
+            case "ratio":
+                # What one readout is to another, to as many digits as the published figure has.
+                over, under = (self.value(channel, cylinder, at) for channel in fact["ratio"])
+                figure = f"{self.dim(fact['is'])['value']:g}"
+                return f"{over / under:.{len(figure.partition('.')[2])}f}" == figure
             case "gone":
                 # How much of its way down a channel has gone, in percent.
                 values = self.channels[fact["gone"]]["values"]
@@ -142,7 +152,7 @@ class Checker:
 
     def size_text(self, key: str) -> str:
         d = self.dim(key)
-        return f"{d['value']:g}" + {"in": " in", "ratio": ""}[d["unit"]]
+        return f"{d['value']:g}" + {"in": " in", "ratio": "", "deg": "°"}[d["unit"]]
 
     def names(self, listed: list, groups: dict) -> list:
         """Part ids, with each group's name swapped for what is in it. Two groups are always there."""
@@ -203,8 +213,11 @@ class Checker:
         shown = set(self.names(given["parts"], groups))
         named = {given["names"]} if "names" in given else set()
         drawn = {m["part"] for m in given.get("marks", [])}
-        used = set(out.get("lit", [])) | set(out["view"]["frame"]) | set(out.get("beside", {}).get("frame", [])) | named | drawn
+        used = set(out.get("lit", [])) | set(out.get("beside", {}).get("frame", [])) | named | drawn
         self.need(used <= shown, "uses a part it does not show")
+        # A view can leave room for the parts that a layer brings in.
+        ever = shown.union(*(self.names(layer["parts"], groups) for layer in given.get("layers", []) if "parts" in layer))
+        self.need(set(out["view"]["frame"]) <= ever, "looks at a part it does not show")
         out |= {k: self.words(given[k]) for k in ("title", "text", "deeper") if k in given}
         self.need(len(out["text"].split()) <= WORDS, f"{len(out['text'].split())} words, over {WORDS}")
         if "ask" in given:
@@ -253,6 +266,14 @@ class Checker:
         self.need("beside" in given or "apart" not in given, "starts side by side but has no `beside` view")
         self.need("beside" not in given or len(sets) > 1, "nothing to show side by side")
         self.need(given.get("chart") in {None, "lines", "strips"}, f"no chart {given.get('chart')!r}")
+        drawable = {c["id"] for c in self.channels.values() if c.get("chart")}
+        self.need("lines" not in given or (given.get("chart") == "lines" and set() < set(given["lines"]) <= drawable), "`lines` picks from the lines of the lift chart")
+        self.need(not {"turn", "layers"} <= set(given), "a step has a turn or layers, not both")
+        if "slice" in given:
+            cut = given["slice"]
+            self.need(set(cut) == SLICE and {cut["part"], cut["around"]} <= shown, f"a slice needs {sorted(SLICE)}, of parts it shows")
+            self.need(cut["wide"] in self.info["dims"], f"no dimension {cut['wide']!r}")
+            out["slice"] = cut | {"wide": self.info["dims"][cut["wide"]]["value"], "unit": INCH}
         for mark in given.get("marks", []):
             self.need(set(mark) == MARK, f"a mark needs {sorted(MARK)}")
             self.need(0 <= mark["from"] < mark["to"] <= 1 and 0 < mark["wide"] < 0.5, "a mark is measured in shares of its part")

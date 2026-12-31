@@ -209,8 +209,10 @@ export class Learn {
     const { model, lesson, table } = this;
     const { sets, compare = [] } = lesson.look;
     this.cells = [];
+    const find = (id) => model.info.channels.find((c) => c.id === id);
+    const named = compare.every((id) => find(id)?.shared) ? [] : sets; // no name over what belongs to no set
     const rows = compare.map((id) => {
-      const channel = model.info.channels.find((c) => c.id === id);
+      const channel = find(id);
       const cells = (channel?.shared ? [null] : sets).map((set) => {
         const cell = el('td', { colspan: set ? null : sets.length }); // a shared value is nobody's in particular
         this.cells.push(() => (cell.textContent = channel ? reading(channel, model.read(channel, model.position, set)) : model.phase(set)));
@@ -220,7 +222,7 @@ export class Learn {
       return el('tr', {}, el('th', { scope: 'row' }, key, channel ? channel.label : lesson.now.phase), cells);
     });
     table.replaceChildren(...[
-      rows.length && el('table', {}, el('thead', {}, el('tr', {}, el('td'), sets.map((set) => el('th', { scope: 'col' }, model.setName(set))))), el('tbody', {}, rows)),
+      rows.length && el('table', {}, el('thead', {}, el('tr', {}, el('td'), named.map((set) => el('th', { scope: 'col' }, model.setName(set))))), el('tbody', {}, rows)),
       lesson.withheld && el('p', { class: 'muted' }, lesson.step.ask.hidden),
       lesson.step.next && !lesson.complete && el('p', { class: 'muted' }, lesson.step.next.hidden),
     ].filter(Boolean));

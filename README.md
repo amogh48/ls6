@@ -6,7 +6,7 @@ The page opens on the complete engine. **Solid**, **See-through** and **Off** de
 
 Two charts follow the crank. One shows valve lift for the cylinder you picked. The other shows which stroke each of the eight is on, in firing order.
 
-The **Learn** tab holds short lessons that use the model itself. The first shows why a four-stroke engine needs two turns of the crank. The second asks which of two cylinders fires next, and ends with the firing order of all eight. Lessons need a window at least 900 pixels wide, so phones only see their titles for now. [More about lessons](#lessons).
+The **Learn** tab holds short lessons that use the model itself. The first shows why a four-stroke engine needs two turns of the crank. The second asks which of two cylinders fires next, and ends with the firing order of all eight. The third starts at one moving valve and follows the push back, part by part, to the camshaft and the crank. Lessons need a window at least 900 pixels wide, so phones only see their titles for now. [More about lessons](#lessons).
 
 It's a static page, built for desktop Chrome and iPhone Safari.
 
@@ -108,9 +108,10 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | The checks themselves | A mistimed cam, one mistimed cylinder, a tight bearing, loose and tight ball sockets and a misplaced valve must all be caught |
 | Covers | The lettering must read the right way round on both sides, with the fuel line slot on the driver cover and the oil hole on the passenger one |
 | Packing | Every triangle and shading direction in the compressed file must match the shape it was made from |
-| Lessons | The right answer, the swap after one turn, the crank and cam marks, the firing order, the four pairs and the numbers in the words are measured from the exported parts. Which valves are open in each stroke, the angles where they open and shut, and the size of the gas illustration are too. 59 kinds of mistake in a lesson must be refused |
+| Lessons | The right answer, the swap after one turn, the crank and cam marks, the firing order, the four pairs and the numbers in the words are measured from the exported parts. Which valves are open in each stroke, the angles where they open and shut, and the size of the gas illustration are too. So are the camshaft lesson's lifter rise and valve lift, at every degree, and the one lobe in its slice. 73 kinds of mistake in a lesson must be refused |
 | Lessons in the page | Every step's scene and values, what stays hidden before you answer, pausing, resizing, links, the keyboard, and reduced motion. Ending from any step must put back the view, camera and controls exactly |
 | Side by side | Each half must show only its own cylinder, from the same angle and lit the same way. A click must pick the cylinder in that half |
+| A slice of a part | From four directions, whatever is drawn must be what a click there finds, and the cut faces must have the right area |
 | Next to fire | Eight presses must give the published order, 90° apart, however fast they come |
 | Data rules | Every number has a source and a confidence level, and calculated values are recomputed |
 | Stale files | The model, the lessons, both reports and this file's estimates must match the current data and code |
@@ -212,9 +213,13 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **Chalk marks are drawn by the viewer, not modeled.** They follow the surface of the part they are on and disappear when the step ends, so they never count as part of the engine.
 
+**The slice of the camshaft is cut in the viewer, not modeled.** Seen from the front, the first bearing journal hides the lobe behind it. So one step shows only the piece as wide as that lobe. The flat faces where the cut goes through metal are worked out from the shape itself.
+
+**The lifter rise readout is left out on phones.** It would have added a third row and taken 38 pixels from the engine. The lesson that uses it needs a wide window anyway.
+
 **The GLB is in git and the built site isn't.** The page can then be built without the CAD tools. Each committed version adds about 1.9 MB to the history for good, so commit it at milestones.
 
-**The site must stay under 3 MB, uncompressed.** The model is 1.9 MB of its 2.2 MB limit, and the whole site is 2.6 MB. Lessons have their own limit of 120,000 bytes, and load only when someone opens the Learn tab.
+**The site must stay under 3 MB, uncompressed.** The model is 1.9 MB of its 2.2 MB limit, and the whole site is 2.7 MB. Lessons have their own limit of 120,000 bytes, and load only when someone opens the Learn tab.
 
 ## Known limits
 

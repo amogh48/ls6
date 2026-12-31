@@ -251,6 +251,7 @@ class Mechanism:
             "intake_lift": self.valve_lift(lobe["intake"]),
             "exhaust_lift": self.valve_lift(lobe["exhaust"]),
             "cam_angle": crank / 2,
+            "intake_rise": lobe["intake"],
             "rocker_ratio": self.ratio(lobe["intake"]),
         }
 

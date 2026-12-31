@@ -1928,6 +1928,13 @@ unit = "°"
 decimals = 1
 
 [[channels]]
+id = "intake_rise"
+label = "Intake lifter rise"
+unit = "in"
+decimals = 3
+roomy = true                     # phones leave it out, so the readouts stay at two rows there
+
+[[channels]]
 id = "rocker_ratio"
 label = "Live intake rocker ratio"
 unit = ""

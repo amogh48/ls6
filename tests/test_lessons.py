@@ -12,7 +12,7 @@ from conftest import GLB, ROOT
 
 LESSONS = runpy.run_path(str(ROOT / "scripts" / "lessons.py"))
 PACKED = json.loads(LESSONS["OUT"].read_text(encoding="utf-8"))
-RAW = {name: tomllib.loads((LESSONS["LESSONS"] / f"{name}.toml").read_text(encoding="utf-8")) for name in ("four-stroke", "fires-next")}
+RAW = {name: tomllib.loads((LESSONS["LESSONS"] / f"{name}.toml").read_text(encoding="utf-8")) for name in ("four-stroke", "fires-next", "camshaft")}
 INFO = LESSONS["explorer_info"](GLB)
 SHUT = 0.0005  # inches a stored position can wander
 
@@ -259,6 +259,142 @@ def test_numbers_in_the_words_come_from_the_parts(model):
     assert not re.search(r"\d\.\d", re.sub(shapes, "", everything))
 
 
+# ------------------------------------------------- how the camshaft opens a valve
+
+CENTER = np.array([0, INFO["dims"]["cam.cam_to_crank"]["value"], 0])  # the camshaft turns about this line
+
+
+def cam(name):
+    return step(name, "camshaft")
+
+
+def rise(model, part="lifter_intake", cylinder="1"):
+    """How far a part is from where it rests, at every degree. Lifters and pushrods rest at 0."""
+    at = model.motion(part, cylinder)[0]
+    return np.linalg.norm(at - at[0], axis=1)
+
+
+def test_the_readouts_are_what_the_lifter_and_valves_do(model):
+    """At every degree, for the values the lesson shows and the curves it draws."""
+    values = {c["id"]: np.array(c["values"]) for c in INFO["channels"]}
+    for channel, moves in {"intake_rise": rise(model), "intake_lift": lift(model, "intake", "1"), "exhaust_lift": lift(model, "exhaust", "1")}.items():
+        assert len(moves) == len(values[channel]) == 721
+        assert np.abs(moves - values[channel]).max() < 2e-4, channel  # an inch in five thousand
+
+
+def test_the_valve_goes_as_much_further_as_the_published_ratio_says(model):
+    s = cam("rocker")
+    end = s["at"] + s["turn"]["by"]
+    up, down = rise(model), lift(model, "intake", "1")
+    assert down[s["at"]] < SHUT and end == 480
+    assert up.argmax() == down.argmax() == end
+    ratio = INFO["dims"]["rocker.ratio"]
+    assert ratio["confidence"] == "published" and down[end] / up[end] == pytest.approx(ratio["value"], abs=0.005)
+    assert f"{up[end]:.3f} in" in s["text"]
+    for said in [c["reply"] for c in s["ask"]["choices"]] + [s["ask"]["found"]]:
+        assert f"{down[end]:.3f} in" in said and f"{ratio['value']} times" in said
+    assert [c["say"] for c in s["ask"]["choices"] if c.get("right")] == ["Further than that"]
+    # The end over the valve is the further one from the pivot, and the pushed end is on the left.
+    pivot, across = model.motion("rocker_intake", "1")[0][0], np.array([1, -1, 0]) / np.sqrt(2)
+    valve_end = (model.placed("valve_intake", 0, model.points("valve_intake")) - pivot) @ across
+    pushed_end = (model.placed("pushrod_intake", 0, model.points("pushrod_intake")) - pivot) @ across
+    assert pushed_end.min() < 0 < valve_end.max()
+
+
+def test_each_link_moves_only_when_the_one_before_it_does(model):
+    """The trail the lesson follows, from the lobe to the valve."""
+    chain = [rise(model, "lifter_intake"), rise(model, "pushrod_intake"), lift(model, "intake", "1")]
+    moving = [m > 0.002 for m in chain]
+    for a, b in zip(moving, moving[1:]):
+        assert (a ^ b).sum() <= 6  # degrees of the cycle where one shows and the other doesn't yet
+    turned = model.motion("rocker_intake", "1")[1]
+    tipped = 2 * np.arccos(np.clip(np.abs(turned @ turned[0]), 0, 1))
+    assert tipped.argmax() == pytest.approx(480, abs=1) and tipped[:300].max() < 1e-3
+
+
+def test_the_slice_is_the_one_lobe_under_that_lifter(model):
+    cut = cam("lobe")["slice"]
+    assert cut["wide"] == INFO["dims"]["cam.lobe_width"]["value"] and cut["along"] == [0, 0, 1]
+    middle, half = model.motion("lifter_intake", "1")[0][0][2], cut["wide"] / 2
+    points = model.placed("cam", 480, model.points("cam")) - CENTER
+    away = np.abs(points[:, 2] - middle)
+    # Every other lifter rides somewhere else along the shaft.
+    for valve in ("intake", "exhaust"):
+        for cylinder in "12345678":
+            if (valve, cylinder) != ("intake", "1"):
+                assert abs(model.motion(f"lifter_{valve}", cylinder)[0][0][2] - middle) > cut["wide"], (valve, cylinder)
+    lobe = points[np.isclose(away, half, atol=0.003)]  # its two flat faces are where the cuts go
+    assert len(lobe) > 500 and not ((away > half + 0.003) & (away < half * 1.02)).any()
+    reach = np.hypot(lobe[:, 0], lobe[:, 1])
+    tip = lobe[reach.argmax()]
+    to_lifter = (model.motion("lifter_intake", "1")[0][480] - CENTER) * (1, 1, 0)
+    lean = np.degrees(np.arccos((tip * (1, 1, 0)) @ to_lifter / np.linalg.norm(tip[:2]) / np.linalg.norm(to_lifter)))
+    assert lean < 3  # wide open, the tip of the lobe points at the lifter
+    assert reach.max() - np.sort(reach[reach > 0.7])[0] == pytest.approx(rise(model)[480], abs=0.01)  # and stands out by what it lifts
+
+
+def test_the_valve_opens_peaks_and_shuts_where_the_lobe_step_says(model):
+    said = {p["say"]: p["at"] for p in cam("lobe")["places"]["items"]}
+    opened = lift(model, "intake", "1")[:720]
+    moving = np.flatnonzero(np.round(opened, 3) > 0)
+    assert np.abs(moving[[0, -1]] + [0, 1] - [said["Starts to open"][0], said["Shut again"][0]]).max() <= 1  # a stored position can be a hair off
+    assert (np.diff(moving) == 1).all() and [opened.argmax()] == said["Wide open"]
+    shut = cam("shut")
+    assert shut["at"] == 480 and shut["at"] + shut["turn"]["by"] == said["Shut again"][0]
+
+
+def test_half_a_turn_is_the_camshafts_and_two_turns_open_each_valve_once(model):
+    drive = cam("drive")
+    assert drive["at"] == 0 and drive["turn"]["by"] * drive["turn"]["times"] == 720
+    assert [c["say"] for c in drive["ask"]["choices"] if c.get("right")] == ["Half a turn"]
+    way = lambda part, at: (model.placed(part, at, np.array([[0.0, 1, 0]])) - model.placed(part, at, np.zeros((1, 3))))[0]  # noqa: E731
+    for part, once in {"crank": 1, "crank_sprocket": 1, "cam": -1, "cam_sprocket": -1}.items():
+        assert way(part, 0) @ way(part, 360) == pytest.approx(once, abs=1e-4), part
+        assert way(part, 0) @ way(part, 720) == pytest.approx(1, abs=1e-4), part
+    teeth = [INFO["dims"][f"chain.{s}_teeth"]["value"] for s in ("crank", "cam")]
+    assert teeth[1] == 2 * teeth[0] and "{} and {} teeth".format(*teeth) in drive["deeper"]
+    for cylinder in "12345678":
+        for valve in ("intake", "exhaust"):
+            opened = lift(model, valve, cylinder)[:720] > 0.01
+            assert (opened & ~np.roll(opened, 1)).sum() == 1, (valve, cylinder)
+
+
+def test_opening_the_valve_squeezes_the_spring(model):
+    squeezed = model.tracks[model.pieces("spring_intake")[0][0], "weights"].reshape(721, -1)[:, 0]
+    assert np.abs(squeezed / squeezed.max() - lift(model, "intake", "1") / lift(model, "intake", "1").max()).max() < 0.02
+    [right] = [c for c in cam("shut")["ask"]["choices"] if c.get("right")]
+    assert right["parts"] == ["spring_intake", "retainer_intake"]
+
+
+def test_the_two_lobes_peak_where_it_says_and_the_published_angle_apart(model):
+    s = cam("two-lobes")
+    peaks = {p["say"].split()[0].lower(): p for p in s["places"]["items"]}
+    for valve, place in peaks.items():
+        assert [lift(model, valve, "1")[:720].argmax()] == place["at"] and place["then"].startswith(f"{place['at'][0]}°")
+    lsa = INFO["dims"]["cam.lsa"]
+    assert lsa["confidence"] == "published" and peaks["intake"]["at"][0] - peaks["exhaust"]["at"][0] == 2 * lsa["value"]
+    assert f"{lsa['value']}°" in s["deeper"]
+    assert lift(model, "intake", "1")[245] < SHUT  # as its reply says
+
+
+def test_running_it_forward_lights_one_more_link_each_time():
+    s = cam("forward")
+    lit = [set(s["lit"])] + [set(layer["lit"]) for layer in s["layers"]]
+    assert all(a < b for a, b in zip(lit, lit[1:]))
+    added = [b - a for a, b in zip(lit, lit[1:])]
+    order = ["chain", "cam", "lifter_intake", "pushrod_intake", "rocker_intake", "valve_intake"]
+    assert [next(i for i, new in enumerate(added) if part in new) for part in order] == list(range(6))
+    assert len(s["layers"][-1]["sets"]) * 2 == 16 and {"valve_intake", "valve_exhaust"} <= set(s["layers"][-1]["parts"])
+
+
+def test_numbers_in_the_camshaft_lesson_are_published_or_read_from_the_model():
+    words = " ".join(v for s in lesson("camshaft")["steps"] for v in strings({k: s[k] for k in s if k not in ("view", "source")}))
+    dims, values = INFO["dims"], {c["id"]: c["values"] for c in INFO["channels"]}
+    published = ("rocker.ratio", "pushrod.length", "cam.intake_valve_lift", "cam.exhaust_valve_lift", "cam.lsa")
+    assert {dims[k]["confidence"] for k in published} == {"published"}
+    assert set(re.findall(r"\d+\.\d+", words)) == {f"{dims[k]['value']:g}" for k in published} | {f"{values[c][480]:.3f}" for c in ("intake_rise", "intake_lift")}
+
+
 # ------------------------------------------------------------- what is refused
 
 def checked(change, name="fires-next"):
@@ -343,6 +479,27 @@ def test_a_wrong_lesson_is_refused(problem, change):
 def test_a_wrong_first_lesson_is_refused(problem, change):
     with pytest.raises(ValueError, match=problem):
         checked(change, "four-stroke")
+
+
+@pytest.mark.parametrize("problem, change", [
+    ("disagrees", lambda s, _: s["valve"]["facts"].append({"peak": "intake_lift", "set": "1", "at": 470})),
+    ("disagrees", lambda s, _: s["rocker"]["facts"].append({"ratio": ["intake_rise", "intake_lift"], "is": "rocker.ratio", "set": "1", "at": 480})),
+    ("disagrees", lambda s, _: s["drive"]["facts"].append({"moves": "cam_angle", "from": 0, "to": 360, "by": 360})),
+    ("is an estimate", lambda s, _: s["rocker"]["facts"].append({"ratio": ["intake_lift", "intake_rise"], "is": "cam.lobe_width", "set": "1", "at": 480})),
+    ("lines of the lift chart", lambda s, _: s["valve"].pop("chart")),
+    ("lines of the lift chart", lambda s, _: s["valve"].update(lines=["cam_angle"])),
+    ("lines of the lift chart", lambda s, _: s["valve"].update(lines=[])),
+    ("turn or layers", lambda s, _: s["valve"].update(turn={"by": 90, "say": "Go", "then": "Done."})),
+    ("a slice needs", lambda s, _: s["lobe"]["slice"].pop("around")),
+    ("a slice needs", lambda s, _: s["lobe"]["slice"].update(part="crank")),
+    ("no dimension", lambda s, _: s["lobe"]["slice"].update(wide="cam.length_of_nothing")),
+    ("does not show", lambda s, _: s["valve"]["view"]["frame"].append("cam")),  # not in any layer of that step
+    ("does not show", lambda s, _: s["forward"]["layers"][0]["lit"].append("piston")),
+    ("is an estimate", lambda s, _: s["lobe"].update(deeper="The lobe is {cam.lobe_width} wide.")),
+])
+def test_a_wrong_camshaft_lesson_is_refused(problem, change):
+    with pytest.raises(ValueError, match=problem):
+        checked(change, "camshaft")
 
 
 def test_the_file_has_a_size_limit(monkeypatch):
