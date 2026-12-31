@@ -1,0 +1,89 @@
+// Names for a few copies, in the margins on either side of the picture, each with a line to what it
+// names and an arrow for the way it is moving. Margins keep them off the parts and off each other.
+import { Vector3 } from 'three';
+import { el, svg } from './dom.js';
+
+const EDGE = 16; // CSS pixels kept clear at the sides
+const TOP = 70; // room for the title
+const APART = 34; // from one name to the next in the same margin
+const NONE = [];
+const RESTING = 1e-4; // share of the whole model a copy must move in one unit to count as moving
+
+export class Labels {
+  constructor(host, stage, model) {
+    Object.assign(this, { host, stage, model });
+    this.items = this.shown = NONE;
+    this.size = model.radius();
+  }
+
+  /** `labels` is a list of { part, set, say }. Without `say`, a label names its set. */
+  show(labels = NONE) {
+    if (labels === this.shown) return;
+    this.shown = labels;
+    this.items = labels.map(({ part, set = null, say }) => {
+      const arrow = el('i', {});
+      const p = this.model.part(part);
+      return {
+        copy: p.copies.find((c) => c.set === set || !c.set), arrow, whole: !say && Boolean(set),
+        box: el('span', {}, say ?? (set ? this.model.setName(set) : p.label), arrow),
+        line: svg('line'), end: svg('circle', { r: 3 }),
+      };
+    });
+    this.host.replaceChildren(svg('svg', {}, this.items.flatMap((i) => [i.line, i.end])), ...this.items.map((i) => i.box));
+    for (const item of this.items) item.wide = item.box.offsetWidth;
+  }
+
+  /** How much of each side of the view the names take up. */
+  get margin() {
+    return this.items.length ? Math.max(...this.items.map((i) => i.wide)) + 2 * EDGE : 0;
+  }
+
+  #onScreen(point) {
+    const { x, y, z } = point.project(this.stage.camera);
+    return { x: ((x + 1) / 2) * this.host.clientWidth, y: ((1 - y) / 2) * this.host.clientHeight, ahead: z < 1 };
+  }
+
+  /** Follow the picture. Runs after each time it is drawn. */
+  place() {
+    if (!this.items.length) return;
+    const { clientWidth: w, clientHeight: h } = this.host;
+    const reach = Math.min(w / 2 - EDGE, h * 0.8); // near the parts, however wide the window is
+    for (const item of this.items) {
+      const { copy } = item;
+      const [mesh] = copy.meshes;
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      const middle = mesh.geometry.boundingBox.getCenter(new Vector3()).applyMatrix4(mesh.matrixWorld);
+      const step = this.model.heading(copy);
+      const next = this.#onScreen(middle.clone().add(step));
+      item.at = this.#onScreen(middle);
+      item.shown = copy.offsetNode.visible && item.at.ahead && item.at.x > 0 && item.at.x < w && item.at.y > 0 && item.at.y < h;
+      item.arrow.textContent = step.length() < this.size * RESTING ? '' : next.y < item.at.y ? '↑' : '↓';
+      item.left = item.at.x < w / 2;
+      item.y = Math.min(Math.max(item.at.y, TOP), h - APART);
+    }
+    for (const left of [true, false]) {
+      const column = this.items.filter((i) => i.shown && i.left === left).sort((a, b) => a.y - b.y);
+      column.forEach((item, i) => (item.y = Math.max(item.y, i ? column[i - 1].y + APART : 0)));
+    }
+    for (const { shown, left, wide, at, y, box, line, end } of this.items) {
+      for (const node of [box, line, end]) node.style.display = shown ? '' : 'none';
+      const x = left ? w / 2 - reach : w / 2 + reach - wide;
+      box.style.transform = `translate(${x}px, ${y}px) translateY(-50%)`;
+      for (const [name, value] of Object.entries({ x1: left ? x + wide : x, y1: y, x2: at.x, y2: at.y })) line.setAttribute(name, value);
+      end.setAttribute('cx', at.x);
+      end.setAttribute('cy', at.y);
+    }
+    if (!this.stage.queued) this.#fadeCovered();
+  }
+
+  /** Once the picture is still, fade the names of what something else hides. */
+  #fadeCovered() {
+    const view = this.host.getBoundingClientRect();
+    for (const { shown, at, copy, box, whole } of this.items) {
+      const nearest = shown && this.stage.partAt(view.left + at.x, view.top + at.y);
+      const { id, set } = copy.meshes[0].userData.owner;
+      // A label for a whole set is not covered by another part of the same set.
+      box.classList.toggle('covered', Boolean(nearest) && (nearest.set !== set || (!whole && nearest.id !== id)));
+    }
+  }
+}

@@ -62,7 +62,8 @@ header p { margin-top: 2px; color: var(--muted); font-size: 0.87rem; }
 #outer button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
 #outer button:last-child { border-radius: 0 8px 8px 0; }
 #outer button[aria-pressed='true'] { background: #23446b; }
-#fit { position: absolute; top: calc(12px + var(--top)); right: 12px; background: #14181fcc; }
+#fit, #restore { position: absolute; top: calc(12px + var(--top)); right: 12px; background: #14181fcc; }
+.before { position: absolute; top: 0; left: 0; pointer-events: none; }
 #message { position: absolute; inset: 0; margin: auto; height: fit-content; padding: 0 24px; text-align: center; color: var(--muted); pointer-events: none; }
 #legend { width: 150px; margin-top: 10px; font-size: 0.75rem; color: var(--muted); }
 #legend span:last-child { float: right; }
@@ -155,6 +156,54 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 summary::before { content: '▸'; width: 18px; color: var(--muted); }
 details[open] > summary::before { content: '▾'; }
 
+/* Second page of the side panel */
+#side-tabs { display: flex; flex: 1; }
+#side-tabs button { border-radius: 0 8px 8px 0; margin-left: -1px; }
+#side-tabs button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+#paused { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 8px; }
+#paused span { flex: 1; }
+#paused button { min-height: 34px; padding: 0 12px; }
+#side-learn { padding-top: 6px; }
+.lessons { margin-top: 12px; }
+.lessons li { margin-bottom: 8px; }
+.lessons li > * { display: flex; flex-direction: column; align-items: start; gap: 2px; width: 100%; padding: 10px 14px; text-align: left; }
+.lessons b { font-weight: 600; }
+
+/* A lesson: its card at the side, and under the view only what it uses, so the view gets the room. */
+.lesson #fit, .lesson #outer, .lesson #sets, .lesson .explode, .lesson #charts, .lesson #readouts, .lesson #note { display: none; }
+#data { display: none; }
+.lesson #data { display: block; grid-area: data; }
+.lesson #panel { grid-template: 'controls data' minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, 42%); height: 150px; }
+.lesson #controls { display: flex; align-items: start; gap: 14px; }
+.lesson #controls .row:first-child { flex: 1; }
+#data table { width: 100%; border-collapse: collapse; font-size: 0.87rem; font-variant-numeric: tabular-nums; }
+#data th { font-weight: 400; color: var(--muted); text-align: left; }
+#data thead th { color: var(--text); }
+#data th, #data td { padding: 2px 8px 2px 0; border-bottom: 1px solid var(--line); }
+#data table + p { margin-top: 8px; font-size: 0.82rem; }
+.lesson-top { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+.lesson-top span { flex: 1; }
+.lesson-top button { min-height: 34px; padding: 0 12px; }
+#side-learn h2 { margin: 14px 0 6px; outline: none; }
+#side-learn p + p, #side-learn .row { margin-top: 10px; }
+.choices { display: grid; gap: 6px; margin-top: 12px; }
+.choices button { min-height: 40px; }
+#side-learn .row button { flex: 1; min-height: 38px; }
+#side-learn .reply, #side-learn .hint, #side-learn .then { margin-top: 12px; padding-left: 10px; border-left: 2px solid var(--accent); }
+#side-learn .hint { border-color: var(--muted); }
+#side-learn [role="status"]:empty { margin: 0; padding: 0; border: 0; } /* still there, so a reply is read out */
+#side-learn details { margin-top: 10px; }
+.steps { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.steps button { min-width: 92px; }
+button:disabled, select:disabled { opacity: 0.4; cursor: default; }
+#labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+#labels svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#labels span { position: absolute; top: 0; left: 0; padding: 3px 9px; font-size: 0.87rem; white-space: nowrap; background: #14181fcc; border: 1px solid var(--line); border-radius: 6px; transition: opacity 0.2s; }
+#labels i { display: inline-block; width: 1em; margin-left: 4px; font-style: normal; text-align: center; color: var(--accent); }
+#labels line { stroke: var(--muted); }
+#labels circle { fill: var(--text); }
+#labels .covered { opacity: 0.45; }
+
 /* Phones and small tablets: the parts panel becomes a sheet over the controls. */
 @media (max-width: 899px) {
   body { grid-template: 'stage' minmax(0, 1fr) 'panel' auto / minmax(0, 1fr); }
@@ -163,6 +212,7 @@ details[open] > summary::before { content: '▾'; }
     padding: 8px calc(14px + var(--right)) calc(8px + var(--bottom)) calc(14px + var(--left));
   }
   #open-parts { display: block; }
+  #resume { display: none; } /* lessons need the wide layout */
   /* Over the view, not in the panel, so the 3D view keeps its height. */
   #sets { position: absolute; bottom: 100%; left: calc(14px + var(--left)); right: calc(14px + var(--right)); padding-bottom: 8px; pointer-events: none; }
   #set-buttons { pointer-events: auto; }

@@ -1,14 +1,20 @@
 // Renderer, camera, touch and taps. Draws only when something has changed.
 import {
-  Color, DirectionalLight, NeutralToneMapping, PerspectiveCamera, PMREMGenerator, Raycaster, Scene,
-  Vector2, Vector3, WebGLRenderer,
+  Color, DirectionalLight, MathUtils, NeutralToneMapping, PerspectiveCamera, PMREMGenerator, Raycaster, Scene,
+  Spherical, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const VIEW = new Vector3(0.9, 0.7, 0.95).normalize();
+const LENS = 35; // degrees from the top of the view to the bottom
 const FILL = 0.88; // share of the view the parts take up, leaving room for motion
 const TAP_SLOP = 8; // CSS pixels a finger may wander and still count as a tap
+const FLIGHT = 700; // milliseconds the camera takes to a new view
+const FADE = 350; // milliseconds one picture takes to fade into the next
+const STILL = matchMedia('(prefers-reduced-motion: reduce)');
+/** Half the height a lens takes in at a distance of one. */
+const spread = (lens) => Math.tan((lens * Math.PI) / 360);
 
 export class Stage {
   constructor(canvas) {
@@ -23,16 +29,22 @@ export class Stage {
     this.scene.add(this.key);
     this.#light();
 
-    this.camera = new PerspectiveCamera(35, 1, 0.01, 20);
+    this.camera = new PerspectiveCamera(LENS, 1, 0.01, 20);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
     this.controls.addEventListener('change', () => this.draw());
     // Safari zooms the page on pinch unless its own gesture events are cancelled.
     for (const type of ['gesturestart', 'gesturechange']) canvas.addEventListener(type, (e) => e.preventDefault());
 
+    // The view the stage was asked to keep, until something else moves the camera for good.
+    this.held = null; // { view, pose }
+    this.flight = null; // { from, to, began } while the camera is on its way there
+    this.controls.addEventListener('start', () => (this.flight = null)); // a hand on the view stops it
+
     this.queued = false;
     this.beforeDraw = () => false; // returns true to keep drawing
-    this.covered = () => ({ top: 0, bottom: 0 }); // CSS pixels of the view that a title or controls lie over
+    this.afterDraw = () => {}; // for anything that follows the picture
+    this.covered = () => ({ top: 0, bottom: 0, sides: 0 }); // CSS pixels of the view that a title, controls or names lie over
     this.onLost = () => {};
     canvas.addEventListener('webglcontextlost', () => this.onLost(true));
     canvas.addEventListener('webglcontextrestored', () => {
@@ -54,8 +66,8 @@ export class Stage {
     this.size = model.radius();
     this.controls.minDistance = this.size * 0.03;
     this.controls.maxDistance = this.size * 12;
-    new ResizeObserver(() => this.#resize()).observe(this.canvas.parentElement);
-    this.#resize();
+    new ResizeObserver(() => this.resize()).observe(this.canvas.parentElement);
+    this.resize();
   }
 
   draw() {
@@ -64,24 +76,26 @@ export class Stage {
     requestAnimationFrame((now) => {
       this.queued = false;
       const more = this.beforeDraw(now);
-      if (this.controls.update() || more) this.draw();
+      const flying = this.#fly(now);
+      if (this.controls.update() || more || flying) this.draw();
       const away = this.camera.position.distanceTo(this.controls.target);
       this.camera.near = away * 0.02;
       this.camera.far = away + this.size * 6;
       this.camera.updateProjectionMatrix();
       this.key.position.copy(this.camera.position).add(new Vector3(0.3, 0.6, 0.2));
       this.renderer.render(this.scene, this.camera);
+      this.afterDraw();
     });
   }
 
   /** Where to look from, at a given angle, so the parts just fill the view. */
-  #frame(away, scope) {
+  #frame(away, scope, lens = this.camera.fov) {
     const back = away.clone().normalize();
     const right = new Vector3().crossVectors(this.camera.up, back).normalize();
     const up = new Vector3().crossVectors(back, right);
     const points = this.model.corners(scope);
-    const half = Math.tan((this.camera.fov * Math.PI) / 360);
-    const { top, bottom } = this.covered();
+    const half = spread(lens);
+    const { top, bottom, sides } = this.covered();
     const share = (pixels) => (2 * pixels) / this.canvas.clientHeight;
     const above = half * Math.min(FILL, 1 - share(top));
     const below = half * (FILL - share(bottom));
@@ -90,7 +104,7 @@ export class Stage {
       const [high, low] = [reach(1, plus), reach(-1, minus)];
       return { needs: (high + low) / (plus + minus), middle: (distance) => (high - low + (minus - plus) * distance) / 2 };
     };
-    const wide = half * FILL * this.camera.aspect;
+    const wide = half * Math.min(FILL, 1 - (2 * sides) / this.canvas.clientWidth) * this.camera.aspect;
     const [x, y] = [side(right, wide, wide), side(up, above, below)];
     const distance = Math.max(x.needs, y.needs);
     // The target sits at the parts' own depth, so turning the view pivots around them.
@@ -103,19 +117,139 @@ export class Stage {
     return this.camera.position.clone().sub(this.controls.target);
   }
 
-  /** Aims at once rather than on the next frame, so a tap in between hits what it should. */
-  #aim(target, away) {
+  #place(target, away, lens = this.camera.fov) {
+    this.camera.fov = lens;
+    this.camera.updateProjectionMatrix();
     this.controls.target.copy(target);
     this.camera.position.copy(target).add(away);
     this.camera.lookAt(target);
     this.camera.updateMatrixWorld();
+  }
+
+  /**
+   * Drop what is left of the last drag. The controls coast to a stop, but keep the final fraction of
+   * a turn too small to show, and would add it to wherever the camera is put next.
+   */
+  #halt() {
+    const { controls } = this;
+    const coasts = controls.enableDamping;
+    controls.enableDamping = false; // makes the next update use everything up
+    controls.update();
+    controls.enableDamping = coasts;
+  }
+
+  /** Aims at once rather than on the next frame, so a tap in between hits what it should. */
+  #aim(target, away, lens = this.camera.fov) {
+    this.#halt();
+    this.#place(target, away, lens);
     this.draw();
   }
 
   /** Center what is visible, or just the set on show, from the current angle unless told otherwise. */
   fit({ away = this.#away(), scope = 'visible' } = {}) {
-    const { target, distance } = this.#frame(away, scope);
-    this.#aim(target, away.clone().setLength(distance));
+    this.held = this.flight = null;
+    const { target, distance } = this.#frame(away, scope, LENS);
+    this.#aim(target, away.clone().setLength(distance), LENS);
+  }
+
+  // --------------------------------------------------------------- set views
+
+  /**
+   * Look `from` a direction at some parts, named in `frame`, and keep doing so if the window changes.
+   * A narrow `lens` looks from further off, so near and far parts are drawn closer to one size.
+   */
+  view(view, { fly = !STILL.matches } = {}) {
+    const { from, frame, lens = LENS } = view;
+    const away = new Vector3(...from);
+    const { target, distance } = this.#frame(away, frame, lens);
+    this.held = { view, pose: { target, away: away.setLength(distance), lens } };
+    this.#go(this.held.pose, fly);
+  }
+
+  /** Stop keeping a view. What it framed stays framed, seen through the usual lens again. */
+  release() {
+    const { held, astray } = this;
+    if (held && !astray) this.view({ ...held.view, lens: LENS });
+    this.held = null;
+    if (!astray) return;
+    const pose = this.#pose();
+    const distance = (pose.away.length() * spread(pose.lens)) / spread(LENS);
+    this.#go({ target: pose.target, away: pose.away.clone().setLength(distance), lens: LENS });
+  }
+
+  #pose() {
+    return { target: this.controls.target.clone(), away: this.#away(), lens: this.camera.fov };
+  }
+
+  #go(to, fly = !STILL.matches) {
+    const from = this.#pose();
+    this.#aim(fly ? from.target : to.target, fly ? from.away : to.away, fly ? from.lens : to.lens);
+    this.flight = fly ? { from, to, began: null } : null;
+  }
+
+  /** Whether the user has turned away from the view the stage was asked to keep. */
+  get astray() {
+    if (!this.held || this.flight) return false;
+    const { target, away } = this.held.pose;
+    const near = away.length() * 0.01;
+    return this.controls.target.distanceTo(target) > near || this.#away().distanceTo(away) > near;
+  }
+
+  /** One frame of the way to a view, around the parts and never over the top or through them. */
+  #fly(now) {
+    if (!this.flight) return false;
+    const { from, to } = this.flight;
+    this.flight.began ??= now;
+    const share = Math.min((now - this.flight.began) / FLIGHT, 1);
+    if (share === 1) {
+      this.flight = null;
+      this.#place(to.target, to.away, to.lens);
+      return false;
+    }
+    const t = MathUtils.smootherstep(share, 0, 1);
+    const [a, b] = [from, to].map(({ away }) => new Spherical().setFromVector3(away));
+    const around = MathUtils.euclideanModulo(b.theta - a.theta + Math.PI, 2 * Math.PI) - Math.PI; // the short way
+    // The height taken in changes smoothly. The distance follows from it and the lens.
+    const [high, higher] = [a.radius * spread(from.lens), b.radius * spread(to.lens)];
+    const lens = MathUtils.lerp(from.lens, to.lens, t);
+    const radius = (high * (higher / high) ** t) / spread(lens);
+    const away = new Vector3().setFromSphericalCoords(radius, MathUtils.lerp(a.phi, b.phi, t), a.theta + around * t);
+    this.#place(from.target.clone().lerp(to.target, t), away, lens);
+    return true;
+  }
+
+  /** Make a change while the picture from before it fades away on top. */
+  dissolve(change) {
+    this.renderer.render(this.scene, this.camera); // it can only be copied straight after drawing
+    const before = this.canvas.cloneNode();
+    for (const name of ['id', 'role', 'aria-label']) before.removeAttribute(name);
+    before.className = 'before';
+    before.style.cssText = `width: ${this.canvas.clientWidth}px; height: ${this.canvas.clientHeight}px`;
+    before.getContext('2d').drawImage(this.canvas, 0, 0);
+    for (const old of this.canvas.parentElement.querySelectorAll('.before')) old.remove();
+    this.canvas.after(before);
+    change();
+    before.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: 'ease-out' }).finished.then(() => before.remove(), () => {});
+  }
+
+  capture() {
+    return { ...(this.flight?.to ?? this.#pose()), aspect: this.camera.aspect };
+  }
+
+  /** Put the camera back. If the view has another shape by now, the parts keep their place in it. */
+  restore({ target, away, lens, aspect }) {
+    this.held = this.flight = null;
+    this.resize();
+    if (this.camera.aspect === aspect) return this.#aim(target, away, lens);
+    const now = this.camera.aspect;
+    this.#reshape(aspect);
+    this.#place(target, away, lens);
+    this.follow(() => this.#reshape(now));
+  }
+
+  #reshape(aspect) {
+    this.camera.aspect = aspect;
+    this.camera.updateProjectionMatrix();
   }
 
   /** Make a change that resizes the picture, then restore the user's own framing around it. */
@@ -129,18 +263,24 @@ export class Stage {
     this.#aim(after.target.clone().add(drift), away.multiplyScalar(scale));
   }
 
-  #resize() {
+  /** Match the space there is. Runs by itself, or at once for whoever just changed the layout. */
+  resize() {
     const { clientWidth: w, clientHeight: h } = this.canvas.parentElement;
-    if (!w || !h) return;
+    if (!w || !h || (w === this.wide && h === this.high)) return;
+    [this.wide, this.high] = [w, h];
     this.renderer.setSize(w, h, false);
-    const reshape = () => {
-      this.camera.aspect = w / h;
-      this.camera.updateProjectionMatrix();
-    };
-    if (this.framed) return this.follow(reshape);
-    reshape();
-    this.fit({ away: VIEW });
-    this.framed = true;
+    if (this.held && !this.astray) {
+      const { flight } = this;
+      this.#reshape(w / h);
+      this.view(this.held.view, { fly: false });
+      if (flight) this.flight = { ...flight, to: this.held.pose };
+    } else if (this.framed) {
+      this.follow(() => this.#reshape(w / h));
+    } else {
+      this.#reshape(w / h);
+      this.fit({ away: VIEW });
+      this.framed = true;
+    }
   }
 
   /** The part drawn at a point in the window, or null. */

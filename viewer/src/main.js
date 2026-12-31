@@ -1,12 +1,15 @@
 import { buildCharts } from './chart.js';
-import { el, withUnit } from './dom.js';
+import { el, reading, withUnit } from './dom.js';
+import { Labels } from './labels.js';
+import { Learn } from './learn.js';
+import { Lesson } from './lesson.js';
 import { loadModel } from './model.js';
+import { Playback } from './playback.js';
 import { Side } from './side.js';
 import { Stage } from './stage.js';
 import './style.css';
 
 const $ = (id) => document.getElementById(id);
-const CYCLE_SECONDS = 8; // one cycle at normal speed
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
 
 function say(text) {
@@ -36,10 +39,8 @@ async function start() {
   $('note').textContent = assembly.note ?? '';
   $('cycle-label').textContent = cycle.label;
   $('cycle').max = model.period;
-  for (const s of SPEEDS) {
-    const rate = withUnit(String((s * model.period) / CYCLE_SECONDS), cycle.unit);
-    $('speed').append(el('option', { value: s, selected: s === 1 }, `${rate}/s`));
-  }
+  const playback = new Playback(model, { moved, changed: playChanged });
+  for (const s of SPEEDS) $('speed').append(el('option', { value: s, selected: s === playback.speed }, `${withUnit(String(playback.rate(s)), cycle.unit)}/s`));
   const updates = []; // each refreshes one live value
   if (model.sets.length) {
     // Names the set that the readouts below describe, and what it is doing.
@@ -54,45 +55,31 @@ async function start() {
     const value = el('dd');
     const key = channel.chart && el('i', { class: 'key', style: `background:${channel.color}` });
     $('readouts').append(el('div', {}, el('dt', {}, key, channel.label), value));
-    updates.push(() => {
-      const text = model.read(channel).toFixed(channel.decimals).replace(/^-(0(\.0+)?)$/, '$1');
-      value.textContent = withUnit(text, channel.unit);
-    });
+    updates.push(() => (value.textContent = reading(channel, model.read(channel))));
   }
 
-  let playing = false;
-  let last = 0;
-  stage.beforeDraw = (now) => {
-    if (!playing) return false;
-    const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
-    last = now;
-    const step = (seconds * Number($('speed').value) * model.period) / CYCLE_SECONDS;
-    setPosition((model.position + step) % model.period);
-    return true;
-  };
+  stage.beforeDraw = (now) => playback.step(now);
   stage.onLost = (lost) => say(lost ? 'The 3D view was interrupted. Reload if it does not come back.' : '');
 
-  function setPosition(value) {
-    model.setPosition(value);
+  function moved() {
     $('cycle').value = model.position;
     const shown = withUnit(String(Math.round(model.position)), cycle.unit);
     $('cycle-value').textContent = [shown, model.sets.length ? '' : model.phase()].filter(Boolean).join(' · ');
     for (const update of updates) update();
     charts.move();
+    lesson?.moved();
     stage.draw();
   }
-  function setPlaying(on) {
-    playing = on;
-    last = performance.now();
-    $('play').textContent = on ? 'Pause' : 'Play';
+  function playChanged() {
+    $('play').textContent = playback.playing ? 'Pause' : 'Play';
+    $('speed').value = playback.speed;
+    $('speed').disabled = Boolean(playback.turn); // a guided turn has its own pace
     stage.draw();
   }
-  const scrub = (value) => {
-    setPlaying(false);
-    setPosition(value);
-  };
-  const setExplode = (percent) => {
-    stage.follow(() => model.setExplode(percent / 100));
+  const scrub = (value) => playback.scrub(value);
+  const showExplode = () => {
+    const percent = Math.round(model.exploded * 100);
+    $('explode').value = percent;
     $('explode-value').textContent = `${percent}%`;
   };
 
@@ -125,7 +112,7 @@ async function start() {
     $('set-buttons').append(...buttons.map((b) => b.button));
     return () => {
       for (const { id, button } of buttons) {
-        button.setAttribute('aria-pressed', model.shownSet === id);
+        button.setAttribute('aria-pressed', id ? Boolean(model.shownSets?.includes(id)) : !model.shownSets);
         button.classList.toggle('focus', !model.shownSet && model.focus === id);
       }
     };
@@ -137,7 +124,7 @@ async function start() {
   const setButtons = buildSetButtons();
   const outerButtons = buildOuterButtons();
   let described = model.focus;
-  const side = new Side(model, () => {
+  const pictureChanged = () => {
     setButtons();
     outerButtons();
     if (described !== model.focus) {
@@ -146,16 +133,58 @@ async function start() {
       charts.refocus();
     }
     stage.draw();
-  });
+  };
+  const side = new Side(model, pictureChanged);
+  let lesson = null;
+  let labels = null;
+  if (model.loadLessons) addLessons();
   setButtons();
   outerButtons();
+
+  /** Lessons run over the same picture. They can always be paused, and put back what they changed. */
+  function addLessons() {
+    labels = new Labels($('labels'), stage, model);
+    const showLabels = () => labels.show(lesson.running ? lesson.look.labels : undefined);
+    lesson = new Lesson({ model, stage, playback }, {
+      arrange: (on) => document.documentElement.classList.toggle('lesson', on),
+      redrawn: () => {
+        showLabels(); // first, since the view keeps clear of them
+        side.sync();
+        showExplode();
+        moved();
+        pictureChanged();
+      },
+      changed: () => {
+        showLabels();
+        $('paused').hidden = !lesson.paused;
+        learn.update();
+        stage.draw();
+      },
+    });
+    const learn = new Learn({ model, lesson, side, page: $('side-learn'), table: $('data'), restore: $('restore') });
+    const { backName } = side;
+    side.backName = () => (lesson.running ? '‹ Back to lesson' : backName());
+    side.addPage((page) => (page === 'learn' ? learn.open() : lesson.pause()));
+    $('resume').addEventListener('click', () => {
+      side.show('learn');
+      learn.open();
+    });
+    $('end').addEventListener('click', () => {
+      lesson.end();
+      side.focusTab();
+    });
+    stage.afterDraw = () => {
+      labels.place();
+      learn.move();
+    };
+  }
   // Keeps the parts clear of the title, and of the buttons where they float over the view.
   stage.covered = () => {
     const [view, title, bar, outer] = ['view', 'title', 'sets', 'outer'].map((id) => $(id).getBoundingClientRect());
     const top = outer.width > view.width / 3 ? outer.bottom : title.bottom; // on a wide screen it only takes a corner
-    return { top: top - view.top + 8, bottom: bar.height && bar.left < view.right ? Math.max(0, view.bottom - bar.top) : 0 };
+    return { top: top - view.top + 8, bottom: bar.height && bar.left < view.right ? Math.max(0, view.bottom - bar.top) : 0, sides: labels?.margin ?? 0 };
   };
-  setPosition(0); // fills the panel first, so the view is framed at its final size
+  playback.set(0); // fills the panel first, so the view is framed at its final size
   stage.show(model);
   stage.onTap((target) => {
     side.select(target);
@@ -163,19 +192,23 @@ async function start() {
   });
 
   $('cycle').addEventListener('input', (e) => scrub(Number(e.target.value)));
-  $('explode').addEventListener('input', (e) => setExplode(Number(e.target.value)));
-  $('play').addEventListener('click', () => setPlaying(!playing));
+  $('explode').addEventListener('input', (e) => {
+    stage.follow(() => model.setExplode(Number(e.target.value) / 100));
+    showExplode();
+  });
+  $('speed').addEventListener('change', (e) => (playback.speed = Number(e.target.value)));
+  $('play').addEventListener('click', () => playback.play(!playback.playing));
   $('fit').addEventListener('click', () => stage.fit());
   addEventListener('keydown', (e) => {
     if (e.key !== ' ' || e.target.closest('button, input, select, a, summary')) return;
     e.preventDefault();
-    setPlaying(!playing);
+    playback.play(!playback.playing);
   });
 
-  setExplode(0);
+  showExplode();
   say('');
   // For automated tests: the live scene.
-  window.explorer = { model, camera: stage.camera, renderer: stage.renderer, controls: stage.controls, partAt: (x, y) => stage.partAt(x, y) };
+  window.explorer = { model, stage, playback, lesson, camera: stage.camera, renderer: stage.renderer, controls: stage.controls, partAt: (x, y) => stage.partAt(x, y) };
 }
 
 start();

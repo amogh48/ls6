@@ -29,6 +29,20 @@ const paired = {
   channels: [{ ...info.channels[0], values: Array.from({ length: 101 }, (_, i) => (i <= 50 ? i : 100 - i) * 0.06) }],
 };
 
+/** A made-up lesson for the paired rig, with a turn past the end of the cycle and one all the way round. */
+const both = { sets: ['east', 'west'], parts: ['slider'], view: { from: [1, 1, 1], frame: ['slider'] } };
+export const lesson = {
+  id: 'lanes', title: 'Which lane is first?', about: 'Two blocks.', phase: 'Leg',
+  steps: [
+    {
+      ...both, id: 'ask', title: 'Which is coming back?', text: 'Both are moving.', at: 60, compare: ['travel'],
+      ask: { hidden: 'Hidden for now.', settles: 90, found: 'You saw it.', choices: [{ say: 'Lane east', reply: 'Yes.', right: true }, { say: 'Lane west', reply: 'No.' }], after: { compare: ['phase', 'travel'] } },
+    },
+    { ...both, id: 'on', title: 'On to the start', text: 'Past the end.', at: 80, turn: { by: 20, seconds: 0.4, say: 'Go on', then: 'Back at the start.' } },
+    { ...both, id: 'round', title: 'Once round', text: 'All of it.', at: 10, turn: { by: 100, seconds: 1, say: 'All the way', then: 'Once round.' } },
+  ],
+};
+
 export function glb({ sets = false } = {}) {
   const chunks = [];
   const doc = {

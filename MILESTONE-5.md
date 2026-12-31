@@ -40,4 +40,4 @@ Working notes. The approved scope, the choices made while building, and what is 
 - [x] Full check: 111,948 pairs at every degree and the fully exploded view, no overlaps. Tightest gap that isn't meant to touch: 0.042 in, a head bolt to the valley cover.
 - [x] Tests: 228 short, 13 long, the report test and 88 viewer tests pass. 5 viewer tests are skipped by design.
 - [x] Runs smoothly on a real iPhone, with about 820,000 triangles, up from 720,000.
-- [ ] Publish.
+- [x] Publish.

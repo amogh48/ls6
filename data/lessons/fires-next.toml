@@ -1,0 +1,127 @@
+# Which cylinder fires next?
+#
+# Angles are the crank angle on the slider: 0 is cylinder 1 at the start of its power stroke.
+# Numbers from the model are written {channel cylinder@angle} and filled in by scripts/lessons.py.
+# `facts` are checked against the exported model. They are not shown.
+
+id = "fires-next"
+order = 2
+title = "Which cylinder fires next?"
+about = "Two pistons rise together. Only one of them is about to fire."
+phase = "Stroke" # what the readouts call the part of the cycle a cylinder is in
+
+[groups]
+gas = ["valve_intake", "valve_exhaust", "spring_intake", "spring_exhaust", "retainer_intake", "retainer_exhaust"]
+moving = ["crank", "rod", "pin", "piston", "rings", "plug", "gas"]
+
+[[step]]
+id = "together"
+title = "Two pistons, moving together"
+text = "Cylinders 1 and 6 sit on opposite sides of the engine. Their pistons are at the same height, and both are rising. Drag the crank a little and watch them move as one."
+at = 300
+sets = ["1", "6"]
+parts = ["moving"]
+lit = ["piston", "rings", "rod", "pin"]
+view = { from = [0, 0, 1], lens = 10, frame = ["piston", "gas", "plug", "rod"] }
+labels = [{ part = "piston", set = "1" }, { part = "piston", set = "6" }]
+compare = ["piston_from_deck"]
+facts = [
+  { same = "piston_from_deck", sets = ["1", "6"] },
+  { rising = "piston_from_deck", sets = ["1", "6"], at = 300 },
+]
+
+[[step]]
+id = "predict"
+title = "Which of these two fires next?"
+text = "One of them is about to start its power stroke, the stroke where burning fuel pushes the piston down. Look around before you decide."
+at = 300
+sets = ["1", "6"]
+parts = ["moving"]
+view = { from = [0, 0, 1], lens = 10, frame = ["piston", "gas", "plug", "rod"] }
+labels = [{ part = "piston", set = "1" }, { part = "piston", set = "6" }]
+compare = ["piston_from_deck"]
+facts = [
+  { next = "6", at = 300 },
+  { phase = "Exhaust", set = "1", at = 300 },
+  { phase = "Compression", set = "6", at = 300 },
+  { open = "exhaust_lift", set = "1", at = 300 },
+  { shut = "intake_lift", set = "6", at = 300 },
+  { shut = "exhaust_lift", set = "6", at = 300 },
+]
+
+[step.ask]
+hint = "Look above each piston. What are the valves doing?"
+hidden = "Valve readings and stroke names stay hidden until you answer."
+settles = 360 # turning the crank past here shows the answer
+found = "You just watched it happen. Cylinder 6 fired, and cylinder 1 didn't."
+choices = [
+  { say = "Cylinder 1", reply = "Natural guess, since it's rising too. But its exhaust valve is open, so there's nothing sealed in to burn." },
+  { say = "Cylinder 6", right = true, reply = "Yes. Both its valves are shut. Everything inside is trapped and being squeezed." },
+  { say = "Can't tell from the pistons", reply = "Exactly right about the pistons. Now check the valves. Cylinder 1's exhaust valve is open. Cylinder 6 is sealed." },
+]
+after.lit = ["gas"]
+after.compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+
+[[step]]
+id = "watch"
+title = "Watch it happen"
+text = "Cylinder 6 fires. Cylinder 1 reached the same height at the same instant and didn't."
+at = 300
+sets = ["1", "6"]
+parts = ["moving"]
+lit = ["piston", "rings", "plug", "gas"]
+view = { from = [0, 0, 1], lens = 10, frame = ["piston", "gas", "plug", "rod"] }
+labels = [{ part = "piston", set = "1" }, { part = "piston", set = "6" }]
+compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+turn = { by = 60, seconds = 3, say = "Watch it happen", auto = true }
+deeper = "Here, firing means the start of the modeled power stroke. In a real engine the spark comes a little earlier, and how much earlier changes with speed and load."
+facts = [
+  { starts = "6", at = 360 },
+  { phase = "Power", set = "6", at = 360 },
+  { phase = "Intake", set = "1", at = 360 },
+]
+
+[[step]]
+id = "turn"
+title = "Turn the crank all the way round"
+text = "Back to where we were. After exactly one crank turn, both pistons will return to this height. What will be different?"
+at = 300
+sets = ["1", "6"]
+parts = ["moving"]
+lit = ["piston", "rings", "gas"]
+view = { from = [0, 0, 1], lens = 10, frame = ["piston", "gas", "plug", "rod"] }
+labels = [{ part = "piston", set = "1" }, { part = "piston", set = "6" }]
+compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+turn = { by = 360, seconds = 7, say = "Turn the crank 360°", then = "Same heights, opposite jobs. Now cylinder 1 is sealed and squeezing, and cylinder 6 is emptying." }
+facts = [
+  { phase = "Compression", set = "1", at = 660 },
+  { phase = "Exhaust", set = "6", at = 660 },
+  { shut = "exhaust_lift", set = "1", at = 660 },
+  { shut = "intake_lift", set = "1", at = 660 },
+  { open = "exhaust_lift", set = "6", at = 660 },
+]
+
+[step.ask]
+choices = [
+  { say = "Nothing", reply = "The pistons would agree with you. Turn the crank and keep an eye on the valves." },
+  { say = "The two cylinders swap jobs", right = true, reply = "Good instinct. Turn the crank and check." },
+  { say = "Not sure", reply = "Then it's worth watching. Turn the crank and keep an eye on the valves." },
+]
+
+[[step]]
+id = "two-tops"
+title = "Two kinds of top"
+text = "Each piston reaches the top twice per cycle: once to squeeze, once to empty. Cylinders 1 and 6 always arrive together, one of each kind. They're called companion cylinders. Flip between the two turns and watch only the valves change."
+at = 300
+sets = ["1", "6"]
+parts = ["moving"]
+lit = ["gas"]
+view = { from = [0, 0, 1], lens = 10, frame = ["piston", "gas", "plug", "rod"] }
+labels = [{ part = "piston", set = "1" }, { part = "piston", set = "6" }]
+compare = ["phase", "piston_from_deck", "intake_lift", "exhaust_lift"]
+flip = [300, 660]
+deeper = "The top of the squeeze is called compression top dead center. The other is exhaust top dead center. At 360° cylinder 1 is at the second kind, and both of its valves are slightly open: {intake_lift 1@360} and {exhaust_lift 1@360}."
+facts = [
+  { open = "intake_lift", set = "1", at = 360 },
+  { open = "exhaust_lift", set = "1", at = 360 },
+]

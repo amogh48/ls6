@@ -8,6 +8,8 @@
 // together. An outer part marked 'solid' stays solid while the others go clear.
 //
 // A part can glow at one point for some of its own cycle: brightest at the start, gone by the end.
+//
+// Everything that decides the picture can be captured as one plain object and put back later.
 import {
   AnimationMixer, Box3, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, SRGBColorSpace,
   Vector3,
@@ -18,6 +20,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 const MIDDLE = new Color('#8a8f98');
 const CLEAR = 0.2; // how much of a clear part shows
 const CLEAR_LIT = 0.5; // the same while it is selected
+const BEHIND_SELECTED = 0.3; // how bright everything else is while a part is selected
+const BEHIND_LIT = 0.4; // the same while some parts are picked out
+/** What `capture` keeps, besides position and explosion. */
+const PICTURE = ['shownSets', 'focus', 'hidden', 'only', 'selected', 'byConfidence', 'style', 'opened', 'lit', 'quiet'];
 // Drawn before the clear parts, so only the surface nearest the eye shows and not the ones behind it.
 const NEAREST = new MeshBasicMaterial({ colorWrite: false, transparent: true });
 
@@ -60,7 +66,10 @@ export async function loadModel(folder) {
   const wanted = new URLSearchParams(location.search).get('model') ?? index.default;
   const entry = index.models.find((m) => m.id === wanted) ?? index.models[0];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  return new Model(await loader.parseAsync(await from.file(entry.file), ''));
+  const model = new Model(await loader.parseAsync(await from.file(entry.file), ''));
+  // Fetched only when someone asks for them. Most visits never do.
+  if (entry.lessons) model.loadLessons = async () => JSON.parse(new TextDecoder().decode(await from.file(entry.lessons)));
+  return model;
 }
 
 /** Every direction from the middle of a cube to a grid of points on its surface, 98 in all. */
@@ -93,13 +102,16 @@ export class Model {
     this.position = 0;
     this.sets = this.info.sets?.items ?? [];
     this.focus = this.sets[0]?.id ?? null; // the set that readouts and charts describe
-    this.shownSet = null; // null shows every set
+    this.shownSets = null; // the ids of the sets on show. Null shows every set.
     this.hidden = new Set(); // part ids
     this.only = null; // { id, set } while one part is shown alone. A null set means every copy.
     this.selected = null; // the same
     this.byConfidence = false;
     this.style = 'solid'; // or 'clear'. How the outer parts are drawn when they are on.
     this.opened = false; // true if they went clear only to show something the user asked for
+    this.lit = null; // part ids to pick out by dimming the rest. Null treats every part alike.
+    this.quiet = false; // true keeps every glow dark
+    this.exploded = 0;
 
     const byId = new Map(this.info.parts.map((p) => [p.id, { ...p, copies: [] }]));
     gltf.scene.traverse((node) => {
@@ -178,7 +190,7 @@ export class Model {
       if (!lights) continue;
       for (const { glow, set } of copies) {
         const gone = (this.local(set) - lights.from) / (lights.to - lights.from);
-        glow.visible = gone >= 0 && gone < 1;
+        glow.visible = !this.quiet && gone >= 0 && gone < 1;
         glow.material.opacity = 1 - gone;
       }
     }
@@ -186,13 +198,45 @@ export class Model {
 
   /** 0 is assembled, 1 is fully apart. Moves only the outer nodes, so motion carries on. */
   setExplode(amount) {
+    this.exploded = amount;
     for (const p of this.parts) {
       const [x, y, z] = p.explode;
       for (const { offsetNode } of p.copies) offsetNode.position.set(x * amount, y * amount, z * amount);
     }
   }
 
+  /** Which way a copy is about to move, and how far it gets in the next unit of the cycle. */
+  heading({ node }) {
+    const place = () => {
+      node.updateWorldMatrix(true, false);
+      return new Vector3().setFromMatrixPosition(node.matrixWorld);
+    };
+    const [at, here] = [this.position, place()];
+    this.setPosition((at + 1) % this.period);
+    const next = place();
+    this.setPosition(at);
+    place();
+    return next.sub(here);
+  }
+
   // ------------------------------------------------------------ what is shown
+
+  capture() {
+    const kept = Object.fromEntries(PICTURE.map((key) => [key, this[key]]));
+    return { ...kept, hidden: new Set(this.hidden), position: this.position, exploded: this.exploded };
+  }
+
+  restore({ position, exploded, ...kept }) {
+    Object.assign(this, kept, { hidden: new Set(kept.hidden) });
+    this.setExplode(exploded);
+    this.setPosition(position);
+    this.refresh();
+  }
+
+  /** The one set on show, or null for several or all of them. */
+  get shownSet() {
+    return this.shownSets?.length === 1 ? this.shownSets[0] : null;
+  }
 
   part(id) {
     return this.parts.find((p) => p.id === id);
@@ -241,8 +285,8 @@ export class Model {
 
   /** The copies of a part in the sets being shown. */
   shownCopies(p) {
-    const set = (this.only?.id === p.id && this.only.set) || this.shownSet;
-    return p.copies.filter((copy) => !set || !copy.set || copy.set === set);
+    const sets = this.only?.id === p.id && this.only.set ? [this.only.set] : this.shownSets;
+    return p.copies.filter((copy) => !sets || !copy.set || sets.includes(copy.set));
   }
 
   /** Showing or hiding a part by hand ends isolation and keeps what was on screen. */
@@ -271,7 +315,7 @@ export class Model {
 
   /** Show one set with the parts that serve them all, or every set for null. */
   showSet(set) {
-    this.shownSet = set;
+    this.shownSets = set && [set];
     if (this.only) this.only = { ...this.only, set: null };
     if (!set) this.#close();
     if (set) {
@@ -303,6 +347,7 @@ export class Model {
       for (const copy of p.copies) {
         copy.offsetNode.visible = shown.has(copy);
         const lit = p.id === selected?.id && (!selected.set || selected.set === copy.set);
+        const dim = selected ? !lit && BEHIND_SELECTED : this.lit && !this.lit.includes(p.id) && BEHIND_LIT;
         const clear = this.isClear(p);
         for (const mesh of copy.nearest) mesh.visible = clear;
         for (const mesh of copy.meshes) mesh.renderOrder = clear ? 2 : 0; // over NEAREST
@@ -312,7 +357,7 @@ export class Model {
           // Selection changes brightness only, so a color always means the same thing.
           material.emissive.copy(material.color);
           material.emissiveIntensity = lit ? 0.35 : 0;
-          if (selected && !lit) material.color.multiplyScalar(0.3);
+          if (dim) material.color.multiplyScalar(dim);
           material.opacity = clear ? (lit ? CLEAR_LIT : CLEAR) : 1;
           material.depthWrite = !clear;
           if (material.transparent !== clear) {
@@ -326,12 +371,13 @@ export class Model {
 
   /**
    * The meshes in a scope: 'visible' is what is on screen. 'set' leaves out parts that serve every
-   * set. 'all' takes the shown sets whole, whether or not each part is switched on.
+   * set. 'all' takes the shown sets whole, whether or not each part is switched on. A list of part
+   * ids takes just those.
    */
   #meshes(scope, keep = () => true) {
-    return this.parts.filter((p) => keep(p) && (scope === 'all' || this.isVisible(p)))
+    return this.parts.filter((p) => keep(p) && (Array.isArray(scope) ? scope.includes(p.id) : scope === 'all' || this.isVisible(p)))
       .flatMap((p) => this.shownCopies(p))
-      .filter((copy) => scope !== 'set' || !this.shownSet || copy.set).flatMap((copy) => copy.meshes);
+      .filter((copy) => scope !== 'set' || !this.shownSets || copy.set).flatMap((copy) => copy.meshes);
   }
 
   /** The nearest part under a ray, as { id, set }. Clear parts let it through to what they show. */
@@ -377,9 +423,9 @@ export class Model {
     });
   }
 
-  /** A channel's value for the set in focus. Channels marked `shared` are the same for every set. */
-  read(channel, at = this.position) {
-    const own = channel.shared ? at : this.local(this.focus, at);
+  /** A channel's value for one set. Channels marked `shared` are the same for every set. */
+  read(channel, at = this.position, set = this.focus) {
+    const own = channel.shared ? at : this.local(set, at);
     const i = Math.min(Math.floor(own), channel.values.length - 2);
     const f = own - i;
     return channel.values[i] * (1 - f) + channel.values[i + 1] * f;

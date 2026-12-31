@@ -28,3 +28,5 @@ export function groupBy(items, keyOf) {
 
 const SIGNS = { in: ' in', deg: '°', '°': '°', ratio: '', count: '', '': '' };
 export const withUnit = (text, unit = '') => text + (SIGNS[unit] ?? ` ${unit}`);
+/** A channel's value as the page writes it. Never "-0.0". */
+export const reading = ({ decimals, unit }, value) => withUnit(value.toFixed(decimals).replace(/^-(0(\.0+)?)$/, '$1'), unit);

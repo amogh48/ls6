@@ -6,6 +6,8 @@ The page opens on the complete engine. **Solid**, **See-through** and **Off** de
 
 Two charts follow the crank. One shows valve lift for the cylinder you picked. The other shows which stroke each of the eight is on, in firing order.
 
+The **Learn** tab holds short lessons that use the model itself. The first asks which of two cylinders fires next, and lets you turn the crank to find out. It needs a window at least 900 pixels wide, so phones only see its title for now. [More about lessons](#lessons).
+
 It's a static page, built for desktop Chrome and iPhone Safari.
 
 > [!IMPORTANT]
@@ -47,12 +49,25 @@ Every dimension is in [data/ls6.toml](data/ls6.toml). Edit it, then run these in
 | `uv run ls6-build` | Builds the shapes and motion into `viewer/public/models/ls6.glb`, and writes [reports/rocker.md](reports/rocker.md) |
 | `uv run ls6-check` | Checks every pair of parts at every degree, and writes [reports/clearance.md](reports/clearance.md) |
 | `uv run scripts/estimates.py` | Updates the list of estimates in this file |
+| `uv run scripts/lessons.py` | Checks the lessons against the new model and packs them |
 | `npm run build` | Rebuilds the site and the offline file |
 
 Two settings at the top of the data file switch between sources that disagree:
 
 - `lift_set` picks the cam lift: `summit` (0.555 / 0.551), `sdparts` (0.551 / 0.547) or `chevrolet` (0.550 / 0.550).
 - `pushrod_length` picks how the listed 7.385 is measured: `gauge` or `overall`.
+
+## Lessons
+
+A lesson is a few steps. Each one sets up the engine, asks or shows something, and leaves every control working. Your own view is saved when a lesson starts and comes back exactly when it ends. The **Parts** tab pauses a lesson.
+
+Each lesson is one file in [data/lessons](data/lessons). To add or change one:
+
+1. Edit the file. Each step describes its whole scene: crank angle, cylinders, parts, camera and words. [fires-next.toml](data/lessons/fires-next.toml) is a complete example, and the top of [scripts/lessons.py](scripts/lessons.py) lists every setting.
+2. Run `uv run scripts/lessons.py`. It stops at the first thing that's wrong and names the step.
+3. Run `npm run build`, then open the Learn tab.
+
+Two rules keep lessons honest. A decimal number can't be typed into the words. Write `{intake_lift 1@360}` and the script fills in cylinder 1's intake lift at 360° from the model. Everything a step claims about the engine also goes under `facts`, and the script checks each one.
 
 ## Test it
 
@@ -63,7 +78,7 @@ npm run build
 npm test
 ```
 
-The second line downloads the test browsers and is only needed once. `npm test` checks the built site, so build first. On an 8-core PC, `uv run ls6-check` takes about nine minutes, `uv run pytest` about fifteen and `npm test` about two. On a smaller machine, use `uv run pytest -n 2`.
+The second line downloads the test browsers and is only needed once. `npm test` checks the built site, so build first. On an 8-core PC, `uv run ls6-check` takes about nine minutes, `uv run pytest` about fifteen and `npm test` about three. On a smaller machine, use `uv run pytest -n 2`.
 
 | What is tested | How |
 |---|---|
@@ -91,8 +106,10 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | The checks themselves | A mistimed cam, one mistimed cylinder, a tight bearing, loose and tight ball sockets and a misplaced valve must all be caught |
 | Covers | The lettering must read the right way round on both sides, with the fuel line slot on the driver cover and the oil hole on the passenger one |
 | Packing | Every triangle and shading direction in the compressed file must match the shape it was made from |
+| Lessons | The right answer, the swap after one turn and the numbers in the words are measured from the exported pistons and valves. 22 kinds of mistake in a lesson must be refused |
+| Lessons in the page | Every step's scene and values, what stays hidden before you answer, pausing, resizing, the keyboard, and reduced motion. Ending from any step must put back the view, camera and controls exactly |
 | Data rules | Every number has a source and a confidence level, and calculated values are recomputed |
-| Stale files | The model, both reports and this file's estimates must match the current data and code |
+| Stale files | The model, the lessons, both reports and this file's estimates must match the current data and code |
 | Viewer | Cylinder buttons, the Solid, See-through and Off views, both charts, taps, drags, pinches, layout and offline file, in Chromium and in WebKit at iPhone sizes. It must also run made-up assemblies, with and without repeated parts |
 
 ## How it works
@@ -114,7 +131,9 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | [src/ls6/export.py](src/ls6/export.py), [glb.py](src/ls6/glb.py) | Writes the GLB |
 | [scripts/meshopt.mjs](scripts/meshopt.mjs) | Compresses the GLB, and undoes it for the tests |
 | [src/ls6/collide.py](src/ls6/collide.py) | The collision check |
+| [data/lessons](data/lessons), [scripts/lessons.py](scripts/lessons.py) | The lessons, and the script that checks and packs them |
 | [viewer/](viewer/) | The Three.js page and its tests |
+| [lesson.js](viewer/src/lesson.js), [learn.js](viewer/src/learn.js), [labels.js](viewer/src/labels.js) | In `viewer/src`: runs a lesson, draws its card, and names parts in the view |
 | [scripts/offline.mjs](scripts/offline.mjs) | Packs the site into one file |
 
 Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting the power stroke. The crank turns clockwise seen from the front. Odd cylinders are on the driver side and even ones on the passenger side, with 1 and 2 at the front.
@@ -175,11 +194,17 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **The piston rings are a separate part.** Their 0.002 in gaps are thinner than a pixel, so they showed as dashed lines when the rings matched the piston. Dark rings fix that without changing a dimension. "Color by confidence" darkens them too.
 
-**The viewer knows nothing about engines.** Every name, color, range, cylinder number and stroke comes from the GLB, so another assembly needs no viewer changes. The `/ls6/` address is set only in [viewer/vite.config.js](viewer/vite.config.js).
+**The viewer knows nothing about engines.** Every name, color, range, cylinder number and stroke comes from the GLB, and every word of a lesson from its own file, so another assembly needs no viewer changes. The `/ls6/` address is set only in [viewer/vite.config.js](viewer/vite.config.js).
+
+**A lesson step describes its whole scene, not a change from the last one.** Back, Resume and Restore view can then rebuild any step from nothing, whatever was on screen.
+
+**Lessons hide an answer until you've had a go at it.** Stroke names, valve readings and the spark flash stay out of sight, and turning the crank past the answer counts as finding it. The valves themselves are never hidden, because they are the clue.
+
+**Lessons look through a longer lens.** The two cylinders in the first lesson sit at different distances from the front of the engine. Seen from further away, they come out the same size and height, so the only visible difference is the valves.
 
 **The GLB is in git and the built site isn't.** The page can then be built without the CAD tools. Each committed version adds about 1.9 MB to the history for good, so commit it at milestones.
 
-**The site must stay under 3 MB, uncompressed.** The model is 1.9 MB of its 2.2 MB limit, and the whole site is 2.6 MB.
+**The site must stay under 3 MB, uncompressed.** The model is 1.9 MB of its 2.2 MB limit, and the whole site is 2.6 MB. Lessons have their own limit of 120,000 bytes, and load only when someone opens the Learn tab.
 
 ## Known limits
 
@@ -195,6 +220,8 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 - **The sensor wheel's starting position is a guess.** The order of its wide and narrow teeth has a source, but which tooth passes the sensor at top dead center doesn't. No source gave its diameter either.
 - **Some sizes were only seen in search results,** because the pages refused automated reading. Their entry in the list of sources says so, and each one is marked estimated.
 - **Some parts aren't modeled.** Among them are the exhaust manifolds, water pump, belt, alternator, power steering pump, A/C compressor, clutch, sensors, wiring harness, dipstick and engine mounts. The block has no water jackets or oil passages, and the covers have no gaskets. The rocker rail is drawn as part of the head, though the real one is a separate steel strip.
+- **Lessons show motion, not combustion.** The model has no gas, pressure or force. Lessons explain those in words and never claim the engine shows them.
+- **Lessons need a wide window.** Below 900 pixels, a lesson pauses until there is room again.
 - **Parts are rigid.** There's no lifter hydraulics, valvetrain flex or valve float. The lifter rollers don't spin, and the rings stop just short of the bore wall.
 - **Some parts pass through each other partway through the explode**, such as the rod and crank. They are clear when assembled and when fully apart.
 - **Speed has been tried on one iPhone only.** The full engine was smooth there. It draws about 820,000 triangles, or 950,000 in See-through. Older phones may not manage it, and see-through parts take the most work to draw. If a phone struggles, simplify the springs first. They are the largest share.
@@ -208,7 +235,9 @@ Measurements from a real LS6 would improve the model most. The ones that matter 
 
 At the ends and underneath, the most useful ones are the crank flange's distance behind the block, the oil pan's width and side pockets, the sensor wheel's diameter, and where the front cover's bolts sit.
 
-After that, the exhaust manifolds and water pump would fill the largest gaps on the outside. [MILESTONE-5.md](MILESTONE-5.md) and [OVERNIGHT.md](OVERNIGHT.md) record how the last two milestones were built and what was chosen along the way.
+After that, the exhaust manifolds and water pump would fill the largest gaps on the outside.
+
+Lessons are being added now. [MILESTONE-6.md](MILESTONE-6.md) says what is done and what comes next. [MILESTONE-5.md](MILESTONE-5.md) and [OVERNIGHT.md](OVERNIGHT.md) record how the engine itself was finished.
 
 ## Estimated items
 

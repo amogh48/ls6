@@ -3,7 +3,8 @@
   "models": [
     {
       "id": "ls6",
-      "file": "ls6.glb"
+      "file": "ls6.glb",
+      "lessons": "ls6.lessons.json"
     }
   ]
 }
