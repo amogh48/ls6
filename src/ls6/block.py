@@ -39,10 +39,7 @@ def faces(m: Mechanism) -> dict[str, float]:
     s, spots = m.spec, mains(m)
     half = s["crank.main_journal_width"] / 2
     rear = spots[-1] - half - s["block.rear_reach"]
-    return {
-        "timing": spots[0] + half + s["block.front_gap"], "seal": spots[-1] - half - s["block.end_gap"],
-        "rear": rear, "front": rear + s["block.length"],
-    }
+    return {"front": spots[0] + half + s["block.front_gap"], "seal": spots[-1] - half - s["block.end_gap"], "rear": rear}
 
 
 def on_bank(m: Mechanism, side: int, shape):
@@ -66,28 +63,13 @@ def _outline(m: Mechanism) -> list[tuple[float, float]]:
     return half + [(-x, y) for x, y in reversed(half)]
 
 
-def _bank_end(m: Mechanism, side: int, start: float, end: float) -> b.Part:
-    """The top of one bank, carried forward past the timing face to hold the end of its deck."""
-    s = m.spec
-    deck = s["block.deck_height"]
-    slab = box(-s["head.deck_inboard"], s["block.deck_outboard"], deck - s["block.bank_end_depth"], deck, end - start)
-    return b.Pos(0, 0, (start + end) / 2) * b.Rot(0, 0, -side * m.bank) * (slab if side > 0 else b.Rot(0, 180, 0) * slab)
-
-
 def block(m: Mechanism) -> b.Part:
     from . import closeout  # it needs this module too
 
     s, at, spots = m.spec, faces(m), mains(m)
     deck, step = s["block.deck_height"], s["block.bore_spacing"]
-    middle, long = (at["timing"] + at["rear"]) / 2, at["timing"] - at["rear"]
-    shape = prism(_outline(m), long, middle)
-    # The banks are staggered, so the driver side reaches further forward.
-    ends = {1: at["front"], -1: at["front"] - s["block.bank_offset"]}
-    add = [_bank_end(m, side, at["timing"], end) for side, end in ends.items() if end > at["timing"]]
-    boss = s["block.bolt_boss"] / 2
-    for shape_name, (x, y, z) in bolts(m):
-        if shape_name != "head_bolt_edge" and z > 0:
-            add.append(on_bank(m, 1, b.Pos(x, 0, z) * rod_y(boss, deck - s["block.bolt_boss_depth"], deck)))
+    middle, long = (at["front"] + at["rear"]) / 2, at["front"] - at["rear"]
+    shape, add = prism(_outline(m), long, middle), []
     # Ribs outside each bulkhead, and the flange the transmission bolts to.
     outline = _outline(m)
     rib = s["block.rib"]

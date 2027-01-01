@@ -13,7 +13,7 @@ The cards of 12 main components also have a **How it works** row: what the part 
 It's a static page, built for desktop Chrome and iPhone Safari.
 
 > [!IMPORTANT]
-> **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, compression ratio and head volumes match the published ones, the cylinders fire in the right order, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 775 of the 865 dimensions are estimates, and [every one is listed below](#estimated-items).
+> **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, compression ratio and head volumes match the published ones, the cylinders fire in the right order, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 773 of the 863 dimensions are estimates, and [every one is listed below](#estimated-items).
 
 **See it live:** <https://amogh48.github.io/ls6/>
 
@@ -283,7 +283,7 @@ A few estimates aren't numbers:
 
 <!-- estimates:start -->
 
-**775 of the 865 dimensions are estimates.**
+**773 of the 863 dimensions are estimates.**
 
 **Layout**
 
@@ -299,11 +299,10 @@ A few estimates aren't numbers:
 | Bore length | 5.4 in | Chosen. |
 | Block length | 20.43 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). The source names no end points. |
 | Block width | 18.11 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). The source names no end points. |
-| Block past the rear main | 1.0775 in | Chosen. Set with the front face so a 21.66 pan reaches from the rear face to just behind the balancer. |
+| Block past the rear main | 1.0775 in | Chosen. Set so a 21.66 pan reaches from the rear face to just behind the balancer. |
 | Block behind the rear main journal, inside the crankcase | 0.02 in | Chosen. |
 | Deck past the bore center, outboard | 2.95 in | Chosen. |
 | Bank outer wall | 3.6 in | Chosen. |
-| Driver side deck overhang | 2.4 in | Chosen. |
 | Valley floor | 9.65 in | Chosen. |
 | Skirt from center | 4.85 in | Chosen. |
 | Top of the straight skirt | 0.2 in | Chosen. |
@@ -326,14 +325,13 @@ A few estimates aren't numbers:
 | Top of the lifter bores | 6.6 in | Chosen. |
 | Lifter pocket width | 1.1 in | Chosen. |
 | Lifter pocket past the bore center | 1.55 in | Chosen. |
-| Front head bolt bosses | 0.65 in | Chosen. Flush with the front face, where the timing cover seals. |
-| Front head bolt boss depth | 3.4 in | Chosen. |
 | Bolt holes past the bolt | 0.15 in | Chosen. |
 | Side bolt seats | 0.85 in | Chosen. |
 | Core plugs | 1.6 in | Chosen. |
 | Core plug recess | 0.12 in | Chosen. |
 | Core plugs below deck | 2.4 in | Chosen. |
-| Block past the front main | 0.3475 in | Chosen. Set so the front head bolts stay inside the block, and the pan fits behind the balancer. |
+| Block past the front main | 0.8475 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). What is left of the block's length. |
+| Timing pocket depth | 0.5 in | Chosen. Inferred, not seen in any drawing. The chain can only fit under a cover half an inch deep if it sits mostly inside the block. |
 
 **Main bearing caps and bolts**
 
@@ -498,7 +496,7 @@ A few estimates aren't numbers:
 | Crank boss past the flange | 0.3125 in | From [LS1Tech, measurements of a 2002 LS1 crank](https://ls1tech.com/forums/generation-iii-internal-engine/1849447-i-need-measurement-ls1-crank-please.html). The same owner measured 19/32 from the block. |
 | Pilot bearing bore | 43.3 mm | From [LS1Tech, measurements of a 2002 LS1 crank](https://ls1tech.com/forums/generation-iii-internal-engine/1849447-i-need-measurement-ls1-crank-please.html). The outside of pilot bearing 12557583. |
 | Pilot bearing bore depth | 0.75 in | Chosen. Holds the 13 mm bearing, which isn't drawn. |
-| Crank snout length | 2.8825 in | From [ICT Billet, LS Crank Pulley and Harmonic Balancer Swap Guide](https://ictbillet.com/pages/auto-parts/ls-crank-pulley-harmonic-balancer-swap-guide). |
+| Crank snout length | 3.3825 in | From [ICT Billet, LS Crank Pulley and Harmonic Balancer Swap Guide](https://ictbillet.com/pages/auto-parts/ls-crank-pulley-harmonic-balancer-swap-guide). |
 | Snout key width | 0.1875 in | From [Professional Products, LS-1 damper instructions](https://cdn.shopify.com/s/files/1/0624/0183/9350/files/LS-1_Instructions_Rev_11_08_22.pdf). The key a keyed aftermarket damper uses. It holds only the timing sprocket here, because the stock balancer has no keyway. |
 | Snout key above the snout | 0.09 in | Chosen. |
 | Snout key length | 1.1 in | Chosen. |
@@ -578,7 +576,7 @@ A few estimates aren't numbers:
 | Lobe half-width at zero lift, cam degrees | 80° | Chosen. |
 | Cam core | 1.15 in | Chosen. |
 | Cam center drilling | 0.62 in | Chosen. |
-| Cam end behind the block face | 0.02 in | Chosen. The retainer plate on that face keeps the cam from sliding forward. |
+| Cam end behind the timing pocket floor | 0.02 in | Chosen. The retainer plate on that floor keeps the cam from sliding forward. |
 
 **Lifter**
 
@@ -730,7 +728,7 @@ A few estimates aren't numbers:
 | Timing chain pin | 0.14 in | Chosen. |
 | Chain pin clearance, on diameter | 0.003 in | Chosen. |
 | Chain pin past its plate | 0.03 in | Chosen. |
-| Timing chain ahead of the block | 0.43 in | Chosen. Leaves room for the cam retainer plate behind it and the oil pump in front. |
+| Timing chain ahead of the pocket floor | 0.43 in | Chosen. Leaves room for the cam retainer plate behind it and the oil pump in front. |
 
 **Timing sprockets**
 
@@ -875,7 +873,7 @@ A few estimates aren't numbers:
 | Pump inner gear on the crank sprocket | 0.0015 in | Chosen. The real ones have splines, not drawn. |
 | Pump outer ring | 3.72 in | Chosen. |
 | Pump body | 4.17 in | Chosen. |
-| Oil pump ahead of the block | 0.74 in | Chosen. Just clear of the timing chain. |
+| Oil pump ahead of the timing pocket floor | 0.74 in | Chosen. Just clear of the timing chain. |
 | Pump back plate | 0.12 in | Chosen. |
 | Pump front wall | 0.16 in | Chosen. |
 | Pump body around the crank, each side | 0.05 in | Chosen. |
@@ -1006,7 +1004,7 @@ A few estimates aren't numbers:
 | Chain damper half width | 1.55 in | Chosen. |
 | Chain damper bar | 0.35 in | Chosen. |
 | Chain damper pads | 0.25 in | Chosen. |
-| Chain damper pads ahead of the block | 0.65 in | Chosen. |
+| Chain damper pads ahead of the pocket floor | 0.65 in | Chosen. |
 | Chain damper bolts from center | 0.9 in | Chosen. |
 | Chain damper bolt seats | 0.2 in | Chosen. |
 | Chain damper bolt recesses | 0.66 in | Chosen. |
@@ -1017,12 +1015,12 @@ A few estimates aren't numbers:
 |---|---|---|
 | Front cover inside, around the cam sprocket | 2.87 in | Chosen. |
 | Front cover inside half width at the pan | 3.95 in | Chosen. |
-| Front cover wall | 0.15 in | Chosen. |
-| Front cover flange | 0.45 in | Chosen. |
+| Front cover wall | 0.11 in | Chosen. |
+| Front cover flange | 0.18 in | Chosen. Thin enough that the bolt heads stay behind the water pump. |
 | Front cover flange past the space inside | 0.38 in | Chosen. |
 | Front cover bolt lugs | 0.66 in | Chosen. |
-| Front cover depth | 1.68 in | Chosen. |
-| Front cover depth over the cam | 1.2 in | Chosen. |
+| Front cover depth | 1.18 in | Chosen. |
+| Front cover depth over the cam | 0.49 in | From [Race Tools Direct, a front cover kit that gives the stock cover's depth](https://racetoolsdirect.com/product/gm-performance-parts-timing-cover-ls-front-distributor-drive-cover-1-piece-aluminum-gm-ls-series-kit/). A seller puts the stock cover at approximately half an inch. The water pump sits right in front of it. |
 | Front cover step height | 2.9 in | Chosen. |
 | Front cover bottom bar | 0.25 in | Chosen. |
 | Front cover bottom bar width | 0.6 in | Chosen. |

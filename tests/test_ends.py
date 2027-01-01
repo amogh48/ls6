@@ -21,10 +21,8 @@ def bunches(values, gap):
 
 @pytest.fixture(scope="module")
 def block_front(model):
-    """The flat face around the timing chain."""
-    p = model.points("block")
-    face = p[(np.abs(p[:, 0]) < 3) & (p[:, 1] < 2.5)]
-    return face[:, 2].max()
+    """The flat face around the timing chain's pocket, which nothing on the block passes."""
+    return model.points("block")[:, 2].max()
 
 
 @pytest.fixture(scope="module")

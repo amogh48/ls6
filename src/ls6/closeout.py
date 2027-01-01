@@ -47,12 +47,12 @@ def cam_plate_spots(m: Mechanism) -> list[tuple[float, float]]:
 
 
 def cam_plate_seat(m: Mechanism) -> float:
-    return timing.front(m) + m.spec["cam_plate.thickness"]
+    return timing.floor(m) + m.spec["cam_plate.thickness"]
 
 
 def cam_plate(m: Mechanism) -> b.Part:
     """Bolted over the front of the cam's bore, so the cam cannot slide out. The sprocket's hub turns inside it."""
-    s, face = m.spec, timing.front(m)
+    s, face = m.spec, timing.floor(m)
     rounds = [b.Pos(*spot) * b.Edge.make_circle(s["cam_plate.corner"]) for spot in cam_plate_spots(m)]
     shape = b.Pos(0, 0, face) * b.extrude(b.make_hull(rounds), s["cam_plate.thickness"], dir=(0, 0, 1))
     shape -= rod_z(s["cam_plate.hole"] / 2, LONG, 0, cam_height(m))
@@ -71,12 +71,12 @@ def damper_spots(m: Mechanism) -> list[tuple[float, float]]:
 
 
 def damper_seat(m: Mechanism) -> float:
-    return timing.front(m) + m.spec["chain_damper.bolt_seat"]
+    return timing.floor(m) + m.spec["chain_damper.bolt_seat"]
 
 
 def damper(m: Mechanism) -> b.Part:
     """A bar between the chain's two runs, with a pad beside each."""
-    s, face = m.spec, timing.front(m)
+    s, face = m.spec, timing.floor(m)
     low, high, half = s["chain_damper.low"], s["chain_damper.high"], s["chain_damper.half_width"]
     thick, tall, pad = s["chain_damper.thickness"], s["chain_damper.pad_height"], s["chain_damper.pad"]
     shape = box(-half, half, low, high, thick, face + thick / 2)
@@ -102,6 +102,12 @@ def _front_outline(m: Mechanism, out: float, low: float):
     s = m.spec
     wide = s["front_cover.foot"] + out
     return [(wide, low), Arc((0, cam_height(m)), s["front_cover.round"] + out, 0, 180), (-wide, low)]
+
+
+def timing_pocket(m: Mechanism) -> b.Part:
+    """What the block leaves for the timing set, open to the front and below. It matches the space inside the cover."""
+    start = timing.floor(m)
+    return prism(_front_outline(m, 0, rail(m) - 1), LONG, start + LONG / 2)
 
 
 def _front_space(m: Mechanism, wall: float) -> b.Part:
@@ -407,8 +413,8 @@ def throttle_blade(m: Mechanism) -> b.Part:
 
 
 def block_cuts(m: Mechanism) -> list[b.Part]:
-    """What everything here needs in the block: bolt holes, the hollow under the valley cover and the rear cover's recess."""
-    out = [valley_space(m), rear_cover_recess(m), *valley_bolt_holes(m)]
+    """What everything here needs in the block: bolt holes, the hollow under the valley cover, the timing set's pocket and the rear cover's recess."""
+    out = [valley_space(m), timing_pocket(m), rear_cover_recess(m), *valley_bolt_holes(m)]
     for group, spots, seat, way in (
         ("cam_plate", cam_plate_spots(m), cam_plate_seat(m), -1), ("chain_damper", damper_spots(m), damper_seat(m), -1),
         ("front_cover", front_cover_spots(m), front_cover_seat(m), -1), ("rear_cover", rear_cover_spots(m), rear_cover_faces(m)[1], 1),

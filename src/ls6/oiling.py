@@ -96,7 +96,7 @@ def solve_offset(spec) -> float:
 def pump_faces(m: Mechanism) -> dict[str, float]:
     """Along the crank: the back of the pump, the front of its back plate, the end of the space for the gears, and its front."""
     s = m.spec
-    back = timing.front(m) + s["oil_pump.forward"]
+    back = timing.floor(m) + s["oil_pump.forward"]
     plate = back + s["oil_pump.plate"]
     pocket = plate + s["oil_pump.gear"] / MM + 2 * s["oil_pump.side_gap"]
     return {"back": back, "plate": plate, "pocket": pocket, "front": pocket + s["oil_pump.front_wall"]}
@@ -140,7 +140,7 @@ def pump_bolt_spots(m: Mechanism) -> list[tuple[float, float]]:
 
 
 def pump_bolt_seat(m: Mechanism) -> float:
-    return timing.front(m) + m.spec["oil_pump.bolt_seat"]
+    return timing.floor(m) + m.spec["oil_pump.bolt_seat"]
 
 
 def pump_bolt_holes(m: Mechanism, gap: float) -> list[b.Part]:
@@ -151,7 +151,7 @@ def pump_bolt_holes(m: Mechanism, gap: float) -> list[b.Part]:
 
 
 def pump_housing(m: Mechanism) -> b.Part:
-    s, at, face, seat = m.spec, pump_faces(m), timing.front(m), pump_bolt_seat(m)
+    s, at, face, seat = m.spec, pump_faces(m), timing.floor(m), pump_bolt_seat(m)
     center, r = tuple(map(float, m.pump_center)), s["oil_pump.body"] / 2
     shape = rod_z(r, at["front"] - at["plate"], *center, (at["front"] + at["plate"]) / 2)
     leg, web = s["oil_pump.leg"] / 2, s["oil_pump.leg_web"]
