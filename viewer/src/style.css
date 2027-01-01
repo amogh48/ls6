@@ -236,7 +236,7 @@ button:disabled, select:disabled { opacity: 0.4; cursor: default; }
 #labels span { position: absolute; top: 0; left: 0; padding: 3px 9px; font-size: 0.87rem; white-space: nowrap; background: #14181fcc; border: 1px solid var(--line); border-radius: 6px; transition: opacity 0.2s; }
 #labels i { display: inline-block; width: 1em; margin-left: 4px; font-style: normal; text-align: center; color: var(--accent); }
 #labels line { stroke: var(--muted); }
-#labels circle { fill: var(--text); }
+#labels circle { fill: var(--text); stroke: #14181f; stroke-width: 1.5; } /* an edge, for when it ends on something pale */
 #labels .covered { opacity: 0.45; }
 #labels .drawn { border-style: dashed; }
 #labels .key { width: 10px; height: 10px; margin: 0 7px 0 0; border-radius: 50%; }

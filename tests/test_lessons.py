@@ -543,6 +543,22 @@ def test_the_oil_shows_only_between_the_gears(model, gears):
     assert shown == ["sealed"] and "column" not in oil("inlet") and oil("inlet")["ask"]["after"]["column"]  # never before the question is answered
 
 
+def test_each_oil_label_points_into_a_space_whenever_the_gears_stop(model):
+    """At every angle a step with oil starts or ends on, with room around it for the dot."""
+    fill = lesson("oil-pump")["column"]
+    stops = {at % 720 for s in lesson("oil-pump")["steps"] if s.get("column") or s.get("ask", {}).get("after", {}).get("column") for at in (s["at"], s["at"] + s["turn"]["by"])}
+    assert len(stops) > 2
+    spots = np.array(fill["off"])[:, :2] * np.hypot(*model.points(fill["part"])[:, :2].T).max()
+    way = np.radians(LOOK)
+    for stop in stops:
+        g = Gears(model, stop)
+        for spot in spots:
+            k = np.argmin(np.abs(LOOK - bearing(*spot)))
+            assert g.gear[k] < np.hypot(*spot) < g.ring[k], stop
+            for edge in (g.gear, g.ring):
+                assert np.hypot(edge * np.cos(way) - spot[0], edge * np.sin(way) - spot[1]).min() > 0.12, stop
+
+
 def test_the_oils_way_to_the_bearings_follows_the_parts():
     """And nothing in the lesson claims the model shows pressure."""
     lit = [layer["lit"] for layer in oil("pressure")["layers"]]
@@ -669,6 +685,7 @@ def test_a_wrong_camshaft_lesson_is_refused(problem, change):
     ("two halves", lambda _, lesson: lesson["fill"].update(colors=["#f6dc94"])),
     ("shares of each part", lambda _, lesson: lesson["fill"].update(reach=[0.75, 1.1])),
     ("says it is an illustration", lambda _, lesson: lesson["fill"].update(label=["Oil in", "Oil out"])),
+    ("into its own half", lambda _, lesson: lesson["fill"]["off"].reverse()),
     ("shares of the part's reach", lambda s, _: s["behind"]["labels"][0].update(off=[2, 0, 0])),
     ("does not show", lambda s, _: s["inlet"]["ask"]["after"]["lit"].append("crank")),
     ("is an estimate", lambda s, _: s["behind"].update(deeper="It has {oil_pump.inner_teeth} teeth.")),

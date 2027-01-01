@@ -23,6 +23,7 @@ toward = [-1, -1, 0] # the side where the spaces grow
 reach = [0.75, 0.945] # hidden in the metal of both gears
 colors = ["#f6dc94", "#c26c1a"]
 label = ["Oil in (illustration)", "Oil out (illustration)"]
+off = [[-0.749, -0.273, 0], [0.247, 0.761, 0]] # where each label points: the middle of a space, each time the gears stop
 say = "Show the oil"
 note = "An illustration, not a simulation. Only the spaces are real."
 

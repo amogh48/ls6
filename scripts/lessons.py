@@ -39,7 +39,7 @@ LAYER = {"say", "then", "sets", "parts", "lit", "outer", "view", "labels", "fill
 PLACES = {"say", "seconds", "items", "then"}  # crank angles to find, by hand or with the button
 SLICE = {"part", "along", "around", "wide"}  # how much of a part to show: as wide as a dimension, centered on another part
 COLUMN = {"part", "along", "reads", "wide", "travel", "ratio", "label", "say", "note"}  # a block of gas to draw over a piston
-FILL = {"part", "around", "along", "toward", "reach", "colors", "label", "say", "note"}  # a flat ring in two colors, seen between two parts
+FILL = {"part", "around", "along", "toward", "reach", "colors", "label", "off", "say", "note"}  # a flat ring in two colors, seen between two parts
 NEXT = {"say", "seconds", "hidden", "then"}
 PAIRS = {"rows", "then"}
 MARK = {"part", "face", "along", "from", "to", "wide"}
@@ -217,6 +217,8 @@ class Checker:
         self.need(len(given["colors"]) == len(given["label"]) == 2, "`fill` has two halves, each with a color and a label")
         self.need(all(0 < share < 1 for share in given["reach"]), "`reach` is measured in shares of each part")
         self.need(all("(illustration)" in label for label in given["label"]), "says it is an illustration in each label")
+        sides = [sum(a * b for a, b in zip(off, given["toward"], strict=True)) for off in given["off"]]
+        self.need(len(sides) == 2 and sides[0] > 0 > sides[1], "each label points into its own half")
         return given
 
     def step(self, given: dict, groups: dict) -> dict:
