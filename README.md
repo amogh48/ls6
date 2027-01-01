@@ -17,7 +17,7 @@ It's a static page, built for desktop Chrome and iPhone Safari.
 
 **See it live:** <https://amogh48.github.io/ls6/>
 
-**Status:** everything described above is finished. The engine has run smoothly on a real iPhone, but the water pump and the oil pump lesson haven't been tried on one yet. The exhaust manifolds, belt, belt-driven accessories and clutch aren't modeled.
+**Status:** everything described above is finished. The engine has run smoothly on a real iPhone, and the lessons have been tried on one too. The exhaust manifolds, belt, belt-driven accessories and clutch aren't modeled.
 
 This is an unofficial, personal project. Corvette and Z06 are trademarks of General Motors, which has no part in it.
 
@@ -262,9 +262,10 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 - **Some parts aren't modeled.** Among them are the exhaust manifolds, belt, alternator, hoses, power steering pump, A/C compressor, clutch, sensors, wiring harness, dipstick and engine mounts. The block has no water jackets or oil passages, and the covers have no gaskets. The rocker rail is drawn as part of the head, though the real one is a separate steel strip.
 - **Lessons show motion, not combustion.** The model has no gas, pressure or force. Lessons explain those in words and never claim the engine shows them. The block of gas in the four-stroke lesson follows the piston and nothing else. Its flat top ignores the shape of the combustion chamber, so the shut valves reach into it slightly. The oil pump lesson has no oil in it either, only two colors behind the gears. Oil passages, pressure and the relief valve are explained in words, with sources.
 - **Lessons are tighter on a phone.** Longer steps have to be scrolled, and the speed setting is hidden until the lesson is paused or ended. The layout has been tried on one iPhone only.
+- **No one new to engines has tried the lessons.** They are written for a beginner, but that hasn't been tested.
 - **Parts are rigid.** There's no lifter hydraulics, valvetrain flex or valve float. The lifter rollers don't spin, and the rings stop just short of the bore wall.
 - **Some parts pass through each other partway through the explode**, such as the rod and crank. They are clear when assembled and when fully apart.
-- **Speed has been tried on one iPhone only.** The full engine was smooth there. It now draws about 830,000 triangles, or 970,000 in See-through. Older phones may not manage it, and see-through parts take the most work to draw. If a phone struggles, simplify the springs first. They are the largest share.
+- **Speed has been tried on one iPhone only.** The full engine was smooth there, water pump included. It draws about 830,000 triangles, or 970,000 in See-through. Older phones may not manage it, and see-through parts take the most work to draw. If a phone struggles, simplify the springs first. They are the largest share.
 - **The automated iPhone tests are simulated.** They use WebKit on Windows with made-up touches, which isn't Safari on a phone. After changing the viewer, try it by hand: drag, pinch, tap a part, pick a cylinder, switch charts, rotate the phone, and switch apps and back.
 - **A browser test hung once.** A click on a cylinder button timed out in the sideways phone tests. It hasn't happened again, including in 12 repeats, and the cause is unknown.
 - **On a phone held sideways, the panel scrolls.** The whole firing-order chart doesn't fit under the lift chart.

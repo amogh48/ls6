@@ -125,5 +125,5 @@ A hidden chart kept the dots of curves it no longer had, which stopped a lesson 
 - [x] 6.6 built. Explore matches the published site exactly at seven window sizes, and so do the lesson steps compared at three computer sizes.
 - [x] Tests: 170 in the browsers pass (139 more are skipped, each meant for another screen size). The model and the Python code didn't change, so in Python only the lesson and README tests were run again.
 - [x] The phone layout tried by Amogh on an iPhone.
-- [ ] 6.1, 6.2 and 6.3 tried by Amogh.
-- [ ] The four-stroke lesson tried by someone new to engines. Can they say why it takes two turns, and do they take the gas for a simulation?
+- [x] 6.1, 6.2 and 6.3 tried by Amogh, on an iPhone. The lessons went well and made sense.
+- [ ] The four-stroke lesson tried by someone new to engines. Can they say why it takes two turns, and do they take the gas for a simulation? Not done, since no one was available to try it. Amogh expects it would work for a beginner.
