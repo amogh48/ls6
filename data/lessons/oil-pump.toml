@@ -1,0 +1,228 @@
+# How does the oil pump work?
+#
+# Opens the front of the engine, then follows one space between two gears all the way around.
+# Angles are the crank angle on the slider. The pump has no readout, so tests/test_lessons.py checks
+# what the steps say against the gears themselves: which way the ring falls behind, when the marked
+# space is widest and tightest, and which side the spaces grow on.
+#
+# Left and right are as seen from the front of the engine, which is how every step looks at it.
+
+id = "oil-pump"
+order = 4
+title = "How does the oil pump work?"
+about = "Two gears, one inside the other, and the spaces between them."
+phase = "Stroke"
+
+# The model has no oil in it. These two colors stand in for it, and say so.
+# They lie flat inside the gears, so they show only where there really is a space.
+[fill]
+part = "pump_ring"
+around = "pump_inner"
+along = [0, 0, 1]
+toward = [-1, -1, 0] # the side where the spaces grow
+reach = [0.75, 0.945] # hidden in the metal of both gears
+colors = ["#f6dc94", "#c26c1a"]
+label = ["Oil in (illustration)", "Oil out (illustration)"]
+say = "Show the oil"
+note = "An illustration, not a simulation. Only the spaces are real."
+
+[groups]
+gears = ["pump_inner", "pump_ring"]
+pump = ["oil_pump", "gears", "pump_bolts"]
+water = ["water_pump", "water_impeller", "water_pulley", "water_gaskets", "water_bolts", "thermostat_housing"]
+balancer_set = ["balancer", "crank_bolt"]
+cover = ["front_cover", "front_cover_bolts"]
+camshaft = ["cam", "cam_sprocket", "cam_sprocket_bolts"]
+timing = ["camshaft", "chain", "chain_damper", "chain_damper_bolts", "cam_plate", "cam_plate_bolts"]
+turning = ["crank", "crank_sprocket"]
+body = ["block", "head_driver", "head_passenger", "valley_cover", "valley_cover_bolts", "oil_pan", "oil_pan_bolts", "oil_filter"]
+top = [
+  "valve_cover_driver", "valve_cover_bolts_driver", "coil_bracket_driver", "coil_bracket_bolts_driver", "fuel_rail_driver", "cover_driver",
+  "valve_cover_passenger", "valve_cover_bolts_passenger", "coil_bracket_passenger", "coil_bracket_bolts_passenger", "fuel_rail_passenger", "cover_passenger",
+  "intake", "throttle_body", "throttle_bolts", "coil", "plug", "wire",
+]
+
+[[step]]
+id = "where"
+title = "Where is it?"
+text = "Almost everything that moves in an engine needs oil, and one pump sends it out. You can't see it from outside. Take the front of the engine apart until you find it."
+at = 0
+sets = ["1", "2", "3", "4", "5", "6", "7", "8"]
+parts = ["body", "top", "turning", "timing", "pump", "cover", "balancer_set", "water"]
+view = { from = [0.45, 0.16, 1], lens = 20, frame = ["cover", "balancer_set", "water"] }
+deeper = "The pump sends oil to the engine's bearings, pistons and camshaft. Besides making them slide easily, the oil helps to cool the engine."
+source = { title = "Wikipedia, Oil pump", url = "https://en.wikipedia.org/wiki/Oil_pump_(internal_combustion_engine)" }
+
+[[step.layers]]
+say = "Take off the water pump and balancer"
+then = "That leaves the front cover, with the end of the crank sticking out."
+parts = ["body", "top", "turning", "timing", "pump", "cover"]
+view = { from = [0.45, 0.16, 1], lens = 20, frame = ["cover"] }
+
+[[step.layers]]
+say = "Take off the front cover"
+then = "There's the timing chain. In front of its lower end, around the crank, is the oil pump."
+parts = ["body", "top", "turning", "timing", "pump"]
+lit = ["pump"]
+view = { from = [0.35, 0.12, 1], lens = 20, frame = ["pump", "timing"] }
+labels = [{ part = "oil_pump", say = "Oil pump", side = "right", off = [0.45, 0.1, 0] }]
+
+[[step.layers]]
+say = "Open the pump"
+then = "Two gears, one inside the other. The inner one has teeth on its outside, and the ring around it has teeth on its inside."
+parts = ["body", "top", "turning", "timing", "gears"]
+lit = ["gears"]
+view = { from = [0.25, 0.1, 1], lens = 20, frame = ["gears"] }
+labels = [{ part = "pump_inner", say = "Inner gear", side = "left", off = [-0.55, 0.55, 0] }, { part = "pump_ring", say = "Ring", side = "right", off = [0.94, 0, 0] }]
+
+[[step]]
+id = "driven"
+title = "What turns it?"
+text = "Here's everything near the pump that turns. One of these parts makes the inner gear go round. Pick it."
+at = 0
+sets = ["1"]
+parts = ["turning", "camshaft", "chain", "gears"]
+view = { from = [0.55, 0.2, 1], lens = 16, frame = ["crank_sprocket", "cam_sprocket", "chain", "gears"] }
+labels = [{ part = "pump_inner", say = "Inner gear", side = "right", off = [0.72, 0, 0] }]
+turn = { by = 360, seconds = 6, say = "Turn the crank", then = "The crank runs straight through the inner gear, so the two turn as one. The pump needs no belt or chain of its own." }
+
+[step.ask]
+hint = "Look at what runs through the middle of the gear."
+choices = [
+  { say = "The crank", right = true, parts = ["turning"], reply = "Yes. It runs straight through the middle of the gear. Turn it and watch." },
+  { say = "The timing chain", parts = ["chain"], reply = "The chain runs behind the pump and never touches it. Look at what goes through the middle of the gear: the crank." },
+  { say = "The camshaft", parts = ["camshaft"], reply = "The camshaft is above the pump and never touches it. Look at what goes through the middle of the gear: the crank." },
+]
+after.lit = ["turning", "pump_inner"]
+
+[[step]]
+id = "behind"
+title = "Does the ring keep up?"
+text = "As the inner gear turns, its teeth push the ring around with it. We've put a chalk mark on each, side by side. When the crank turns once, where will the ring's mark end up?"
+at = 0
+sets = ["1"]
+parts = ["turning", "gears"]
+lit = ["gears"]
+view = { from = [0.12, 0.05, 1], lens = 14, frame = ["gears"] }
+labels = [{ part = "pump_inner", say = "Inner gear", side = "left", off = [-0.82, 0, 0] }, { part = "pump_ring", say = "Ring", side = "right", off = [0.94, 0, 0] }]
+marks = [
+  { part = "pump_inner", face = [0, 0, 1], along = [-0.5, 0.8660, 0], from = 0.7, to = 0.84, wide = 0.1 },
+  { part = "pump_ring", face = [0, 0, 1], along = [-0.5, 0.8660, 0], from = 0.8, to = 0.98, wide = 0.08 },
+]
+turn = { by = 360, seconds = 7, say = "Turn the crank once", then = "The gear's mark is back where it started. The ring's has stopped exactly one tooth short, because the ring has one more tooth than the gear." }
+deeper = "The gear here has 8 teeth and the ring has 9. Those counts are estimates, but the one extra tooth has to be there. It's what keeps spaces open between them. A pump like this is called a gerotor."
+source = { title = "Wikipedia, Gerotor", url = "https://en.wikipedia.org/wiki/Gerotor" }
+
+[step.ask]
+hint = "Count the teeth on each. Are there as many on the ring?"
+choices = [
+  { say = "Still beside the gear's", reply = "It would be, if they had as many teeth as each other. The ring has one more, so it falls one tooth behind. Turn it and see." },
+  { say = "Ahead of it", reply = "The other way round. The ring has one more tooth than the gear, so it falls one tooth behind. Turn it and see." },
+  { say = "Behind it", right = true, reply = "Yes. The ring has one more tooth than the gear, so it falls one tooth behind. Turn it and see." },
+]
+
+[[step]]
+id = "space"
+title = "Watch one space"
+text = "Because the ring falls behind, the spaces between the teeth keep changing. The chalk mark is beside one of them. Drag the crank angle and follow it around. Where is it widest, and where does it almost close?"
+at = 120
+sets = ["1"]
+parts = ["gears"]
+view = { from = [0.06, 0.03, 1], lens = 14, frame = ["gears"] }
+marks = [{ part = "pump_ring", face = [0, 0, 1], along = [0.9397, 0.3420, 0], from = 0.91, to = 0.99, wide = 0.2 }]
+deeper = "In this model, a space at its widest is about 14 times as big as at its tightest. The exact shape of the teeth is an estimate."
+
+[step.places]
+say = "Take me to the next one"
+seconds = 12
+then = "Every space does the same, one after another. They all grow on one side of the pump and shrink on the other."
+items = [
+  { at = [225, 630], say = "Widest", then = "At the upper left, the space is as big as it gets. From here it shrinks." },
+  { at = [22, 427], say = "Almost shut", then = "At the lower right, a tooth of the inner gear nearly fills it. From here it grows again." },
+]
+
+[[step]]
+id = "inlet"
+title = "Where does the oil come in?"
+text = "On the lower left the spaces are growing. On the upper right they're shrinking. On which side does the oil come in?"
+at = 112
+sets = ["1"]
+parts = ["gears"]
+outer = "clear"
+view = { from = [0.06, 0.03, 1], lens = 14, frame = ["gears"] }
+turn = { by = 405, seconds = 9, say = "Turn the crank", then = "Each space fills up on the lower left, rides over the top, and is squeezed empty on the upper right." }
+source = { title = "Wikipedia, Gerotor", url = "https://en.wikipedia.org/wiki/Gerotor" }
+deeper = "The openings in the pump's body that let the oil in and out of the spaces aren't modeled."
+
+[step.ask]
+hint = "What happens in a syringe when you pull the plunger back?"
+choices = [
+  { say = "Where the spaces grow", right = true, reply = "Yes. A growing space draws oil in, and a shrinking one pushes it out. There's the pickup tube on that side, leading down into the oil pan." },
+  { say = "Where the spaces shrink", reply = "A shrinking space pushes oil out. It comes in where the spaces grow. There's the pickup tube on that side, leading down into the oil pan." },
+]
+after.parts = ["gears", "pickup", "oil_pan"]
+after.fill = true
+after.lit = ["pickup"] # the oil keeps its own brightness, so it stands out from the gears
+after.view = { from = [0.2, 0.06, 1], lens = 14, frame = ["gears", "pickup"] }
+
+[[step]]
+id = "sealed"
+title = "Why doesn't it slip back?"
+text = "So why doesn't the oil run back the way it came? Run the pump slowly and look at the teeth on either side of each space."
+at = 22 # a pair of teeth stands just where the two colors meet
+sets = ["1"]
+parts = ["gears"]
+lit = [] # as in the step before
+fill = true
+view = { from = [0.06, 0.03, 1], lens = 14, frame = ["gears"] }
+turn = { by = 90, seconds = 9, say = "Run it slowly", then = "The teeth all but touch on both sides of every space, so almost no oil can slip past them. It has to ride along. One turn of the crank moves {oil_pump.volume}." }
+deeper = "That's the figure one maker lists for the stock pump, and the gears here were drawn to match it. It's how much each space shrinks, times the thickness of the gears, for all the spaces that go by in one turn."
+source = { title = "Lingenfelter, high volume oil pump kit, which lists the stock pump beside it", url = "https://lingenfelter.com/product/L200315297.html" }
+
+[[step]]
+id = "pressure"
+title = "Flow first, then pressure"
+text = "A pump like this only makes oil move. The pressure comes from how hard it is to push that oil through the rest of the engine. Follow it and see where it gets tight."
+at = 120
+sets = ["1"]
+parts = ["turning", "upper_bearings", "lower_bearings", "pump", "pickup", "oil_pan", "oil_filter"]
+outer = "clear"
+view = { from = [0.9, 0.12, 0.75], lens = 20, frame = ["crank", "pump", "pickup", "oil_pan", "oil_filter"] }
+deeper = "The passages between these parts aren't modeled, and neither is the pressure. If it gets too high, a valve held shut by a spring opens and lets some of the oil go back."
+source = [
+  { title = "Wikipedia, Oil pump", url = "https://en.wikipedia.org/wiki/Oil_pump_(internal_combustion_engine)" },
+  { title = "Wikipedia, Oil filter", url = "https://en.wikipedia.org/wiki/Oil_filter" },
+  { title = "Street Muscle, LS Oil Pump Brief", url = "https://www.streetmusclemag.com/?p=5940" },
+]
+
+[[step.layers]]
+say = "Start at the bottom"
+then = "The oil collects in the pan, underneath the crank."
+outer = "solid"
+lit = ["oil_pan"]
+labels = [{ part = "oil_pan", say = "Oil pan" }]
+
+[[step.layers]]
+say = "Up to the pump"
+then = "The pickup tube reaches down into it, and carries oil up to the side of the pump where the spaces grow."
+outer = "clear"
+lit = ["pickup"]
+labels = [{ part = "pickup", say = "Pickup tube" }]
+
+[[step.layers]]
+say = "Through the pump"
+then = "The gears carry it across and push it out the other side."
+lit = ["pump"]
+labels = [{ part = "oil_pump", say = "Oil pump" }]
+
+[[step.layers]]
+say = "Through the filter"
+then = "The filter comes next, so the oil is clean before it gets to any bearing."
+lit = ["oil_filter"]
+labels = [{ part = "oil_filter", say = "Oil filter" }]
+
+[[step.layers]]
+say = "Into the bearings"
+then = "Here's the tight part. The oil has to squeeze into the thin gap between the crank and its bearings. The harder that is, the higher the pressure."
+lit = ["crank", "upper_bearings", "lower_bearings"]
+labels = [{ part = "upper_bearings", say = "Main bearings" }]

@@ -23,19 +23,21 @@ export class Labels {
 
   /**
    * `labels` is a list of { part, set, say }. Without `say`, a label names its set, and without `set`
-   * more than just that part. `whole` says so of a label with both. Without `part`, it names the illustration.
-   * It goes in the nearer margin, or on the `side` it asks for.
+   * more than just that part. `whole` says so of a label with both. Without `part`, it names the illustration,
+   * or the `half` of it in this `color`.
+   * It goes in the nearer margin, or on the `side` it asks for. `off` is as for `Model.middle`.
    */
   show(labels = NONE) {
     const wanted = JSON.stringify(labels);
     if (wanted === this.shown) return;
     this.shown = wanted;
-    this.items = labels.map(({ part, set = null, say, side, whole = Boolean(set) !== Boolean(say) }) => {
+    this.items = labels.map(({ part, set = null, say, side, off, half, color, whole = Boolean(set) !== Boolean(say) }) => {
       const arrow = el('i', {});
-      if (!part) return { copy: null, set, arrow, box: el('span', { class: 'drawn' }, say), line: svg('line'), end: svg('circle', { r: 3 }) };
+      const key = color && el('i', { class: 'key', style: `background:${color}` });
+      if (!part) return { copy: null, set, half, arrow, box: el('span', { class: 'drawn' }, key, say), line: svg('line'), end: svg('circle', { r: 3 }) };
       const p = this.model.part(part);
       return {
-        copy: p.copies.find((c) => c.set === set || !c.set), set, side, arrow, whole,
+        copy: p.copies.find((c) => c.set === set || !c.set), set, side, off, arrow, whole,
         box: el('span', {}, say ?? (set ? this.model.setName(set) : p.label), say ? null : arrow),
         line: svg('line'), end: svg('circle', { r: 3 }),
       };
@@ -87,7 +89,7 @@ export class Labels {
       const mesh = copy ? copy.meshes[0] : this.model.columnMesh;
       item.shown = Boolean(mesh);
       if (!mesh) continue;
-      const middle = this.model.middle(copy);
+      const middle = this.model.middle(copy, item);
       item.at = this.#onScreen(middle);
       item.shown = (copy?.offsetNode ?? mesh).visible && item.at.ahead && item.at.x > 0 && item.at.x < w && item.at.y > 0 && item.at.y < h;
       if (item.box.contains(item.arrow)) this.#point(item, middle);
