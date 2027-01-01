@@ -63,6 +63,7 @@ FIXED = {
     ("balancer_hub", "balancer_rubber"), ("balancer_ring", "balancer_rubber"),
     ("crank_end", "flywheel"), ("flywheel", "ring_gear"), ("starter", "pinion"), ("pump_housing", "pump_plate"),
     ("front_cover", "front_seal"), ("rear_cover", "rear_seal"), ("valve_cover", "oil_filler"), ("throttle_body", "throttle_blade"),
+    ("water_housing", "water_back"), ("water_impeller", "water_pulley"),
 } | {(f"valve_{v}", f"retainer_{v}") for v in VALVES}
 FITS = {
     ("throw", "rod"), ("pin", "piston"), ("block", "piston"), ("block", "rings"), ("gasket", "piston"),
@@ -75,6 +76,7 @@ FITS = {
     ("cap_stud", "tray_nut"), ("block", "pan_bolt"), ("front_cover", "pan_bolt"), ("rear_cover", "pan_bolt"),
     ("cam_core", "cam_plate"), ("balancer_hub", "front_seal"), ("crank_end", "rear_seal"),
     ("head", "valve_cover_bolt"), ("valve_cover", "coil_bracket_bolt"), ("intake", "throttle_bolt"),
+    ("water_housing", "water_impeller"), ("block", "water_bolt"), ("water_gasket", "water_bolt"), ("water_housing", "thermostat_bolt"),
 } | {("block", f"{held}_bolt") for held in BOLTED} | {pair for v in VALVES for pair in ((f"rocker_{v}", f"trunnion_{v}"), ("block", f"lifter_{v}"), (f"lifter_{v}", "lifter_tray"))} | {(f"{k}_sprocket", f"link_{which}") for k in ("crank", "cam") for which in ("inner", "outer")}
 SEATS = {("head", f"valve_{v}") for v in VALVES}
 # (still, moved): which way takes the moved part out of contact, along its own Y axis or as a direction in its own frame.
@@ -102,6 +104,8 @@ CONTACTS = {
     ("intake", "throttle_body"): (0, 0, 1), ("throttle_body", "throttle_bolt"): 1,
     ("cam_sprocket", "cam_sprocket_bolt"): 1, ("balancer_hub", "crank_bolt"): 1, ("flywheel", "flywheel_bolt"): 1,
     ("starter", "starter_bolt"): 1, ("block", "starter"): -1,
+    ("water_gasket", "block"): (0, 0, -1), ("water_gasket", "water_housing"): (0, 0, 1), ("water_housing", "water_bolt"): 1,
+    ("water_housing", "thermostat_housing"): (0, 0, 1), ("thermostat_housing", "thermostat_bolt"): 1,
     ("head", "intake"): 1, ("intake", "fuel_rail"): 1, ("fuel_rail", "cover"): 1,
 }
 WAYS = CONTACTS | dict.fromkeys(SEATS, -1)

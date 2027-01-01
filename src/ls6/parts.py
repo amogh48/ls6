@@ -13,7 +13,7 @@ from functools import partial
 import build123d as b
 import numpy as np
 
-from . import block, castings, closeout, covers, ends, oiling, timing
+from . import block, castings, closeout, cooling, covers, ends, oiling, timing
 from .kinematics import VALVES, Mechanism
 from .solids import Arc, ball_y, box, hex_y, prism, rod_y, rod_z, turned
 
@@ -363,7 +363,7 @@ MAKERS = {
     "rod": rod, "pin": pin, "piston": piston, "rings": rings,
     "cam_core": cam_core, "lifter": lifter, "pushrod": pushrod, "rocker": rocker, "trunnion": trunnion,
     "retainer": retainer, "spring": spring,
-} | {f"throw_{row}": partial(throw, row=row) for row in range(1, 5)} | block.MAKERS | castings.MAKERS | closeout.MAKERS | covers.MAKERS | ends.MAKERS | oiling.MAKERS | timing.MAKERS | {f"lobe_{v}": partial(lobe, valve=v) for v in VALVES} | {f"valve_{v}": partial(valve, which=v) for v in VALVES}
+} | {f"throw_{row}": partial(throw, row=row) for row in range(1, 5)} | block.MAKERS | castings.MAKERS | closeout.MAKERS | cooling.MAKERS | covers.MAKERS | ends.MAKERS | oiling.MAKERS | timing.MAKERS | {f"lobe_{v}": partial(lobe, valve=v) for v in VALVES} | {f"valve_{v}": partial(valve, which=v) for v in VALVES}
 
 
 def make(m: Mechanism, shape: str) -> b.Shape:

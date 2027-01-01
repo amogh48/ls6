@@ -200,6 +200,7 @@ class Mechanism:
                 turn_z(-self.bank - crank / 2),
             ),
             "pump_ring": Pose(np.repeat([[*self.pump_center, 0.0]], n, axis=0), turn_z(self.pump_ring_turn(crank))),
+            "water_impeller": Pose(np.repeat([[0.0, s["water_pump.height"], 0.0]], n, axis=0), turn_z(s["water_pump.ratio"] * crank)),  # opposite to the crank
         }
         plug_z = self.bore_z + s["head.plug_z"]
         for part, spot, turn in (("plug", self.plug_seat, s["head.plug_angle"] - 90), ("coil", self.coil_seat, 0), ("wire", self.plug_seat, self.wire_pull - 90)):

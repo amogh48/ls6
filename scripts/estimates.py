@@ -17,7 +17,8 @@ NAMES = {"pin": "Wrist pin", "cam": "Camshaft", "rod": "Connecting rod",
          "fastener": "Small bolts", "oil_pump": "Oil pump", "pickup": "Oil pickup tube", "windage_tray": "Windage tray", "oil_pan": "Oil pan", "oil_filter": "Oil filter",
          "cam_plate": "Cam retainer plate", "chain_damper": "Timing chain damper", "front_cover": "Front cover", "rear_cover": "Rear cover", "rear_seal": "Rear crank seal",
          "valley_cover": "Valley cover", "lifter_tray": "Lifter trays", "valve_cover": "Valve covers", "oil_filler": "Oil filler", "coil_bracket": "Coil brackets",
-         "coil": "Ignition coils", "plug": "Spark plugs", "wire": "Spark plug wires", "throttle": "Throttle body"}
+         "coil": "Ignition coils", "plug": "Spark plugs", "wire": "Spark plug wires", "throttle": "Throttle body",
+         "water_pump": "Water pump", "thermostat": "Thermostat housing"}
 UNITS = {"in": " in", "mm": " mm", "cc": " cc", "cu in": " cu in", "lb": " lb", "deg": "°", "ratio": "", "count": "", "text": ""}
 
 

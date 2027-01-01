@@ -13,7 +13,7 @@ The cards of 12 main components also have a **How it works** row: what the part 
 It's a static page, built for desktop Chrome and iPhone Safari.
 
 > [!IMPORTANT]
-> **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, compression ratio and head volumes match the published ones, the cylinders fire in the right order, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 773 of the 863 dimensions are estimates, and [every one is listed below](#estimated-items).
+> **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, compression ratio and head volumes match the published ones, the cylinders fire in the right order, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 869 of the 971 dimensions are estimates, and [every one is listed below](#estimated-items).
 
 **See it live:** <https://amogh48.github.io/ls6/>
 
@@ -283,7 +283,7 @@ A few estimates aren't numbers:
 
 <!-- estimates:start -->
 
-**773 of the 863 dimensions are estimates.**
+**869 of the 971 dimensions are estimates.**
 
 **Layout**
 
@@ -1209,6 +1209,112 @@ A few estimates aren't numbers:
 | Throttle position sensor | 0.55 in | Chosen. |
 | Throttle motor housing past the body | 1 in | Chosen. |
 | Throttle motor below the shaft | 0.9 in | Chosen. |
+
+**Water pump**
+
+| Item | Value | Basis |
+|---|---|---|
+| Water pump above the crank | 7.3 in | From [ICT Billet, LS swap guide for brackets, a front view drawn to scale](https://www.ictbillet.com/pages/subcategory/ict-billet-ls-swap-guide-for-bracket-locator). Scaled from the drawing, where it reads between 7.2 and 7.4. No printed figure was found. |
+| Water pump turns for each crank turn | 1.25 | From [ICT Billet, LS Crank Pulley and Harmonic Balancer Swap Guide](https://ictbillet.com/pages/auto-parts/ls-crank-pulley-harmonic-balancer-swap-guide), [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Opposite to the crank. The two pulleys and a belt about 0.03 thick at its cords give 1.247. |
+| Water pump impeller | 3.75 in | Chosen. Listed for a later Corvette pump. |
+| Water pump bolt seats | 2.45 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump upper bolts, sideways | 3.24 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump upper bolts, upward | 1.73 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outer bolts, sideways | 4.84 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing, then moved 0.05 to clear the head bolts. |
+| Water pump outer bolts, upward | 0.13 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing, then moved 0.05 to clear the head bolts. |
+| Water pump lower bolts, sideways | 3.56 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing, then moved 0.05 to clear the head bolts. |
+| Water pump lower bolts, upward | -1.16 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing, then moved 0.05 to clear the head bolts. |
+| Water pump bolt bosses | 0.66 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump pads around their bolts | 0.42 in | Chosen. |
+| Water pump gaskets | 0.05 in | Chosen. |
+| Water pump wall | 0.14 in | Chosen. |
+| Water pump webs | 0.55 in | Chosen. |
+| Water pump webs ahead of the block | 0.8 in | Chosen. |
+| Water pump web corner at the outlet | 0.5 in | Chosen. |
+| Water pump impeller chamber | 4.1 in | Chosen. |
+| Water pump chamber front | 1.45 in | Chosen. |
+| Water pump back plate | 0.14 in | Chosen. |
+| Water pump opening to the impeller | 1.9 in | Chosen. |
+| Water pump inlet passage at the impeller | 2.05 in | Chosen. |
+| Water pump upper ports | 0.9 in | Chosen. |
+| Water pump upper ports, sideways | 3.75 in | Chosen. |
+| Water pump upper ports, upward | 0.95 in | Chosen. |
+| Water pump lower ports | 0.8 in | Chosen. Square. Owners describe the lower openings in the block that way. |
+| Water pump lower ports, sideways | 3.95 in | Chosen. |
+| Water pump lower ports, upward | -0.15 in | Chosen. |
+| Water pump ports in the pads | 0.7 in | Chosen. |
+| Water ports in the block | 0.3 in | Chosen. Shallow recesses. The passages behind them are not modeled. |
+| Water pump side passages | 0.72 in | Chosen. |
+| Water pump side passages ahead of the block | 1.07 in | Chosen. |
+| Water pump side passage bends | 0.55 in | Chosen. |
+| Water pump driver return passage, sideways | 2.55 in | Chosen. |
+| Water pump driver return passage, upward | 1.2 in | Chosen. |
+| Water pump return passage over the top, sideways | 1.3 in | Chosen. |
+| Water pump return passage over the top, upward | 2.85 in | Chosen. |
+| Water pump passenger return passage, sideways | 4.25 in | Chosen. |
+| Water pump passenger return passage, upward | 1.9 in | Chosen. |
+| Water pump outlet tower | 1.7 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outlet tower, sideways | 3.5 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outlet tower ahead of the block | 1.69 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outlet tower top | 3.92 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outlet tower bottom | 2.4 in | Chosen. |
+| Water pump outlet, sideways | 2.9 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outlet, upward | 3.19 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outlet ahead of the block | 5.4 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump hose tube wall | 0.08 in | Chosen. |
+| Water pump inlet, sideways | 7.54 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump inlet, upward | -2.05 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump inlet face | 1.75 in | Chosen. |
+| Water pump inlet passage | 1 in | Chosen. |
+| Water pump inlet passage bends | 0.7 in | Chosen. |
+| Water pump inlet passage ahead of the block | 1 in | Chosen. |
+| Water pump inlet passage, level part | 5.2 in | Chosen. |
+| Water pump inlet passage, last bend | 1.6 in | Chosen. |
+| Water pump snout | 1.7 in | Chosen. |
+| Water pump snout ahead of the block | 4.4 in | Chosen. It carries the shaft inside the pulley. The bearing and seal are not modeled. |
+| Water pump shaft | 0.75 in | Chosen. |
+| Water pump shaft in the housing, each side | 0.002 in | Chosen. |
+| Water pump impeller ahead of the block | 0.74 in | Chosen. |
+| Water pump impeller depth | 0.62 in | Chosen. |
+| Water pump impeller disc | 0.1 in | Chosen. |
+| Water pump impeller hub | 1.1 in | Chosen. |
+| Water pump impeller vane | 0.1 in | Chosen. |
+| Water pump impeller vanes start | 0.5 in | Chosen. |
+| Water pump impeller vane sweep | 40° | Chosen. How far each vane trails from its root to its tip. |
+| Water pump pulley wall | 0.12 in | Chosen. |
+| Water pump pulley face | 6.22 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump pulley, where its round shoulder ends | 2 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump pulley shoulder, front | 5.92 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump pulley, flat around the hub | 0.77 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump hub hex, across corners | 1.06 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump hub hex, front | 7 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump ears | 0.3 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump ear holes | 0.33 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump upper ear, sideways | 5.05 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump upper ear, upward | 2.82 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump lower ear, sideways | 7.02 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump lower ear, upward | 0.87 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Heater hose tube, upper | 0.62 in | Chosen. |
+| Heater hose tube, lower | 0.75 in | Chosen. |
+| Heater hose tube, upper, upward | -1.55 in | Chosen. |
+| Heater hose tube, lower, upward | -2.5 in | Chosen. |
+| Heater hose tubes ahead of the block | 0.85 in | Chosen. |
+| Heater hose tubes, outer end | 9.9 in | Chosen. |
+| Heater hose tubes, depth of the hole | 0.6 in | Chosen. Blind. Where they join the passages is not modeled. |
+
+**Thermostat housing**
+
+| Item | Value | Basis |
+|---|---|---|
+| Thermostat housing bolts, slant | 50° | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Thermostat housing bolts, size | 6 mm | Chosen. |
+| Thermostat housing bolt length | 20 mm | Chosen. |
+| Thermostat housing flange | 0.3 in | Chosen. |
+| Thermostat housing bolt lugs | 0.36 in | Chosen. |
+| Thermostat housing tube ahead of the block | 2.8 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Thermostat housing tube, outer end | 10.44 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Thermostat housing elbow | 0.95 in | Chosen. |
+| Thermostat housing bead | 0.05 in | Chosen. Keeps the hose on. |
 
 **Intake**
 

@@ -64,7 +64,7 @@ def _outline(m: Mechanism) -> list[tuple[float, float]]:
 
 
 def block(m: Mechanism) -> b.Part:
-    from . import closeout  # it needs this module too
+    from . import closeout, cooling  # they need this module too
 
     s, at, spots = m.spec, faces(m), mains(m)
     deck, step = s["block.deck_height"], s["block.bore_spacing"]
@@ -130,7 +130,7 @@ def block(m: Mechanism) -> b.Part:
         cuts.append(b.Pos(*spot) * b.Rot(0, 0, turn) * hole)
         if shape_name == "cap_bolt_side":
             cuts.append(b.Pos(*spot) * b.Rot(0, 0, turn) * rod_y(s["block.side_bolt_face"] / 2, 0, 2))
-    cuts += pump_bolt_holes(m, s["head.thread_gap"]) + pan_bolt_holes(m) + closeout.block_cuts(m)
+    cuts += pump_bolt_holes(m, s["head.thread_gap"]) + pan_bolt_holes(m) + closeout.block_cuts(m) + cooling.block_cuts(m)
     plug = s["block.core_plug"] / 2
     for side in SIDES:
         for z in between(m)[1:-1]:

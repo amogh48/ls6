@@ -175,7 +175,7 @@ export async function pointOn(page, name) {
       return name ? hit?.id === id && (!set || hit.set === set) : !hit;
     };
     const near = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [4, 4]];
-    for (const step of [30, 6]) { // a coarse look first: a fine one alone takes seconds
+    for (const step of [30, 6, 2]) { // a coarse look first: a fine one alone takes seconds
       for (let y = box.top + 60; y < box.bottom - 10; y += step) {
         for (let x = box.left + 10; x < box.right - 10; x += step) {
           if (near.every(([dx, dy]) => fits(x + dx, y + dy)) && document.elementFromPoint(x, y).id === 'view') return { x, y };
