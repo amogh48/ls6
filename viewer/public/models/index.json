@@ -26,7 +26,10 @@
         "flywheel",
         "oil_pump",
         "pump_inner",
-        "pump_ring"
+        "pump_ring",
+        "water_pump",
+        "water_impeller",
+        "water_pulley"
       ]
     }
   ]

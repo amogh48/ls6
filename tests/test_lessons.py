@@ -12,7 +12,7 @@ from conftest import GLB, ROOT
 
 LESSONS = runpy.run_path(str(ROOT / "scripts" / "lessons.py"))
 PACKED = json.loads(LESSONS["OUT"].read_text(encoding="utf-8"))
-RAW = {name: tomllib.loads((LESSONS["LESSONS"] / f"{name}.toml").read_text(encoding="utf-8")) for name in ("four-stroke", "fires-next", "camshaft")}
+RAW = {name: tomllib.loads((LESSONS["LESSONS"] / f"{name}.toml").read_text(encoding="utf-8")) for name in ("four-stroke", "fires-next", "camshaft", "oil-pump")}
 INFO = LESSONS["explorer_info"](GLB)
 SHUT = 0.0005  # inches a stored position can wander
 
@@ -395,6 +395,164 @@ def test_numbers_in_the_camshaft_lesson_are_published_or_read_from_the_model():
     assert set(re.findall(r"\d+\.\d+", words)) == {f"{dims[k]['value']:g}" for k in published} | {f"{values[c][480]:.3f}" for c in ("intake_rise", "intake_lift")}
 
 
+# ---------------------------------------------------- how the oil pump works
+
+TEETH = INFO["dims"]["oil_pump.outer_teeth"]["value"]  # on the ring
+LOOK = np.arange(0, 360, 0.25)  # degrees counterclockwise, as seen from the front
+
+
+def oil(name):
+    return step(name, "oil-pump")
+
+
+def bearing(x, y):
+    return np.degrees(np.arctan2(y, x)) % 360
+
+
+class Gears:
+    """Both outlines at one crank angle, as distances from the ring's center in every direction of `LOOK`."""
+
+    def __init__(self, model, crank):
+        ring, _ = model.pose("pump_ring", crank)
+        axis, _ = model.pose("pump_inner", crank)
+        self.away = (axis - ring)[:2]
+        outlines = []
+        for part, center, facing in (("pump_ring", ring, lambda far: far < far.max() - 0.05), ("pump_inner", axis, lambda far: far > far.min() + 0.2)):
+            at = model.placed(part, crank, model.points(part))[:, :2]
+            far = np.hypot(*(at - center[:2]).T)
+            x, y = (at[facing(far)] - ring[:2]).T  # the side with the teeth the other one meets
+            order = np.argsort(bearing(x, y))
+            outlines.append(np.interp(LOOK, bearing(x, y)[order], np.hypot(x, y)[order], period=360))
+        self.ring, self.gear = outlines
+        self.turned = bearing(*(model.placed("pump_ring", crank, np.array([[1.0, 0, 0]])) - ring)[0][:2])  # the tooth that starts at +X in its own frame
+
+    def spaces(self):
+        """(direction of its middle, area) of each space, from the one after that tooth on round."""
+        slice_ = (self.ring**2 - self.gear**2) / 2 * np.radians(0.25)
+        own = (LOOK - self.turned) % 360
+        return [((self.turned + (k + 0.5) * 360 / TEETH) % 360, slice_[(own >= k * 360 / TEETH) & (own < (k + 1) * 360 / TEETH)].sum()) for k in range(TEETH)]
+
+    def touching(self):
+        """How near the gear comes to each of the ring's teeth."""
+        own = (LOOK - self.turned) % (360 / TEETH)
+        near = (own < 15) | (own > 360 / TEETH - 15)
+        tooth = np.round(((LOOK - self.turned) % 360) / (360 / TEETH)) % TEETH
+        return [(self.ring - self.gear)[near & (tooth == k)].min() for k in range(TEETH)]
+
+
+@pytest.fixture(scope="module")
+def gears(model):
+    return [Gears(model, crank) for crank in range(405)]  # until every space is back where it was
+
+
+def test_the_pump_is_where_the_first_step_says(model):
+    """Behind the cover, in front of the chain's lower end, around the crank, and turned by it alone."""
+    z = {part: model.placed(part, 0, model.points(part))[:, 2] for part in ("front_cover", "oil_pump", "chain")}
+    assert z["chain"].max() < z["oil_pump"].max() < z["front_cover"].max()
+    pump, chain = (model.placed(part, 0, model.points(part))[:, 1] for part in ("oil_pump", "chain"))
+    assert pump.min() < chain.min() < pump.max() < chain.max()
+    shown = [set(oil("where")["parts"])] + [set(layer["parts"]) for layer in oil("where")["layers"]]
+    assert all(a > b for a, b in zip(shown, shown[1:]))  # each press takes something off
+    assert "front_cover" in shown[1] - shown[2] and "oil_pump" in shown[2] - shown[3]
+    spins = lambda part: np.unwrap(2 * np.arctan2(*model.motion(part, None)[1][:, 2:].T))  # noqa: E731
+    crank, inner, camshaft = (spins(part) - spins(part)[0] for part in ("crank", "pump_inner", "cam"))
+    assert np.allclose(crank, inner, atol=1e-4) and not np.allclose(camshaft, inner, atol=1)
+    assert [c["say"] for c in oil("driven")["ask"]["choices"] if c.get("right")] == ["The crank"]
+
+
+def test_the_ring_falls_one_tooth_behind(model):
+    """Followed by the two chalk marks, which start side by side."""
+    behind = oil("behind")
+    marks = {m["part"]: np.array([m["along"]]) for m in behind["marks"]}
+
+    def way(part, crank):
+        return bearing(*(model.placed(part, crank, marks[part]) - model.pose(part, crank)[0])[0][:2])
+
+    start, end = behind["at"], behind["at"] + behind["turn"]["by"]
+    assert end - start == 360
+    assert abs(way("pump_ring", start) - way("pump_inner", start)) < 1
+    assert way("pump_inner", end) == pytest.approx(way("pump_inner", start), abs=0.01)
+    assert (way("pump_inner", start) - way("pump_inner", start + 10)) % 360 == pytest.approx(10, abs=0.01)  # clockwise
+    assert way("pump_ring", end) - way("pump_ring", start) == pytest.approx(360 / TEETH, abs=0.01)  # so this much short
+    assert [c["say"] for c in behind["ask"]["choices"] if c.get("right")] == ["Behind it"]
+    inner = INFO["dims"]["oil_pump.inner_teeth"]
+    assert TEETH == inner["value"] + 1 and f"The gear here has {inner['value']} teeth and the ring has {TEETH}." in behind["deeper"]
+    assert inner["confidence"] == "estimated" and "estimates" in behind["deeper"]
+
+
+def test_the_marked_space_is_widest_and_tightest_where_it_says(model, gears):
+    space = oil("space")
+    [mark] = space["marks"]
+    at, _ = model.pose("pump_ring", 0)
+    k = int((bearing(*(model.placed("pump_ring", 0, np.array([mark["along"]])) - at)[0][:2]) - gears[0].turned) % 360 // (360 / TEETH))
+    middle = lambda crank: gears[crank].spaces()[k]  # noqa: E731
+    area = np.array([middle(crank)[1] for crank in range(405)])
+    widest, tightest = space["places"]["items"]
+    for place, found in ((widest, area.argmax()), (tightest, area.argmin())):
+        assert abs(found - place["at"][0]) <= 1 and place["at"][1] == place["at"][0] + 405, place["say"]
+    assert 90 < middle(widest["at"][0])[0] < 180 and "upper left" in widest["then"]
+    assert 270 < middle(tightest["at"][0])[0] < 360 and "lower right" in tightest["then"]
+    times = int(re.search(r"about (\d+) times", space["deeper"])[1])
+    assert area.max() / area.min() == pytest.approx(times, rel=0.05)
+    assert (np.diff(area[tightest["at"][0] + 2 : widest["at"][0] - 2]) > 0).all()  # all the way from one to the other
+    assert (np.diff(area[widest["at"][0] + 2 :]) < 0).all()
+
+
+def test_the_spaces_grow_on_the_side_of_the_pickup(model, gears):
+    grows, shrinks = [], []
+    for before, after in zip(gears, gears[1:]):
+        for (way, a), (_, b) in zip(before.spaces(), after.spaces()):
+            if 150 < way < 300:  # around the lower left
+                grows.append(b - a)
+            elif way < 120 or way > 330:
+                shrinks.append(b - a)
+    assert min(grows) > 0 > max(shrinks)
+    assert [c["say"] for c in oil("inlet")["ask"]["choices"] if c.get("right")] == ["Where the spaces grow"]
+    tube, axis = model.points("pickup"), model.pose("crank", 0, None)[0]
+    x, y = (tube[tube[:, 2] > tube[:, 2].max() - 0.01][:, :2] - axis[:2]).mean(axis=0)
+    assert x < 0 and y < 0
+    toward = lesson("oil-pump")["column"]["toward"]
+    assert 180 < bearing(*toward[:2]) < 270  # and the color for oil coming in is on it
+
+
+def test_the_teeth_shut_off_every_space(gears):
+    assert max(max(g.touching()) for g in gears) < 0.01
+    sealed = oil("sealed")
+    volume = INFO["dims"]["oil_pump.volume"]
+    assert volume["confidence"] == "published" and f"{volume['value']} " in sealed["turn"]["then"]
+    # What the spaces really give up, over one turn: every space that goes by, from widest to tightest.
+    thick = INFO["dims"]["oil_pump.gear"]["value"] / 25.4
+    area = np.array([g.spaces()[0][1] for g in gears])
+    assert (area.max() - area.min()) * (TEETH - 1) * thick == pytest.approx(volume["value"], rel=0.01)
+
+
+def test_the_oil_shows_only_between_the_gears(model, gears):
+    """Its edges stay inside the metal of both, so nothing but the spaces can show it."""
+    fill = lesson("oil-pump")["column"]
+    far = {}
+    for part in (fill["part"], fill["around"]):
+        p = model.points(part)[:, :2]
+        far[part] = np.hypot(*p.T)
+    inside, outside = far["pump_inner"].max() * fill["reach"][0], far["pump_ring"].max() * fill["reach"][1]
+    assert far["pump_inner"].min() + 0.02 < inside
+    assert max(g.ring.max() for g in gears) + 0.02 < outside < far["pump_ring"].max()
+    teeth = far["pump_inner"][far["pump_inner"] > far["pump_inner"].min() + 0.2]
+    assert inside < teeth.min() - 0.02
+    assert all("(illustration)" in label for label in fill["label"]) and "not a simulation" in fill["note"]
+    shown = [s["id"] for s in lesson("oil-pump")["steps"] if s.get("column")]
+    assert shown == ["sealed"] and "column" not in oil("inlet") and oil("inlet")["ask"]["after"]["column"]  # never before the question is answered
+
+
+def test_the_oils_way_to_the_bearings_follows_the_parts():
+    """And nothing in the lesson claims the model shows pressure."""
+    lit = [layer["lit"] for layer in oil("pressure")["layers"]]
+    assert [next(p for p in ("oil_pan", "pickup", "oil_pump", "oil_filter", "upper_bearings") if p in on) for on in lit] == ["oil_pan", "pickup", "oil_pump", "oil_filter", "upper_bearings"]
+    assert "aren't modeled" in oil("pressure")["deeper"] and "aren't modeled" in oil("inlet")["deeper"]
+    words = " ".join(v for s in lesson("oil-pump")["steps"] for v in strings({k: s[k] for k in s if k not in ("view", "source")}))
+    said = set(re.findall(r"\d+\.\d+", words))
+    assert said == {str(INFO["dims"]["oil_pump.volume"]["value"])}
+
+
 # ------------------------------------------------------------- what is refused
 
 def checked(change, name="fires-next"):
@@ -502,6 +660,24 @@ def test_a_wrong_camshaft_lesson_is_refused(problem, change):
         checked(change, "camshaft")
 
 
+@pytest.mark.parametrize("problem, change", [
+    ("one illustration", lambda _, lesson: lesson.update(column=RAW["four-stroke"]["column"])),
+    ("no `fill` to draw", lambda _, lesson: lesson.pop("fill")),
+    ("no `column` to draw", lambda s, _: s["sealed"].update(column=True)),
+    ("`fill` needs", lambda _, lesson: lesson["fill"].pop("note")),
+    ("serve every cylinder", lambda _, lesson: lesson["fill"].update(part="piston")),
+    ("two halves", lambda _, lesson: lesson["fill"].update(colors=["#f6dc94"])),
+    ("shares of each part", lambda _, lesson: lesson["fill"].update(reach=[0.75, 1.1])),
+    ("says it is an illustration", lambda _, lesson: lesson["fill"].update(label=["Oil in", "Oil out"])),
+    ("shares of the part's reach", lambda s, _: s["behind"]["labels"][0].update(off=[2, 0, 0])),
+    ("does not show", lambda s, _: s["inlet"]["ask"]["after"]["lit"].append("crank")),
+    ("is an estimate", lambda s, _: s["behind"].update(deeper="It has {oil_pump.inner_teeth} teeth.")),
+])
+def test_a_wrong_oil_pump_lesson_is_refused(problem, change):
+    with pytest.raises(ValueError, match=problem):
+        checked(change, "oil-pump")
+
+
 # ------------------------------------------------------- how each part works
 
 NOTES = tomllib.loads(LESSONS["NOTES"].read_text(encoding="utf-8"))
@@ -520,7 +696,7 @@ def packed_notes(given):
 def test_the_index_says_which_parts_have_a_note():
     index = LESSONS["INDEX"].read_text(encoding="utf-8")
     assert LESSONS["listed"](index, LESSONS["OUT"].read_text(encoding="utf-8")) == index, "run `uv run scripts/lessons.py`"
-    assert len(PACKED["notes"]) == 12
+    assert len(PACKED["notes"]) == 13
 
 
 def test_every_note_answers_the_same_questions():

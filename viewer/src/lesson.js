@@ -66,7 +66,10 @@ export class Lesson {
     const { step, layer, answered, bare } = this;
     const look = Object.assign({}, step, ...(step.layers ?? []).slice(0, layer), answered && step.ask.after);
     if (step.names) look.labels = this.names;
-    if (look.column && !bare) look.labels = [...(look.labels ?? []), { say: this.now.column.label }];
+    if (look.column && !bare) {
+      const { label, colors } = this.now.column;
+      look.labels = [...(look.labels ?? []), ...(colors ? label.map((say, half) => ({ say, half, color: colors[half] })) : [{ say: label }])];
+    }
     return look;
   }
 
@@ -96,6 +99,11 @@ export class Lesson {
   /** The chart to show, once it gives nothing away. */
   get chart() {
     return this.step.next && !this.complete ? null : this.step.chart ?? null;
+  }
+
+  /** Whether any step has values or a chart. Without one, no room is kept for them. */
+  get measured() {
+    return this.now.steps.some(({ compare, chart, next, ask }) => compare || chart || next || ask?.hidden != null);
   }
 
   /** The sets in the order they start, folded in two, so each pair is half the order apart. */

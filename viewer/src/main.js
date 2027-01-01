@@ -153,6 +153,7 @@ async function start() {
     lesson = new Lesson({ model, stage, playback }, {
       arrange: (on) => {
         document.documentElement.classList.toggle('lesson', on);
+        document.documentElement.classList.toggle('unmeasured', on && !lesson.measured);
         side.dock(on);
       },
       redrawn: () => {

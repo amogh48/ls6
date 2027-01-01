@@ -10,6 +10,7 @@ const packed = JSON.parse(readFileSync(join(ROOT, 'viewer/public/models/ls6.less
 const lesson = packed.lessons.find((l) => l.id === 'fires-next');
 const four = packed.lessons.find((l) => l.id === 'four-stroke');
 const cam = packed.lessons.find((l) => l.id === 'camshaft');
+const oil = packed.lessons.find((l) => l.id === 'oil-pump');
 const { period, phases } = info.cycle;
 const index = (id) => lesson.steps.findIndex((s) => s.id === id);
 const outer = info.parts.filter((p) => p.outer).map((p) => p.id);
@@ -111,7 +112,7 @@ test.describe('on a computer', () => {
       const want = copies.filter(([id, set]) => (step.parts?.includes(id) ?? true) && (!set || step.sets.includes(set)));
       expect((await visibleCopies(page)).sort()).toEqual(want.map(([id, set]) => nameOf(id, set)).sort());
       const { compare = [], column } = step;
-      const labels = [...(step.labels ?? []), ...(column ? [{ say: lesson.column.label }] : [])];
+      const labels = [...(step.labels ?? []), ...(column ? [lesson.column.label].flat().map((say) => ({ say })) : [])];
       const rows = compare.map((id) => {
         const channel = info.channels.find((c) => c.id === id);
         const sets = channel?.shared ? [null] : step.sets; // one value for both
@@ -471,7 +472,7 @@ test.describe('on a computer', () => {
       for (const [i, step] of lesson.steps.entries()) {
         await doAll(page, step);
         const look = { ...step, ...step.layers?.at(-1), ...step.ask?.after };
-        const named = step.pairs ? 2 : step.places && step.names ? 1 : (look.labels?.length ?? 0) + (look.column ? 1 : 0);
+        const named = step.pairs ? 2 : step.places && step.names ? 1 : (look.labels?.length ?? 0) + (look.column ? [lesson.column.label].flat().length : 0);
         const fits = await page.evaluate(async () => {
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); // drawn at least once
           const boxes = [...document.querySelectorAll('#labels span')].map((e) => e.getBoundingClientRect());
@@ -495,7 +496,8 @@ test.describe('on a computer', () => {
           if (step.beside) await button(page, apart ? 'Side by side' : 'In the engine').click();
           await setSlider(page, '#cycle', at);
           const loose = [...(at === step.at && !apart ? ['crank'] : ['crank', 'rod']), ...(step.outer === 'clear' ? outer : [])]; // seen through, they are only a backdrop
-          const inFrame = step.slice ? [step.slice.part, step.slice.around] : null; // close up on a slice, the rest of the chain runs off the top
+          // Close up, whatever is around the subject runs off the sides: the rest of the chain, or the engine the pump is in.
+          const inFrame = step.slice ? [step.slice.part, step.slice.around] : lesson === oil ? look.view.frame : null;
           expect((await offscreen(page)).filter((name) => !loose.includes(name.split('.')[0]) && (inFrame?.includes(name.split('.')[0]) ?? true)), `${step.id} at ${at}`).toEqual([]);
           const under = await page.evaluate(async () => {
             await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -506,7 +508,7 @@ test.describe('on a computer', () => {
             }
             return [...new Set(hits.filter(Boolean))];
           });
-          expect(under.filter((id) => !(apart && id === 'rod')), `under a label, ${step.id} at ${at}`).toEqual([]);
+          expect(under.filter((id) => !(apart && id === 'rod') && (lesson !== oil || inFrame.includes(id))), `under a label, ${step.id} at ${at}`).toEqual([]);
         }
         if (i < lesson.steps.length - 1) await button(page, 'Next').click();
       }
@@ -1291,6 +1293,94 @@ test.describe('on a computer', () => {
 
   // ----------------------------------------------------------------- links
 
+  test('the oil shows in two colors between the gears once it is asked about, and can be left out', async ({ page }) => {
+    await skipDrawing(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    /** Where the two halves and the gears are, in inches from the middle of the crank. Null while there is no oil. */
+    const halves = () => page.evaluate(() => {
+      const { model } = window.explorer;
+      if (!model.columnMesh) return null;
+      model.root.updateMatrixWorld(true);
+      const points = (mesh) => {
+        const { position } = mesh.geometry.attributes;
+        return Array.from({ length: position.count }, (_, i) => mesh.position.clone().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).divideScalar(0.0254).toArray());
+      };
+      const gears = ['pump_inner', 'pump_ring'].map((id) => points(model.part(id).copies[0].meshes[0]));
+      return { gears, oil: [model.columnMesh, ...model.columnMesh.children].map((m) => ({ color: `#${m.material.color.getHexString()}`, at: points(m) })) };
+    });
+    const names = page.locator('#labels .drawn');
+    await goTo(page, 'inlet', oil);
+    const ask = oil.steps.find((s) => s.id === 'inlet').ask;
+    expect(await halves()).toBeNull(); // it would give the answer away
+    await expect(names).toHaveCount(0);
+    await button(page, ask.choices[1].say).click();
+    await expect(card(page).locator('.reply')).toHaveText(ask.choices[1].reply);
+    await expect(names).toHaveText(oil.column.label);
+    await expect(names.locator('.key')).toHaveCount(2);
+    const before = await halves();
+    expect(before.oil.map((h) => h.color)).toEqual(oil.column.colors);
+    const [inner, ring] = before.gears;
+    const ends = (points, k) => [Math.min(...points.map((p) => p[k])), Math.max(...points.map((p) => p[k]))];
+    for (const [i, { at }] of before.oil.entries()) {
+      // Flat, halfway through the gears, so the metal hides it everywhere but in the spaces.
+      const [back, front] = ends(at, 2);
+      expect(front - back).toBeLessThan(1e-4);
+      for (const gear of [inner, ring]) expect(front).toBeCloseTo((ends(gear, 2)[0] + ends(gear, 2)[1]) / 2, 2);
+      // One half on the side facing the lower left, the other facing away.
+      const across = at.map(([x, y]) => (x + y) * (i ? 1 : -1));
+      expect(Math.min(...across)).toBeGreaterThan(-0.12); // the gears' centers are that far apart at most
+      expect(Math.max(...across)).toBeGreaterThan(2);
+    }
+    // The gears turn and the two sides stay where they are.
+    await setSlider(page, '#cycle', 300);
+    const after = await halves();
+    expect(after.gears).not.toEqual(before.gears);
+    for (const [i, half] of after.oil.entries()) half.at.flat().forEach((v, k) => expect(v).toBeCloseTo(before.oil[i].at.flat()[k], 4));
+    // Left out from the keyboard, it stays out on the next step until it is wanted again.
+    const show = card(page).getByRole('checkbox', { name: oil.column.say });
+    await expect(card(page).locator('.drawn')).toContainText('not a simulation');
+    await show.focus();
+    await page.keyboard.press('Space');
+    expect(await halves()).toBeNull();
+    await expect(names).toHaveCount(0);
+    await button(page, 'Next').click();
+    expect(await halves()).toBeNull();
+    await expect(show).not.toBeChecked();
+    await show.check();
+    expect(await halves()).not.toBeNull();
+    await expect(names).toHaveText(oil.column.label);
+    // It is only ever part of a lesson, and leaves nothing behind.
+    await button(page, 'End lesson').click();
+    expect(await halves()).toBeNull();
+    await expect(names).toHaveCount(0);
+  });
+
+  test('in the gears, each label touches the part it names', async ({ page }) => {
+    await skipDrawing(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await begin(page, oil.title);
+    const check = async (labels) => {
+      await settled(page);
+      for (const { part, off } of labels) {
+        expect(await page.evaluate(({ part, off }) => {
+          const { model, camera } = window.explorer;
+          model.root.updateMatrixWorld(true);
+          const p = model.middle(model.part(part).copies[0], { off }).project(camera);
+          const box = document.getElementById('view').getBoundingClientRect();
+          return window.explorer.partAt(box.left + ((p.x + 1) / 2) * box.width, box.top + ((1 - p.y) / 2) * box.height)?.id;
+        }, { part, off }), `${part} ${off}`).toBe(part);
+      }
+    };
+    for (const { say, labels } of oil.steps[0].layers) {
+      await button(page, say).click();
+      await check(labels ?? []);
+    }
+    for (const step of oil.steps.slice(1, 3)) {
+      await button(page, 'Next').click();
+      await check(step.labels);
+    }
+  });
+
   test('the address follows a lesson, and typing one in opens it', async ({ page }) => {
     await skipDrawing(page);
     const hash = () => page.evaluate(() => location.hash);
@@ -1425,7 +1515,7 @@ test.describe('on a computer', () => {
   });
 });
 
-test('twelve notes stay shut, and unfetched, until one is opened', async ({ page, baseURL }, testInfo) => {
+test('the notes stay shut, and unfetched, until one is opened', async ({ page, baseURL }, testInfo) => {
   const problems = watch(page, baseURL);
   const asked = [];
   page.on('request', (r) => r.url().includes('lessons') && asked.push(r.url()));
@@ -1502,6 +1592,9 @@ for (const { id, title, steps } of packed.lessons) {
         await reach();
         const said = card(page).locator('.reply, .then').filter({ hasText: /./ });
         if (await said.count()) await expect(said.last()).toBeInViewport({ ratio: 0.9 });
+        // A lesson with nothing to read keeps no room for it.
+        if (id === 'oil-pump') expect(await page.locator('#data').evaluate((e) => e.clientHeight)).toBe(0);
+        else expect(await page.locator('#data, #charts.one').evaluateAll((all) => Math.max(...all.map((e) => e.clientHeight)))).toBeGreaterThan(60);
         const chart = page.locator('#charts .wanted .plot');
         if (step.chart) expect(await chart.evaluate((e) => e.clientHeight)).toBeGreaterThan(55);
       });

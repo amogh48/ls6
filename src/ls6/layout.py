@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from . import block, castings, closeout, covers, ends, oiling, timing
+from . import block, castings, closeout, cooling, covers, ends, oiling, timing
 from .kinematics import VALVES, Mechanism, Pose, turn_z
 from .spec import SpecError
 
@@ -405,6 +405,42 @@ class Engine:
 
     def _throttle_bolts(self) -> list[Piece]:
         return self._bolted("throttle_bolt", covers.throttle_spots(self.m), covers.throttle_seat(self.m), FORWARD, at=1)
+
+    # ---------------------------------------------------------- water pump
+
+    def _on_pump(self, *shapes: str, turning: bool = False, trim: str = "") -> list[Piece]:
+        """Shapes drawn about the water pump's shaft. What turns with it is already moved there by its pose."""
+        x, y, z = cooling.place(self.m)
+        spot = np.array([0, 0, z] if turning else [x, y, z])
+        return [Piece(shape, turn_z(0)[0], spot, where="1", trim=shape == trim) for shape in shapes]
+
+    def _water_pump(self) -> list[Piece]:
+        return self._on_pump("water_housing", "water_back", trim="water_back")
+
+    def _water_impeller(self) -> list[Piece]:
+        return self._on_pump("water_impeller", turning=True)
+
+    def _water_pulley(self) -> list[Piece]:
+        return self._on_pump("water_pulley", turning=True)
+
+    def _water_gaskets(self) -> list[Piece]:
+        """Alike. The passenger side's is turned half round."""
+        spot = np.add(cooling.place(self.m), [0, 0, self.m.spec["water_pump.gasket"] / 2])
+        turn = turn_z(0)[0]
+        return [Piece("water_gasket", q, spot, where=f"1.{i}") for i, q in enumerate((turn, turned_round(turn)), 1)]
+
+    def _thermostat_housing(self) -> list[Piece]:
+        return self._on_pump("thermostat_housing")
+
+    def _water_bolts(self) -> list[Piece]:
+        x, y, z = cooling.place(self.m)
+        out = []
+        for shape, spots, seat in (
+            ("water_bolt", cooling.bolt_spots(self.m), self.m.spec["water_pump.bolt_seat"]),
+            ("thermostat_bolt", cooling.thermostat_spots(self.m), cooling.thermostat_seat(self.m)),
+        ):
+            out += self._bolted(shape, [(x + u, y + v) for u, v in spots], z + seat, FORWARD, at=1)
+        return out
 
     # ------------------------------------------------------- cylinder parts
 

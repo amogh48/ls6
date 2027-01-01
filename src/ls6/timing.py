@@ -86,9 +86,14 @@ def front(m: Mechanism) -> float:
     return shoulder(m) + m.spec["block.front_gap"]
 
 
+def floor(m: Mechanism) -> float:
+    """The bottom of the pocket in that face, which holds the chain and everything it runs on."""
+    return front(m) - m.spec["block.timing_pocket"]
+
+
 def plane(m: Mechanism) -> float:
     """The middle of the chain, along the crank."""
-    return front(m) + m.spec["chain.forward"]
+    return floor(m) + m.spec["chain.forward"]
 
 
 def shoulder(m: Mechanism) -> float:
@@ -98,7 +103,7 @@ def shoulder(m: Mechanism) -> float:
 
 def cam_front(m: Mechanism) -> float:
     """The front end of the cam, just behind the plate that holds it in."""
-    return front(m) - m.spec["cam.nose_gap"]
+    return floor(m) - m.spec["cam.nose_gap"]
 
 
 def _teeth(m: Mechanism, which: str, phase: float) -> b.Part:

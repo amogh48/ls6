@@ -16,7 +16,7 @@ An optional Learn tab in the same viewer. Lessons ask first, then let the real m
 | 6.5 Component notes | A closed "How it works" row on 12 part cards | Built |
 | | **Second release** | Published, as pull request 6 |
 | 6.6 Phones | All three lessons on small screens, upright and sideways | Built |
-| | **Third release** | Next, once Amogh says so |
+| | **Third release** | Published, as pull request 7 |
 
 In the list of lessons, the four-stroke one comes first, then "Which cylinder fires next?", then the camshaft.
 

@@ -25,20 +25,21 @@ WORDS = 60  # in one step's text, so a step fits beside the engine without scrol
 LINE = 32  # words in one line of a note
 OPEN = 0.01  # inches of lift. Less than this looks shut.
 
-LESSON = {"id", "order", "title", "about", "phase", "views", "column", "groups", "step"}
+LESSON = {"id", "order", "title", "about", "phase", "views", "column", "fill", "groups", "step"}
 STEP = {
     "id", "title", "text", "at", "sets", "parts", "lit", "outer", "view", "beside", "apart", "labels", "marks", "compare", "chart",
-    "ask", "turn", "flip", "next", "pairs", "names", "deeper", "source", "facts", "column", "layers", "places",
+    "ask", "turn", "flip", "next", "pairs", "names", "deeper", "source", "facts", "column", "fill", "layers", "places",
     "lines", "slice",
 }
 NEEDED = {"id", "title", "text", "at", "sets", "parts", "view"}
 ASK = {"hint", "hidden", "settles", "found", "choices", "after"}
-AFTER = {"lit", "compare", "labels", "view", "column", "parts"}
+AFTER = {"lit", "compare", "labels", "view", "column", "fill", "parts"}
 TURN = {"by", "seconds", "say", "then", "auto", "times", "again"}  # `times` over, with a `then` for each and `again` on the button
-LAYER = {"say", "then", "sets", "parts", "lit", "outer", "view", "labels"}  # each press of its button changes this much of the scene
+LAYER = {"say", "then", "sets", "parts", "lit", "outer", "view", "labels", "fill"}  # each press of its button changes this much of the scene
 PLACES = {"say", "seconds", "items", "then"}  # crank angles to find, by hand or with the button
 SLICE = {"part", "along", "around", "wide"}  # how much of a part to show: as wide as a dimension, centered on another part
 COLUMN = {"part", "along", "reads", "wide", "travel", "ratio", "label", "say", "note"}  # a block of gas to draw over a piston
+FILL = {"part", "around", "along", "toward", "reach", "colors", "label", "say", "note"}  # a flat ring in two colors, seen between two parts
 NEXT = {"say", "seconds", "hidden", "then"}
 PAIRS = {"rows", "then"}
 MARK = {"part", "face", "along", "from", "to", "wide"}
@@ -180,13 +181,17 @@ class Checker:
         for channel in given.get("compare", []):
             self.need(channel == "phase" or channel in self.channels, f"no readout {channel!r}")
         for label in given.get("labels", []):
-            self.only(label, {"part", "set", "say", "side"})
+            self.only(label, {"part", "set", "say", "side", "off"})
+            self.need("off" not in label or (len(label["off"]) == 3 and max(map(abs, label["off"])) <= 1), "`off` is [x, y, z] in shares of the part's reach")
             self.need(label.get("side") in {None, "left", "right"}, f"a label goes left or right: {label}")
             self.need(label["part"] in self.parts and label.get("set") in {None, *sets}, f"nothing to label: {label}")
             self.need("set" in label or label["part"] in self.shared, f"every cylinder has a {label['part']}, so its label needs a `set`")
         self.need(len(given.get("labels", [])) <= 3, "more than three labels")
-        if given.get("column"):
-            self.need(self.column is not None, "the lesson has no `column` to draw")
+        for kind in {"column", "fill"} & set(given):
+            # A lesson has one illustration, of either kind. The viewer calls both a column.
+            self.need(self.column is not None and ("around" in self.column) == (kind == "fill"), f"the lesson has no `{kind}` to draw")
+            out.pop(kind)
+            out["column"] = given[kind]
         if "parts" in given:
             out["parts"] = self.names(given["parts"], groups)
             if set(out["parts"]) == self.parts:
@@ -204,6 +209,15 @@ class Checker:
         values = self.channels[given["reads"]]["values"]
         self.need(abs(max(values) - min(values) - travel) < 0.001, f"{given['reads']} doesn't move by {given['travel']}")
         return {k: given[k] for k in ("part", "along", "reads", "label", "say", "note")} | {"wide": wide, "most": max(values), "rest": round(travel / (ratio - 1), 5), "unit": INCH}
+
+    def filling(self, given: dict) -> dict:
+        """A flat ring in two colors that shows through the spaces between one part and another it turns around."""
+        self.need(set(given) == FILL, f"`fill` needs {sorted(FILL)}")
+        self.need({given["part"], given["around"]} <= self.shared, "`fill` lies between two parts that serve every cylinder")
+        self.need(len(given["colors"]) == len(given["label"]) == 2, "`fill` has two halves, each with a color and a label")
+        self.need(all(0 < share < 1 for share in given["reach"]), "`reach` is measured in shares of each part")
+        self.need(all("(illustration)" in label for label in given["label"]), "says it is an illustration in each label")
+        return given
 
     def step(self, given: dict, groups: dict) -> dict:
         self.only(given, STEP)
@@ -239,7 +253,9 @@ class Checker:
                 c | {k: self.words(c[k]) for k in ("say", "reply")} | ({"parts": self.names(c["parts"], groups)} if "parts" in c else {}) for c in ask["choices"]
             ]
             if "after" in ask:
-                out["ask"]["after"] = self.look(ask["after"], groups, sets)
+                after = out["ask"]["after"] = self.look(ask["after"], groups, sets)
+                then = set(self.names(ask["after"]["parts"], groups)) if "parts" in ask["after"] else shown
+                self.need(set(after.get("lit", [])) | set(after.get("view", {}).get("frame", [])) <= then, "an answer uses a part it does not show")
         if "turn" in given:
             self.only(given["turn"], TURN)
             self.need(0 < given["turn"]["by"] <= self.period, "turns forward, by one cycle at most")
@@ -295,8 +311,9 @@ class Checker:
         self.where = name
         self.only(given, LESSON)
         self.need(given["id"] == name, f"id should be {name!r}")
-        self.column = given.get("column")
-        column = {"column": self.illustration(self.column)} if self.column else {}
+        self.need(not {"column", "fill"} <= set(given), "a lesson has one illustration")
+        self.column = given.get("column") or given.get("fill")
+        column = {"column": self.illustration(given["column"])} if "column" in given else {"column": self.filling(given["fill"])} if "fill" in given else {}
         steps = []
         for step in given["step"]:
             self.where = f"{name}, step {step.get('id', len(steps) + 1)}"

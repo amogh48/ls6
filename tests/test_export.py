@@ -28,6 +28,7 @@ def test_every_part_has_motion_label_and_dimensions(model):
         "oil_pump", "pump_inner", "pump_ring", "pump_bolts", "pickup", "windage_tray", "tray_nuts", "oil_pan", "oil_pan_bolts", "oil_filter",
         *(f"{p}{more}" for p in ("chain_damper", "front_cover", "rear_cover", "valley_cover") for more in ("", "_bolts")),
         "cam_plate", "cam_plate_bolts", "throttle_body", "throttle_bolts",
+        "water_pump", "water_impeller", "water_pulley", "water_gaskets", "water_bolts", "thermostat_housing",
         *(f"{p}_{side}" for p in ("side_bolts", "head", "gasket", "head_bolts", "fuel_rail", "cover", "lifter_trays", "lifter_tray_bolts",
                                    "valve_cover", "valve_cover_bolts", "coil_bracket", "coil_bracket_bolts") for side in ("driver", "passenger")),
     }

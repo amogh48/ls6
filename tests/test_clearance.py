@@ -34,6 +34,8 @@ PIECES += 2 + 2 + 4 + 1 + 1 + 10 + 1 + 12 + 1
 PIECES += (1 + 4) + (1 + 2) + (2 + 8) + (2 + 8) + (1 + 10) + (4 + 4) + (2 + 1 + 8)
 # Coil brackets and bolts, throttle body with its blade and bolts, and a plug, coil and wire for each cylinder.
 PIECES += (2 + 10) + (2 + 3) + 3 * 8
+# Water pump housing and back plate, impeller, pulley, two gaskets, thermostat housing, and bolts for both housings.
+PIECES += 2 + 1 + 1 + 2 + 1 + (6 + 2)
 PAIRS = PIECES * (PIECES - 1) // 2 - 6 * 5 // 2 - 17 * 16 // 2 - 2  # the crank, the cam and each cover are single parts
 
 
@@ -63,7 +65,7 @@ def test_every_pair_is_covered_once(checker, mech):
     every = {frozenset((p, q)) for i, p in enumerate(names) for q in names[i + 1 :]}
     every -= {p for p in every if p <= set(whole) and len({whole[n] for n in p}) == 1}  # pieces of one solid part
     covered = [p for p, _, _ in pairs_of(checker)]
-    assert len(covered) == len(set(covered)) == len(every) == PAIRS == 111948
+    assert len(covered) == len(set(covered)) == len(every) == PAIRS == 119163
     assert set(covered) == every
 
 
@@ -79,12 +81,14 @@ def test_every_joint_is_treated_as_one(checker):
     covers = (1 + 4) + (1 + 2) + (1 + 8) + (1 + 8) + (1 + 10) + (4 + 4) + 2
     # Valve covers and brackets with their bolts. Each coil on a bracket, plug in a head, and wire on both. The throttle body.
     top = (2 + 8) + (2 + 10) + 8 * 4 + (1 + 3)
-    assert kinds.count("contact") == before + oil + covers + top
+    # Both faces of each water pump gasket, the heads of the pump's bolts, and the thermostat housing with its own.
+    water = 2 * 2 + 6 + 1 + 2
+    assert kinds.count("contact") == before + oil + covers + top + water
     assert kinds.count("seat") == 16
     # Each main bearing's halves in the block and cap and against each other, and the cam bearings.
     # What is pressed or clamped together: three on the snout, the balancer's rubber, both sprockets, sensor wheel, flywheel, pinion.
-    # The pump's back plate, two seals, the oil filler and the throttle blade.
-    assert kinds.count("fixed") == 8 * 4 + 10 + 10 + 5 + 5 + (3 + 2 + 1 + 1 + 2 + 1) + (1 + 2 + 1 + 1)
+    # The oil pump's back plate, two seals, the oil filler, the throttle blade, and the water pump's back plate and pulley.
+    assert kinds.count("fixed") == 8 * 4 + 10 + 10 + 5 + 5 + (3 + 2 + 1 + 1 + 2 + 1) + (1 + 2 + 1 + 1) + (1 + 1)
     # Two rods side by side on each journal, the crank and cam in their bearings, bolts through holes.
     # Each link on the next, every link on both sprockets, and bolts in the cam, crank flange, snout, first web and block.
     before = 8 * 9 + 4 + (4 * 10 + 4) + 5 + 30 + 30 + 20 + 10 + (60 + 120) + (3 + 6 + 1 + 1 + 2)
@@ -95,7 +99,9 @@ def test_every_joint_is_treated_as_one(checker):
     # The cam's nose in its plate, both seals, bolts in the block, and sixteen lifters in their trays.
     covers = 1 + 2 + (4 + 2 + 8 + 8 + 10 + 4) + 16
     # Bolts from the valve covers into the heads, from the brackets into the covers, and in the manifold.
-    assert kinds.count("fit") == before + oil + covers + (8 + 10 + 3)
+    # The water pump's shaft in its housing, its bolts in the block and against both gaskets, and two in the housing.
+    water = 1 + 6 + 2 * 6 + 2
+    assert kinds.count("fit") == before + oil + covers + (8 + 10 + 3) + water
 
 
 @pytest.mark.long

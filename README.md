@@ -1,23 +1,23 @@
 # LS6 explorer
 
-An interactive 3D model of the 2002 Corvette Z06's LS6 engine, from the oil pan to the red engine covers, with the crankshaft, camshaft, pistons, rods and valvetrain working inside. The timing chain and oil pump turn behind the front cover, and the flywheel and starter are at the back. Each spark plug flashes as its cylinder fires. One crank angle drives every part. Turn it through the full 720° cycle, pull the parts away from each other while they keep moving, or show one cylinder at a time. Tap any part to see its dimensions and where each number came from.
+An interactive 3D model of the 2002 Corvette Z06's LS6 engine, from the oil pan to the red engine covers, with the crankshaft, camshaft, pistons, rods and valvetrain working inside. The water pump is bolted to the front, with the timing chain and oil pump turning behind the cover next to it. The flywheel and starter are at the back. Each spark plug flashes as its cylinder fires. One crank angle drives every part. Turn it through the full 720° cycle, pull the parts away from each other while they keep moving, or show one cylinder at a time. Tap any part to see its dimensions and where each number came from.
 
 The page opens on the complete engine. **Solid**, **See-through** and **Off** decide how the block, heads and covers are drawn, so you can watch what happens inside. The flashes show in the last two.
 
 Two charts follow the crank. One shows valve lift for the cylinder you picked. The other shows which stroke each of the eight is on, in firing order.
 
-The **Learn** tab holds short lessons that use the model itself. The first shows why a four-stroke engine needs two turns of the crank. The second asks which of two cylinders fires next, and ends with the firing order of all eight. The third starts at one moving valve and follows the push back, part by part, to the camshaft and the crank. They work on phones too, held upright or sideways. [More about lessons](#lessons).
+The **Learn** tab holds short lessons that use the model itself. The first shows why a four-stroke engine needs two turns of the crank. The second asks which of two cylinders fires next, and ends with the firing order of all eight. The third starts at one moving valve and follows the push back, part by part, to the camshaft and the crank. The fourth opens the front of the engine and shows how two gears move its oil. They work on phones too, held upright or sideways. [More about lessons](#lessons).
 
-The cards of 12 main components also have a **How it works** row: what the part does, what drives it, what it drives, and what would go wrong without it. Most have a button that opens the lesson step where you can see it working.
+The cards of 13 main components also have a **How it works** row: what the part does, what drives it, what it drives, and what would go wrong without it. Most have a button that opens the lesson step where you can see it working.
 
 It's a static page, built for desktop Chrome and iPhone Safari.
 
 > [!IMPORTANT]
-> **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, compression ratio and head volumes match the published ones, the cylinders fire in the right order, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 775 of the 865 dimensions are estimates, and [every one is listed below](#estimated-items).
+> **The tests prove that the model matches its own data file and that the mechanism holds together.** Displacement, valve lift, valve timing and piston height come out as listed, compression ratio and head volumes match the published ones, the cylinders fire in the right order, and nothing collides. **They do not prove that the estimated shapes match a real LS6.** 869 of the 971 dimensions are estimates, and [every one is listed below](#estimated-items).
 
 **See it live:** <https://amogh48.github.io/ls6/>
 
-**Status:** everything described above is finished, and runs smoothly on a real iPhone. The exhaust manifolds, water pump, belt-driven accessories and clutch aren't modeled.
+**Status:** everything described above is finished. The engine has run smoothly on a real iPhone, but the water pump and the oil pump lesson haven't been tried on one yet. The exhaust manifolds, belt, belt-driven accessories and clutch aren't modeled.
 
 This is an unofficial, personal project. Corvette and Z06 are trademarks of General Motors, which has no part in it.
 
@@ -88,7 +88,7 @@ npm run build
 npm test
 ```
 
-The second line downloads the test browsers and is only needed once. `npm test` checks the built site, so build first. On an 8-core PC, `uv run ls6-check` takes about nine minutes, `uv run pytest` about fifteen and `npm test` about four. On a smaller machine, use `uv run pytest -n 2`.
+The second line downloads the test browsers and is only needed once. `npm test` checks the built site, so build first. On an 8-core PC, `uv run ls6-check` takes about nine minutes, `uv run pytest` about fifteen and `npm test` about five. On a smaller machine, use `uv run pytest -n 2`.
 
 | What is tested | How |
 |---|---|
@@ -105,6 +105,7 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | Rocker and pushrod | The linkage is rebuilt from the printed numbers in `reports/rocker.md` and must close within 0.002 in |
 | Timing chain | The teeth on the finished sprockets are counted, 22 and 44, and the crank must turn exactly twice for each turn of the cam. All 60 links must stay one length and joined, with every pin on a sprocket sitting in a tooth gap |
 | Oil pump | The spaces between the finished gears must open and close by 0.95 cubic inches a turn, within 2%. The outer gear must turn exactly 8/9 as fast as the crank |
+| Water pump | The published depths, pulley and bolt spacing are measured from the exported shapes. All six bolts must end in solid block. The passages must lead from hose to port without leaking or joining each other, and the pulley must turn opposite to the crank |
 | Oil pan | Its lengths and depths are measured on the exported shape, and it must sit flush with the back of the block |
 | Cover bolts | Every bolt with a published length must reach thread without touching the bottom of its hole |
 | Spark plugs and wires | The gap must measure 0.040 in, and each wire must join its own cylinder's plug and coil |
@@ -112,16 +113,16 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | Balancer, crank ends, flywheel | The published sizes and positions are measured from the finished shapes. The flywheel's volume must come to the listed 24.4 lb |
 | 24x sensor wheel | Scanned a quarter of a degree at a time, the way a sensor sees it. Its two rows must fill each other's gaps |
 | Starter | The pinion must rest clear of the ring gear, roll through a whole tooth freely if slid back, and jam if moved closer |
-| No collisions | All 111,948 pairs of pieces, every degree, assembled. All drawn parts again, fully exploded |
+| No collisions | All 119,163 pairs of pieces, every degree, assembled. All drawn parts again, fully exploded |
 | The checks themselves | A mistimed cam, one mistimed cylinder, a tight bearing, loose and tight ball sockets and a misplaced valve must all be caught |
 | Covers | The lettering must read the right way round on both sides, with the fuel line slot on the driver cover and the oil hole on the passenger one |
 | Packing | Every triangle and shading direction in the compressed file must match the shape it was made from |
-| Lessons | The right answer, the swap after one turn, the crank and cam marks, the firing order, the four pairs and the numbers in the words are measured from the exported parts. Which valves are open in each stroke, the angles where they open and shut, and the size of the gas illustration are too. So are the camshaft lesson's lifter rise and valve lift, at every degree, and the one lobe in its slice. 87 kinds of mistake in a lesson or a note must be refused |
+| Lessons | The right answer, the swap after one turn, the crank and cam marks, the firing order, the four pairs and the numbers in the words are measured from the exported parts. Which valves are open in each stroke, the angles where they open and shut, and the size of the gas illustration are too. So are the camshaft lesson's lifter rise and valve lift, at every degree, and the one lobe in its slice. In the oil pump lesson, every space between the gears is measured at every degree: where it grows, where it shrinks and how tightly the teeth close it off. 98 kinds of mistake in a lesson or a note must be refused |
 | Lessons in the page | Every step's scene and values, what stays hidden before you answer, pausing, resizing, links, the keyboard, and reduced motion. Ending from any step must put back the view, camera and controls exactly |
 | Lessons on a phone | Every step of every lesson, upright and sideways. Back, Next, Play and the slider must stay in reach, no value may be cut off, and the engine must keep one size of window throughout. Pausing and ending must give back the exact view |
 | Side by side | Each half must show only its own cylinder, from the same angle and lit the same way. A click must pick the cylinder in that half |
 | A slice of a part | From four directions, whatever is drawn must be what a click there finds, and the cut faces must have the right area |
-| Notes on parts | All 12 open on their cards with their sources, on a computer and on both phone sizes. Nothing is fetched until the first one opens. Each button must open its step, and ending the lesson must bring back the card and the exact view |
+| Notes on parts | All 13 open on their cards with their sources, on a computer and on both phone sizes. Nothing is fetched until the first one opens. Each button must open its step, and ending the lesson must bring back the card and the exact view |
 | Next to fire | Eight presses must give the published order, 90° apart, however fast they come |
 | Data rules | Every number has a source and a confidence level, and calculated values are recomputed |
 | Stale files | The model, the lessons, both reports and this file's estimates must match the current data and code |
@@ -140,6 +141,7 @@ The second line downloads the test browsers and is only needed once. `npm test` 
 | [src/ls6/parts.py](src/ls6/parts.py) | The moving parts' shapes, in build123d |
 | [src/ls6/block.py](src/ls6/block.py), [castings.py](src/ls6/castings.py), [covers.py](src/ls6/covers.py) | The block and its caps, the heads and gaskets, and the intake, fuel rails and covers |
 | [src/ls6/oiling.py](src/ls6/oiling.py) | The oil pump, pickup tube, windage tray, pan and filter |
+| [src/ls6/cooling.py](src/ls6/cooling.py) | The water pump, its pulley and gaskets, and the thermostat housing |
 | [src/ls6/closeout.py](src/ls6/closeout.py) | The front, rear, valley and valve covers and what they hide, the ignition parts and the throttle body |
 | [src/ls6/timing.py](src/ls6/timing.py) | The chain's path, its links and both sprockets |
 | [src/ls6/ends.py](src/ls6/ends.py) | The crank's snout and flange, balancer, sensor wheel, flywheel and starter |
@@ -167,7 +169,7 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **Each shape is stored once, then compressed.** Every cylinder points to the same shapes and the same motion. [meshoptimizer](https://github.com/zeux/meshoptimizer) then packs the file without rounding anything, and the browser unpacks it. Corner positions are stored in steps of at most 0.0006 in.
 
-**Collision results are reused only when the motion matches.** Many of the 111,948 pairs repeat, such as each cylinder's piston and valve. Pairs with the same shapes and the same relative motion at all 720 degrees are tested once. Any pair that moves differently gets its own test.
+**Collision results are reused only when the motion matches.** Many of the 119,163 pairs repeat, such as each cylinder's piston and valve. Pairs with the same shapes and the same relative motion at all 720 degrees are tested once. Any pair that moves differently gets its own test.
 
 **A real linkage.** Lift travels from lobe to roller, lifter, pushrod, rocker and valve. It isn't lobe lift times 1.7. The ratio does come out flat at 1.700, but only because the rocker estimates were chosen that way. It says nothing about a real rocker.
 
@@ -203,6 +205,12 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **The block's front and rear faces were placed to fit the oil pan.** A drawing gives a 21.66 in pan that ends flush with the back of the block. The block's own listed length stayed the same.
 
+**The front of the block has a pocket for the timing chain.** A drawing puts the back of the water pump 0.54 in from the block, and a listing gives the stock front cover a depth of about half an inch. The chain can only fit under that cover if it sits mostly inside the block. So the front face is 0.5 in ahead of the pocket's floor, where the chain and oil pump are mounted. That's worked out from two depths. No drawing found shows the pocket itself.
+
+**The water pump turns without its belt.** On a real engine, a belt runs over its smooth pulley and turns it the opposite way to the crank. Published pulley sizes give about 1.25 turns for each turn of the crank. The model uses exactly 1.25, because the pump's six vanes then look the same each time the cycle restarts. The cards say the belt isn't modeled.
+
+**The water pump is hollow for a reason.** Its housing is drawn as walls around its two sets of passages: cool water in to the impeller and out of the lower ports, and hot water in through the upper ports and out to the radiator. A test checks that the two never meet. The route comes from GM's installation guide, as quoted on a forum.
+
 **The spark is drawn later than a real one, and lasts longer.** A real plug fires a little before its piston reaches the top, by an amount that changes with speed and load. The flash starts at the top and fades over 30° so that you can see it.
 
 **The covers are drawn from photos.** Their sizes and lettering are estimates. The metal covers, coils and wires go clear in See-through, because they sit in front of the rockers. The spark plugs stay.
@@ -216,6 +224,8 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 **Lessons hide an answer until you've had a go at it.** Stroke names, valve readings and the spark flash stay out of sight, and turning the crank past the answer counts as finding it. The valves themselves are never hidden, because they are the clue.
 
 **The gas in the four-stroke lesson is an illustration, and says so.** Without it, "squeeze" is hard to see. It's one see-through block above the piston, sized by the published bore, stroke and compression ratio and tinted by stroke. Its label calls it an illustration, a line in the card says it isn't a simulation, and a checkbox removes it. It appears only in that lesson.
+
+**The oil in the oil pump lesson is an illustration too.** It's a flat ring in two colors, hidden inside the metal of both gears, so it shows only where there really is a space. The colors stay put while the gears turn: one for the side where the spaces grow, one for the side where they shrink. It has the same kind of label, note and checkbox as the gas.
 
 **Lessons look through a longer lens.** The two cylinders in "Which cylinder fires next?" sit at different distances from the front of the engine. Seen from further away, they come out the same size and height, so the only visible difference is the valves.
 
@@ -231,9 +241,9 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 
 **On a phone, a lesson sits under the engine instead of sliding over it.** The parts list slides up over the controls, but a lesson needs the slider and the card at the same time. Held upright, the engine keeps about 40% of the height, the same at every step, and the buttons stay at the bottom while the card scrolls. Names go in a row under the engine when that lets it be drawn bigger.
 
-**The GLB is in git and the built site isn't.** The page can then be built without the CAD tools. Each committed version adds about 1.9 MB to the history for good, so commit it at milestones.
+**The GLB is in git and the built site isn't.** The page can then be built without the CAD tools. Each committed version adds about 2 MB to the history for good, so commit it at milestones.
 
-**The site must stay under 3 MB, uncompressed.** The model is 1.9 MB of its 2.2 MB limit, and the whole site is 2.7 MB. Lessons have their own limit of 120,000 bytes, shared with the notes, and load only when someone opens the Learn tab or a **How it works** row.
+**The site must stay under 3 MB, uncompressed.** The model is 2.0 MB of its 2.2 MB limit, and the whole site is 2.8 MB, so the next large part will need simpler shapes elsewhere or a higher limit. Lessons have their own limit of 120,000 bytes, shared with the notes, and load only when someone opens the Learn tab or a **How it works** row.
 
 ## Known limits
 
@@ -244,16 +254,17 @@ Lengths are in inches. Crank angle 0 is cylinder 1 at top dead center, starting 
 - **Lifter seat height absorbs other errors.** It is set to whatever closes the linkage, so a mistake in any other valvetrain estimate ends up there.
 - **The outsides of the castings are drawn, not measured.** The block, heads, intake and covers should look like an LS6, but only their working surfaces have sources: bores, decks, bearing housings, ports, chambers and bolts.
 - **The oil pan may not be the LS6's own.** Its drawing is labeled "Corvette LS1". Nothing found proves the 2002 LS6 pan matches it, so its figures are marked estimated.
+- **The water pump's height is scaled, and its casting is drawn from pictures.** Its depths, pulley, hose sizes and bolts have sources. How far it sits above the crank was read off a front view drawn to scale, and the bolt positions off a drawing of the pump. The bearing, seal and thermostat inside it aren't modeled.
 - **The throttle doesn't move.** Its blade is drawn nearly shut.
 - **The crank is simplified.** No source gave the real counterweight shapes, or the lengths of the snout and its key.
 - **The sensor wheel's starting position is a guess.** The order of its wide and narrow teeth has a source, but which tooth passes the sensor at top dead center doesn't. No source gave its diameter either.
 - **Some sizes were only seen in search results,** because the pages refused automated reading. Their entry in the list of sources says so, and each one is marked estimated.
-- **Some parts aren't modeled.** Among them are the exhaust manifolds, water pump, belt, alternator, power steering pump, A/C compressor, clutch, sensors, wiring harness, dipstick and engine mounts. The block has no water jackets or oil passages, and the covers have no gaskets. The rocker rail is drawn as part of the head, though the real one is a separate steel strip.
-- **Lessons show motion, not combustion.** The model has no gas, pressure or force. Lessons explain those in words and never claim the engine shows them. The block of gas in the four-stroke lesson follows the piston and nothing else. Its flat top ignores the shape of the combustion chamber, so the shut valves reach into it slightly.
+- **Some parts aren't modeled.** Among them are the exhaust manifolds, belt, alternator, hoses, power steering pump, A/C compressor, clutch, sensors, wiring harness, dipstick and engine mounts. The block has no water jackets or oil passages, and the covers have no gaskets. The rocker rail is drawn as part of the head, though the real one is a separate steel strip.
+- **Lessons show motion, not combustion.** The model has no gas, pressure or force. Lessons explain those in words and never claim the engine shows them. The block of gas in the four-stroke lesson follows the piston and nothing else. Its flat top ignores the shape of the combustion chamber, so the shut valves reach into it slightly. The oil pump lesson has no oil in it either, only two colors behind the gears. Oil passages, pressure and the relief valve are explained in words, with sources.
 - **Lessons are tighter on a phone.** Longer steps have to be scrolled, and the speed setting is hidden until the lesson is paused or ended. The layout has been tried on one iPhone only.
 - **Parts are rigid.** There's no lifter hydraulics, valvetrain flex or valve float. The lifter rollers don't spin, and the rings stop just short of the bore wall.
 - **Some parts pass through each other partway through the explode**, such as the rod and crank. They are clear when assembled and when fully apart.
-- **Speed has been tried on one iPhone only.** The full engine was smooth there. It draws about 820,000 triangles, or 950,000 in See-through. Older phones may not manage it, and see-through parts take the most work to draw. If a phone struggles, simplify the springs first. They are the largest share.
+- **Speed has been tried on one iPhone only.** The full engine was smooth there. It now draws about 830,000 triangles, or 970,000 in See-through. Older phones may not manage it, and see-through parts take the most work to draw. If a phone struggles, simplify the springs first. They are the largest share.
 - **The automated iPhone tests are simulated.** They use WebKit on Windows with made-up touches, which isn't Safari on a phone. After changing the viewer, try it by hand: drag, pinch, tap a part, pick a cylinder, switch charts, rotate the phone, and switch apps and back.
 - **A browser test hung once.** A click on a cylinder button timed out in the sideways phone tests. It hasn't happened again, including in 12 repeats, and the cause is unknown.
 - **On a phone held sideways, the panel scrolls.** The whole firing-order chart doesn't fit under the lift chart.
@@ -264,9 +275,9 @@ Measurements from a real LS6 would improve the model most. The ones that matter 
 
 At the ends and underneath, the most useful ones are the crank flange's distance behind the block, the oil pan's width and side pockets, the sensor wheel's diameter, and where the front cover's bolts sit.
 
-After that, the exhaust manifolds and water pump would fill the largest gaps on the outside.
+After that, the exhaust manifolds and the belt with its accessories would fill the largest gaps on the outside. For the water pump, its height above the crank and its bolt positions matter most.
 
-The three planned lessons are finished. [MILESTONE-6.md](MILESTONE-6.md) records the choices behind them and what is still open. [MILESTONE-5.md](MILESTONE-5.md) and [OVERNIGHT.md](OVERNIGHT.md) record how the engine itself was finished.
+[MILESTONE-7.md](MILESTONE-7.md) records the choices behind the water pump and the oil pump lesson, and what is still open. [MILESTONE-6.md](MILESTONE-6.md) does the same for the first three lessons. [MILESTONE-5.md](MILESTONE-5.md) and [OVERNIGHT.md](OVERNIGHT.md) record how the engine itself was finished.
 
 ## Estimated items
 
@@ -283,7 +294,7 @@ A few estimates aren't numbers:
 
 <!-- estimates:start -->
 
-**775 of the 865 dimensions are estimates.**
+**869 of the 971 dimensions are estimates.**
 
 **Layout**
 
@@ -299,11 +310,10 @@ A few estimates aren't numbers:
 | Bore length | 5.4 in | Chosen. |
 | Block length | 20.43 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). The source names no end points. |
 | Block width | 18.11 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). The source names no end points. |
-| Block past the rear main | 1.0775 in | Chosen. Set with the front face so a 21.66 pan reaches from the rear face to just behind the balancer. |
+| Block past the rear main | 1.0775 in | Chosen. Set so a 21.66 pan reaches from the rear face to just behind the balancer. |
 | Block behind the rear main journal, inside the crankcase | 0.02 in | Chosen. |
 | Deck past the bore center, outboard | 2.95 in | Chosen. |
 | Bank outer wall | 3.6 in | Chosen. |
-| Driver side deck overhang | 2.4 in | Chosen. |
 | Valley floor | 9.65 in | Chosen. |
 | Skirt from center | 4.85 in | Chosen. |
 | Top of the straight skirt | 0.2 in | Chosen. |
@@ -326,14 +336,13 @@ A few estimates aren't numbers:
 | Top of the lifter bores | 6.6 in | Chosen. |
 | Lifter pocket width | 1.1 in | Chosen. |
 | Lifter pocket past the bore center | 1.55 in | Chosen. |
-| Front head bolt bosses | 0.65 in | Chosen. Flush with the front face, where the timing cover seals. |
-| Front head bolt boss depth | 3.4 in | Chosen. |
 | Bolt holes past the bolt | 0.15 in | Chosen. |
 | Side bolt seats | 0.85 in | Chosen. |
 | Core plugs | 1.6 in | Chosen. |
 | Core plug recess | 0.12 in | Chosen. |
 | Core plugs below deck | 2.4 in | Chosen. |
-| Block past the front main | 0.3475 in | Chosen. Set so the front head bolts stay inside the block, and the pan fits behind the balancer. |
+| Block past the front main | 0.8475 in | From [Racing Cars wiki, LS1.R 366, street engine figures quoting LS1Tech](http://tech-racingcars.wikidot.com/chevrolet-small-block-iii-ls1-r-366). What is left of the block's length. |
+| Timing pocket depth | 0.5 in | Chosen. Inferred, not seen in any drawing. The chain can only fit under a cover half an inch deep if it sits mostly inside the block. |
 
 **Main bearing caps and bolts**
 
@@ -498,7 +507,7 @@ A few estimates aren't numbers:
 | Crank boss past the flange | 0.3125 in | From [LS1Tech, measurements of a 2002 LS1 crank](https://ls1tech.com/forums/generation-iii-internal-engine/1849447-i-need-measurement-ls1-crank-please.html). The same owner measured 19/32 from the block. |
 | Pilot bearing bore | 43.3 mm | From [LS1Tech, measurements of a 2002 LS1 crank](https://ls1tech.com/forums/generation-iii-internal-engine/1849447-i-need-measurement-ls1-crank-please.html). The outside of pilot bearing 12557583. |
 | Pilot bearing bore depth | 0.75 in | Chosen. Holds the 13 mm bearing, which isn't drawn. |
-| Crank snout length | 2.8825 in | From [ICT Billet, LS Crank Pulley and Harmonic Balancer Swap Guide](https://ictbillet.com/pages/auto-parts/ls-crank-pulley-harmonic-balancer-swap-guide). |
+| Crank snout length | 3.3825 in | From [ICT Billet, LS Crank Pulley and Harmonic Balancer Swap Guide](https://ictbillet.com/pages/auto-parts/ls-crank-pulley-harmonic-balancer-swap-guide). |
 | Snout key width | 0.1875 in | From [Professional Products, LS-1 damper instructions](https://cdn.shopify.com/s/files/1/0624/0183/9350/files/LS-1_Instructions_Rev_11_08_22.pdf). The key a keyed aftermarket damper uses. It holds only the timing sprocket here, because the stock balancer has no keyway. |
 | Snout key above the snout | 0.09 in | Chosen. |
 | Snout key length | 1.1 in | Chosen. |
@@ -578,7 +587,7 @@ A few estimates aren't numbers:
 | Lobe half-width at zero lift, cam degrees | 80° | Chosen. |
 | Cam core | 1.15 in | Chosen. |
 | Cam center drilling | 0.62 in | Chosen. |
-| Cam end behind the block face | 0.02 in | Chosen. The retainer plate on that face keeps the cam from sliding forward. |
+| Cam end behind the timing pocket floor | 0.02 in | Chosen. The retainer plate on that floor keeps the cam from sliding forward. |
 
 **Lifter**
 
@@ -730,7 +739,7 @@ A few estimates aren't numbers:
 | Timing chain pin | 0.14 in | Chosen. |
 | Chain pin clearance, on diameter | 0.003 in | Chosen. |
 | Chain pin past its plate | 0.03 in | Chosen. |
-| Timing chain ahead of the block | 0.43 in | Chosen. Leaves room for the cam retainer plate behind it and the oil pump in front. |
+| Timing chain ahead of the pocket floor | 0.43 in | Chosen. Leaves room for the cam retainer plate behind it and the oil pump in front. |
 
 **Timing sprockets**
 
@@ -875,7 +884,7 @@ A few estimates aren't numbers:
 | Pump inner gear on the crank sprocket | 0.0015 in | Chosen. The real ones have splines, not drawn. |
 | Pump outer ring | 3.72 in | Chosen. |
 | Pump body | 4.17 in | Chosen. |
-| Oil pump ahead of the block | 0.74 in | Chosen. Just clear of the timing chain. |
+| Oil pump ahead of the timing pocket floor | 0.74 in | Chosen. Just clear of the timing chain. |
 | Pump back plate | 0.12 in | Chosen. |
 | Pump front wall | 0.16 in | Chosen. |
 | Pump body around the crank, each side | 0.05 in | Chosen. |
@@ -1006,7 +1015,7 @@ A few estimates aren't numbers:
 | Chain damper half width | 1.55 in | Chosen. |
 | Chain damper bar | 0.35 in | Chosen. |
 | Chain damper pads | 0.25 in | Chosen. |
-| Chain damper pads ahead of the block | 0.65 in | Chosen. |
+| Chain damper pads ahead of the pocket floor | 0.65 in | Chosen. |
 | Chain damper bolts from center | 0.9 in | Chosen. |
 | Chain damper bolt seats | 0.2 in | Chosen. |
 | Chain damper bolt recesses | 0.66 in | Chosen. |
@@ -1017,12 +1026,12 @@ A few estimates aren't numbers:
 |---|---|---|
 | Front cover inside, around the cam sprocket | 2.87 in | Chosen. |
 | Front cover inside half width at the pan | 3.95 in | Chosen. |
-| Front cover wall | 0.15 in | Chosen. |
-| Front cover flange | 0.45 in | Chosen. |
+| Front cover wall | 0.11 in | Chosen. |
+| Front cover flange | 0.18 in | Chosen. Thin enough that the bolt heads stay behind the water pump. |
 | Front cover flange past the space inside | 0.38 in | Chosen. |
 | Front cover bolt lugs | 0.66 in | Chosen. |
-| Front cover depth | 1.68 in | Chosen. |
-| Front cover depth over the cam | 1.2 in | Chosen. |
+| Front cover depth | 1.18 in | Chosen. |
+| Front cover depth over the cam | 0.49 in | From [Race Tools Direct, a front cover kit that gives the stock cover's depth](https://racetoolsdirect.com/product/gm-performance-parts-timing-cover-ls-front-distributor-drive-cover-1-piece-aluminum-gm-ls-series-kit/). A seller puts the stock cover at approximately half an inch. The water pump sits right in front of it. |
 | Front cover step height | 2.9 in | Chosen. |
 | Front cover bottom bar | 0.25 in | Chosen. |
 | Front cover bottom bar width | 0.6 in | Chosen. |
@@ -1211,6 +1220,112 @@ A few estimates aren't numbers:
 | Throttle position sensor | 0.55 in | Chosen. |
 | Throttle motor housing past the body | 1 in | Chosen. |
 | Throttle motor below the shaft | 0.9 in | Chosen. |
+
+**Water pump**
+
+| Item | Value | Basis |
+|---|---|---|
+| Water pump above the crank | 7.3 in | From [ICT Billet, LS swap guide for brackets, a front view drawn to scale](https://www.ictbillet.com/pages/subcategory/ict-billet-ls-swap-guide-for-bracket-locator). Scaled from the drawing, where it reads between 7.2 and 7.4. No printed figure was found. |
+| Water pump turns for each crank turn | 1.25 | From [ICT Billet, LS Crank Pulley and Harmonic Balancer Swap Guide](https://ictbillet.com/pages/auto-parts/ls-crank-pulley-harmonic-balancer-swap-guide), [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Opposite to the crank. The two pulleys and a belt about 0.03 thick at its cords give 1.247. |
+| Water pump impeller | 3.75 in | Chosen. Listed for a later Corvette pump. |
+| Water pump bolt seats | 2.45 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump upper bolts, sideways | 3.24 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump upper bolts, upward | 1.73 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outer bolts, sideways | 4.84 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing, then moved 0.05 to clear the head bolts. |
+| Water pump outer bolts, upward | 0.13 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing, then moved 0.05 to clear the head bolts. |
+| Water pump lower bolts, sideways | 3.56 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing, then moved 0.05 to clear the head bolts. |
+| Water pump lower bolts, upward | -1.16 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing, then moved 0.05 to clear the head bolts. |
+| Water pump bolt bosses | 0.66 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump pads around their bolts | 0.42 in | Chosen. |
+| Water pump gaskets | 0.05 in | Chosen. |
+| Water pump wall | 0.14 in | Chosen. |
+| Water pump webs | 0.55 in | Chosen. |
+| Water pump webs ahead of the block | 0.8 in | Chosen. |
+| Water pump web corner at the outlet | 0.5 in | Chosen. |
+| Water pump impeller chamber | 4.1 in | Chosen. |
+| Water pump chamber front | 1.45 in | Chosen. |
+| Water pump back plate | 0.14 in | Chosen. |
+| Water pump opening to the impeller | 1.9 in | Chosen. |
+| Water pump inlet passage at the impeller | 2.05 in | Chosen. |
+| Water pump upper ports | 0.9 in | Chosen. |
+| Water pump upper ports, sideways | 3.75 in | Chosen. |
+| Water pump upper ports, upward | 0.95 in | Chosen. |
+| Water pump lower ports | 0.8 in | Chosen. Square. Owners describe the lower openings in the block that way. |
+| Water pump lower ports, sideways | 3.95 in | Chosen. |
+| Water pump lower ports, upward | -0.15 in | Chosen. |
+| Water pump ports in the pads | 0.7 in | Chosen. |
+| Water ports in the block | 0.3 in | Chosen. Shallow recesses. The passages behind them are not modeled. |
+| Water pump side passages | 0.72 in | Chosen. |
+| Water pump side passages ahead of the block | 1.07 in | Chosen. |
+| Water pump side passage bends | 0.55 in | Chosen. |
+| Water pump driver return passage, sideways | 2.55 in | Chosen. |
+| Water pump driver return passage, upward | 1.2 in | Chosen. |
+| Water pump return passage over the top, sideways | 1.3 in | Chosen. |
+| Water pump return passage over the top, upward | 2.85 in | Chosen. |
+| Water pump passenger return passage, sideways | 4.25 in | Chosen. |
+| Water pump passenger return passage, upward | 1.9 in | Chosen. |
+| Water pump outlet tower | 1.7 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outlet tower, sideways | 3.5 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outlet tower ahead of the block | 1.69 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outlet tower top | 3.92 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outlet tower bottom | 2.4 in | Chosen. |
+| Water pump outlet, sideways | 2.9 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outlet, upward | 3.19 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump outlet ahead of the block | 5.4 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump hose tube wall | 0.08 in | Chosen. |
+| Water pump inlet, sideways | 7.54 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump inlet, upward | -2.05 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump inlet face | 1.75 in | Chosen. |
+| Water pump inlet passage | 1 in | Chosen. |
+| Water pump inlet passage bends | 0.7 in | Chosen. |
+| Water pump inlet passage ahead of the block | 1 in | Chosen. |
+| Water pump inlet passage, level part | 5.2 in | Chosen. |
+| Water pump inlet passage, last bend | 1.6 in | Chosen. |
+| Water pump snout | 1.7 in | Chosen. |
+| Water pump snout ahead of the block | 4.4 in | Chosen. It carries the shaft inside the pulley. The bearing and seal are not modeled. |
+| Water pump shaft | 0.75 in | Chosen. |
+| Water pump shaft in the housing, each side | 0.002 in | Chosen. |
+| Water pump impeller ahead of the block | 0.74 in | Chosen. |
+| Water pump impeller depth | 0.62 in | Chosen. |
+| Water pump impeller disc | 0.1 in | Chosen. |
+| Water pump impeller hub | 1.1 in | Chosen. |
+| Water pump impeller vane | 0.1 in | Chosen. |
+| Water pump impeller vanes start | 0.5 in | Chosen. |
+| Water pump impeller vane sweep | 40° | Chosen. How far each vane trails from its root to its tip. |
+| Water pump pulley wall | 0.12 in | Chosen. |
+| Water pump pulley face | 6.22 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump pulley, where its round shoulder ends | 2 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump pulley shoulder, front | 5.92 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump pulley, flat around the hub | 0.77 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump hub hex, across corners | 1.06 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump hub hex, front | 7 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump ears | 0.3 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump ear holes | 0.33 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump upper ear, sideways | 5.05 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump upper ear, upward | 2.82 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump lower ear, sideways | 7.02 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Water pump lower ear, upward | 0.87 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Heater hose tube, upper | 0.62 in | Chosen. |
+| Heater hose tube, lower | 0.75 in | Chosen. |
+| Heater hose tube, upper, upward | -1.55 in | Chosen. |
+| Heater hose tube, lower, upward | -2.5 in | Chosen. |
+| Heater hose tubes ahead of the block | 0.85 in | Chosen. |
+| Heater hose tubes, outer end | 9.9 in | Chosen. |
+| Heater hose tubes, depth of the hole | 0.6 in | Chosen. Blind. Where they join the passages is not modeled. |
+
+**Thermostat housing**
+
+| Item | Value | Basis |
+|---|---|---|
+| Thermostat housing bolts, slant | 50° | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Thermostat housing bolts, size | 6 mm | Chosen. |
+| Thermostat housing bolt length | 20 mm | Chosen. |
+| Thermostat housing flange | 0.3 in | Chosen. |
+| Thermostat housing bolt lugs | 0.36 in | Chosen. |
+| Thermostat housing tube ahead of the block | 2.8 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Thermostat housing tube, outer end | 10.44 in | From [ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette](https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide). Scaled from the drawing. |
+| Thermostat housing elbow | 0.95 in | Chosen. |
+| Thermostat housing bead | 0.05 in | Chosen. Keeps the hose on. |
 
 **Intake**
 

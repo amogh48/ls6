@@ -179,6 +179,8 @@ details[open] > summary::before { content: '▾'; }
 #data { display: none; }
 .lesson #data { display: block; grid-area: data; }
 .lesson #panel { grid-template: 'controls data' minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, 42%); height: 150px; }
+.unmeasured { --values: 0; }
+.unmeasured #panel { height: auto; }
 .lesson #charts.one { display: flex; grid-area: data; }
 .lesson .one .chart { min-height: 0; }
 .lesson .one .chart:not(.wanted) { display: none; }
@@ -237,6 +239,7 @@ button:disabled, select:disabled { opacity: 0.4; cursor: default; }
 #labels circle { fill: var(--text); }
 #labels .covered { opacity: 0.45; }
 #labels .drawn { border-style: dashed; }
+#labels .key { width: 10px; height: 10px; margin: 0 7px 0 0; border-radius: 50%; }
 #labels.panes::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px solid var(--line); }
 
 /* Phones and small tablets: the parts panel becomes a sheet over the controls. */
@@ -296,7 +299,7 @@ button:disabled, select:disabled { opacity: 0.4; cursor: default; }
 @media (max-width: 899px) {
   .lesson { --arranged: 'stage' minmax(0, 1fr) 'panel' auto 'side' 37dvh / minmax(0, 1fr); }
   .lesson header, .lesson #controls .row:last-child, .lesson .tabs { display: none; }
-  .lesson #panel { grid-template: 'controls' auto 'data' 88px / minmax(0, 1fr); height: auto; padding-top: 4px; padding-bottom: 6px; }
+  .lesson #panel { grid-template: 'controls' auto 'data' var(--values, 88px) / minmax(0, 1fr); height: auto; padding-top: 4px; padding-bottom: 6px; }
   .lesson #restore { top: calc(8px + var(--top)); right: calc(108px + var(--right)); padding: 0 10px; font-size: 0.82rem; } /* between the tabs and End lesson */
   .lesson #side {
     position: static; height: auto; padding-bottom: 0; border-radius: 0; box-shadow: none;
@@ -330,7 +333,7 @@ button:disabled, select:disabled { opacity: 0.4; cursor: default; }
 }
 @media (max-width: 899px) and (orientation: landscape) and (max-height: 520px) {
   .lesson { --arranged: 'stage panel' auto 'stage side' minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, 46%); }
-  .lesson #panel { grid-template: 'controls' auto 'data' 88px / minmax(0, 1fr); overflow: visible; }
+  .lesson #panel { grid-template: 'controls' auto 'data' var(--values, 88px) / minmax(0, 1fr); overflow: visible; }
   #data table + p { margin-top: 2px; font-size: 0.74rem; line-height: 1.2; }
   .lesson #side { width: auto; border-top: 1px solid var(--line); }
   .lesson .lesson-top { right: calc(max(300px, 46%) + 10px); }

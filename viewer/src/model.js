@@ -12,7 +12,7 @@
 // Everything that decides the picture can be captured as one plain object and put back later.
 import {
   AnimationMixer, Box3, BufferGeometry, CanvasTexture, Color, DoubleSide, EdgesGeometry, Float32BufferAttribute, Group,
-  LatheGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, Plane, Raycaster, ShapeUtils, Sprite, SpriteMaterial,
+  LatheGeometry, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, Plane, Raycaster, Shape, ShapeGeometry, ShapeUtils, Sprite, SpriteMaterial,
   SRGBColorSpace, Vector2, Vector3,
 } from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -253,7 +253,7 @@ export class Model {
     this.lit = null; // part ids to pick out by dimming the rest. Null treats every part alike.
     this.litSets = null; // the same for set ids. A copy has to be in both to stay bright.
     this.marks = null; // chalk marks to draw on parts. See `chalk`.
-    this.column = null; // an illustration to draw over one part. See `#raise`.
+    this.column = null; // an illustration to draw over one part, or between two. See `#raise` and `#spread`.
     this.slice = null; // which slice of a part to show instead of all of it. See `#carve`.
     this.quiet = false; // true keeps every glow dark
     this.exploded = 0;
@@ -521,6 +521,7 @@ export class Model {
     }
     this.#column = { asked: this.column };
     if (!this.column) return;
+    if (this.column.around) return this.#spread();
     const { part, set, along, wide, unit, reads } = this.column;
     const { node, offsetNode, meshes } = this.part(part).copies.find((c) => c.set === set || !c.set);
     const way = new Vector3(...along).normalize();
@@ -540,10 +541,51 @@ export class Model {
     this.#level();
   }
 
+  /**
+   * The other kind of illustration: a flat band in two colors that shows through the spaces between one
+   * part and another it turns `around`. It lies square to `along`, halfway through the part, and is split down
+   * the line through both their centers. The first color is on the side facing `toward`. `reach` gives the
+   * radius of its hole and of its rim, as shares of how far the part in the middle and the one outside reach from their own centers.
+   */
+  #spread() {
+    const { part, around, set, along, toward, reach, colors } = this.column;
+    const [outside, within] = [part, around].map((id) => this.part(id).copies.find((c) => c.set === set || !c.set));
+    const way = new Vector3(...along).normalize();
+    const { offsetNode } = outside;
+    offsetNode.updateWorldMatrix(true, true);
+    const from = offsetNode.matrixWorld.clone().invert();
+    /** A copy's center, how far it reaches from there, and where it starts and ends along `way`. */
+    const size = ({ node, offsetNode: own, meshes }) => {
+      own.updateWorldMatrix(true, true);
+      const points = meshes.flatMap((mesh) => furthest(mesh.geometry).map((p) => p.clone().applyMatrix4(mesh.matrixWorld).applyMatrix4(from)));
+      const center = new Vector3().setFromMatrixPosition(node.matrixWorld).applyMatrix4(from);
+      const ends = points.map((p) => p.dot(way));
+      return { center, far: Math.max(...points.map((p) => p.clone().sub(center).projectOnPlane(way).length())), middle: (Math.min(...ends) + Math.max(...ends)) / 2 };
+    };
+    const [big, small] = [outside, within].map(size);
+    const apart = small.center.clone().sub(big.center).projectOnPlane(way);
+    const side = new Vector3(...toward).projectOnPlane(way).projectOnPlane(apart).normalize();
+    const line = side.clone().cross(way);
+    const [hole, rim, off] = [small.far * reach[0], big.far * reach[1], apart.dot(line)];
+    const halves = colors.map((color, i) => {
+      const shape = new Shape().absarc(0, 0, rim, i * Math.PI, (i + 1) * Math.PI).absarc(off, 0, hole, (i + 1) * Math.PI, i * Math.PI, true);
+      const half = new Mesh(new ShapeGeometry(shape, 48), new MeshBasicMaterial({ color, side: DoubleSide, toneMapped: false }));
+      half.frustumCulled = false;
+      return half;
+    });
+    const [mesh, other] = halves;
+    mesh.add(other);
+    mesh.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(line, side, line.clone().cross(side)));
+    mesh.position.copy(big.center).addScaledVector(way, big.middle - big.center.dot(way));
+    offsetNode.add(mesh);
+    const named = [1, -1].map((sign) => new Vector3(0, (sign * (hole + rim)) / 2, 0));
+    this.#column = { asked: this.column, mesh, named };
+  }
+
   /** Fit the column to where its part is now, in the color of the phase it is in. */
   #level() {
     const { asked, mesh, node, way, top, channel } = this.#column;
-    if (!mesh) return;
+    if (!channel) return;
     const { set, most, rest, unit } = asked;
     mesh.scale.y = (rest + most - this.read(channel, this.position, set)) * unit;
     mesh.position.copy(node.position).addScaledVector(way, top);
@@ -599,13 +641,22 @@ export class Model {
     this.#slice = { asked: this.slice, copy, faces, whole, planes, follow, middle };
   }
 
-  /** The middle of a copy in world space, or of the slice of it on show. Null means the illustration. */
-  middle(copy) {
+  /**
+   * The middle of a copy in world space, or of the slice of it on show. Null means the illustration, or one `half` of it.
+   * `off` moves that far from the middle, in shares of the copy's reach, for a part that has a hole there.
+   */
+  middle(copy, { half = 0, off } = {}) {
     const { copy: cut, middle } = this.#slice;
     if (cut && copy === cut) return middle.clone().applyMatrix4(copy.offsetNode.matrixWorld);
+    const { mesh: drawn, named } = this.#column;
+    if (!copy && named) return named[half].clone().applyMatrix4(drawn.matrixWorld);
     const mesh = copy ? copy.meshes[0] : this.columnMesh;
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-    return mesh.geometry.boundingBox.getCenter(new Vector3()).applyMatrix4(mesh.matrixWorld);
+    const box = mesh.geometry.boundingBox;
+    const at = box.getCenter(new Vector3()).applyMatrix4(mesh.matrixWorld);
+    if (!off) return at;
+    const { x, y, z } = box.getSize(new Vector3()).multiply(mesh.getWorldScale(new Vector3()));
+    return at.addScaledVector(new Vector3(...off), Math.max(x, y, z) / 2);
   }
 
   refresh() {

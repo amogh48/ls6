@@ -36,8 +36,8 @@ class Arc(NamedTuple):
         return b.Vector(x + self.radius * math.cos(a), y + self.radius * math.sin(a), 0)
 
 
-def prism(pieces, depth: float, z=0.0) -> b.Part:
-    """Outline of points and arcs, joined by straight lines, extruded along the crank axis."""
+def outline(pieces) -> b.Face:
+    """Points and arcs, joined by straight lines into a flat face."""
     edges, ends = [], []
     for piece in pieces:
         if isinstance(piece, Arc):
@@ -48,8 +48,12 @@ def prism(pieces, depth: float, z=0.0) -> b.Part:
     for (_, here), (there, _) in zip(ends, ends[1:] + ends[:1]):
         if (there - here).length > 1e-7:
             edges.append(b.Edge.make_line(here, there))
-    face = b.Face(b.Wire.combine(edges)[0])
-    return b.Pos(0, 0, z - depth / 2) * b.extrude(face, depth, dir=(0, 0, 1))
+    return b.Face(b.Wire.combine(edges)[0])
+
+
+def prism(pieces, depth: float, z=0.0) -> b.Part:
+    """Outline of points and arcs, joined by straight lines, extruded along the crank axis."""
+    return b.Pos(0, 0, z - depth / 2) * b.extrude(outline(pieces), depth, dir=(0, 0, 1))
 
 
 def ball_y(radius: float) -> b.Part:
@@ -57,10 +61,9 @@ def ball_y(radius: float) -> b.Part:
     return b.Rot(90, 0, 0) * b.Sphere(radius)
 
 
-def turned(points) -> b.Part:
-    """(radius, height) polygon revolved about +Y."""
-    face = b.Face(b.Wire.make_polygon([b.Vector(x, y, 0) for x, y in points], close=True))
-    return b.revolve(face, b.Axis.Y)
+def turned(pieces) -> b.Part:
+    """(radius, height) outline revolved about +Y."""
+    return b.revolve(outline(pieces), b.Axis.Y)
 
 
 def hex_y(corners: float, y0: float, y1: float) -> b.Part:

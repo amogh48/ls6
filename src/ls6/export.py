@@ -27,10 +27,14 @@ CYCLE_SECONDS = 4.0  # animation length for one full cycle; the viewer maps the 
 NORMAL = (0.05, 0.30)
 CAST = (0.50, 0.80)
 FAIR, ROUGH = (0.10, 0.60), (0.20, 0.60)
+SMOOTH = (0.30, 0.80)  # large and plain, so it takes few triangles
 MESH = {"spring": FAIR, "link_inner": FAIR, "link_outer": FAIR, "head": CAST, "gasket": CAST, "block": CAST, "intake": CAST,
         "cover_driver": (0.20, 0.40), "cover_passenger": (0.20, 0.40), "cover_lettering": (0.20, 0.40),
         "balancer_ring": (0.20, 0.40), "balancer_hub": (0.10, 0.40), "flywheel": (0.20, 0.40), "starter": (0.10, 0.40),
+        "cam_sprocket": (0.10, 0.40), "reluctor": ROUGH,
         "pump_inner": ROUGH, "wire": ROUGH, "coil": ROUGH, "plug": FAIR,
+        "water_housing": CAST, "water_pulley": SMOOTH, "water_impeller": ROUGH, "thermostat_housing": CAST,
+        "water_gasket": ROUGH, "water_bolt": ROUGH, "thermostat_bolt": ROUGH,
         **dict.fromkeys(("pump_housing", "pickup", "oil_pan", "front_cover", "rear_cover", "rear_seal", "front_seal", "valley_cover", "valve_cover", "oil_filler", "throttle_body"), FAIR)}
 SIZE_LIMIT = 2_200_000  # bytes; with about 700 KB of viewer this keeps the site under 3 MB
 

@@ -126,6 +126,35 @@ def test_the_flash_is_in_the_gap(model, lights):
 # ------------------------------------------------------------------------ covers
 
 
+def test_the_timing_set_sits_in_a_pocket_in_the_block(model, mech):
+    """The front cover is about half an inch deep, as a seller lists the stock one, and still clears what turns behind it."""
+    block, cover = model.points("block"), model.points("front_cover")
+    face, wall = block[:, 2].max(), mech.spec["front_cover.wall"]
+    inside = mech.spec["front_cover.round"]
+    upper = lambda p: p[p[:, 1] > 4.914]  # noqa: E731
+    away = lambda p: np.hypot(p[:, 0], p[:, 1] - 4.914)  # noqa: E731
+    assert cover[:, 2].min() == pytest.approx(face, abs=1e-3)  # bolted flat to the block
+    over = upper(cover)
+    sheet = over[away(over) < inside + wall + 1e-3][:, 2].max()
+    assert sheet - face == pytest.approx(0.5, abs=0.02)
+    behind = over[away(over) < inside + 1e-3][:, 2].max()
+    turning = np.vstack([model.points(p) for p in ("chain", "cam_sprocket", "cam_sprocket_bolts")])
+    assert away(upper(turning)).max() < inside - 0.02
+    assert upper(turning)[:, 2].max() < behind - 0.04
+    floor = upper(block)[away(upper(block)) < inside - 0.1][:, 2].max()
+    assert floor == pytest.approx(face - mech.spec["block.timing_pocket"], abs=1e-3)
+
+
+def test_the_timing_set_and_oil_pump_stay_where_the_crank_needs_them(model):
+    """Measured from the front main journal, so moving the block's front face can't carry them along."""
+    crank = model.points("crank")
+    main = crank[np.abs(2 * np.hypot(crank[:, 0], crank[:, 1]) - 2.559) < 1e-3][:, 2].max()
+    middle = lambda part: np.array([model.points(part)[:, 2].min(), model.points(part)[:, 2].max()]).mean() - main  # noqa: E731
+    assert middle("chain") == pytest.approx(0.7775, abs=1e-3)
+    assert middle("pump_inner") == middle("pump_ring") == pytest.approx(1.4196, abs=1e-3)
+    assert model.points("cam")[:, 2].max() - main == pytest.approx(0.3275, abs=1e-3)
+
+
 def test_seals_fit_what_turns_in_them(model, mech):
     """54.1 mm on the balancer's hub, and 98 mm on the crank's flange."""
     for part, inside, outside, where in (("front_cover", 54.1, 71.7, mech.spec["front_seal.forward"]), ("rear_cover", 98, 115, None)):

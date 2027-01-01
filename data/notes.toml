@@ -28,6 +28,8 @@ flywheel = { title = "Wikipedia, Flywheel", url = "https://en.wikipedia.org/wiki
 ring_gear = { title = "Wikipedia, Starter ring gear", url = "https://en.wikipedia.org/wiki/Starter_ring_gear" }
 clutch = { title = "Wikipedia, Clutch", url = "https://en.wikipedia.org/wiki/Clutch" }
 oil_pump = { title = "Wikipedia, Oil pump", url = "https://en.wikipedia.org/wiki/Oil_pump_(internal_combustion_engine)" }
+radiator = { title = "Wikipedia, Radiator (engine cooling)", url = "https://en.wikipedia.org/wiki/Radiator_(engine_cooling)" }
+coolant = { title = "LS1Tech, Coolant flow, quoting GM's installation guide for the LS1", url = "https://ls1tech.com/forums/generation-iii-external-engine/959756-coolant-flow.html" }
 gerotor = { title = "Wikipedia, Gerotor", url = "https://en.wikipedia.org/wiki/Gerotor" }
 
 [[note]]
@@ -135,3 +137,12 @@ driven = ["The crank, which runs straight through the inner gear.", "model"]
 drives = ["The oil, which the model doesn't show.", "oil_pump"]
 without = ["Oil pressure would fall, and the crank and rod bearings could seize.", "oil_pump"]
 here = ["The stock pump is listed at {oil_pump.volume} of oil for each turn of the crank.", "lingenfelter_pump"]
+lesson = { id = "oil-pump", step = "where", say = "Open it up and show me" }
+
+[[note]]
+parts = ["water_pump", "water_impeller", "water_pulley"]
+does = ["Keeps coolant moving between the engine and the radiator, which carries the engine's heat away.", "radiator"]
+driven = ["A belt running over its smooth pulley. It turns the opposite way to the crank. The belt isn't modeled, so here the pulley seems to turn by itself.", "ict_pump", "model"]
+drives = ["The coolant, which the model doesn't show.", "radiator"]
+without = ["The engine would overheat. That can blow its head gaskets, and warp or crack its heads.", "radiator"]
+here = ["Coolant goes in through the two lower ports, around the cylinders, through the heads, and out of the two upper ports. The passages inside the block aren't modeled.", "coolant", "model"]

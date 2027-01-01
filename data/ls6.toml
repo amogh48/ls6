@@ -104,6 +104,7 @@ ict = { kind = "retailer", title = "ICT Billet, LS Crank Pulley and Harmonic Bal
 pro_products = { kind = "manufacturer", title = "Professional Products, LS-1 damper instructions", url = "https://cdn.shopify.com/s/files/1/0624/0183/9350/files/LS-1_Instructions_Rev_11_08_22.pdf" }
 belt_standard = { kind = "standard", title = "ISO 9981, PK belts and pulleys, seen only in search results" }
 seal_listing = { kind = "retailer", title = "Autodoc, crankshaft seals for the 1997 to 2004 Corvette 5.7, seen only in search results", url = "https://www.autodoc.co.uk/car-parts/crankshaft-seal-10889/chevrolet/corvette/corvette-1997/8365-5-7" }
+cover_listing = { kind = "retailer", title = "Race Tools Direct, a front cover kit that gives the stock cover's depth", url = "https://racetoolsdirect.com/product/gm-performance-parts-timing-cover-ls-front-distributor-drive-cover-1-piece-aluminum-gm-ls-series-kit/" }
 ls1tech_flange = { kind = "forum", title = "LS1Tech, measurements of a 2002 LS1 crank", url = "https://ls1tech.com/forums/generation-iii-internal-engine/1849447-i-need-measurement-ls1-crank-please.html" }
 modern_driveline = { kind = "retailer", title = "Modern Driveline, Choosing a GM Flywheel", url = "https://www.moderndriveline.com/choosing-a-gm-flywheel/" }
 blueprint_flywheel = { kind = "retailer", title = "BluePrint Engines, BPPLS1611 flywheel, replaces GM 12554130N", url = "https://blueprintengines.com/parts-products/ls-chevy-ls-6-bolt-crank-ls-series-168t-flywheel-5" }
@@ -118,6 +119,11 @@ cover_search = { kind = "retailer", title = "Listings that compare stock LS valv
 plug_search = { kind = "retailer", title = "Listings for LS6 spark plugs, seen only in search results" }
 coil_kit = { kind = "retailer", title = "Heavy Metal Garage, LS1 coil relocation kit", url = "https://www.heavymetalgarage.com.au/product/ls1-coil-relocation-kit" }
 summit_wires = { kind = "retailer", title = "Summit Racing, spark plug wires ADO-748UU", url = "https://www.summitracing.com/parts/ADO-748UU" }
+ict_pump = { kind = "retailer", title = "ICT Billet, LS Water Pump Swap Guide, the drawing labeled LS1 Corvette", url = "https://www.ictbillet.com/pages/swap-guide/ls-water-pump-swap-guide" }
+ict_brackets = { kind = "retailer", title = "ICT Billet, LS swap guide for brackets, a front view drawn to scale", url = "https://www.ictbillet.com/pages/subcategory/ict-billet-ls-swap-guide-for-bracket-locator" }
+pump_listing = { kind = "retailer", title = "Pro Street Online, A-Premium water pump for the 1997 to 2004 Corvette 5.7", url = "https://prostreetonline.com/a-premium-engine-water-pump-w-gasket-compatible-with-chevy-pontiac-avanti-camaro-98-02-corvette-97-04-firebird-98-02-gto-04-06-ii-01-04-5-7l-6-0l-gmc-ls1-ls6/" }
+pump_bolts = { kind = "retailer", title = "Michigan Motorsports, stainless water pump bolt kit for the LS1, LS6 and others", url = "https://www.michiganmotorsports.com/fasteners-arp-and-stock/stock-bolts-and-fastners/ls-water-pump-bolt-kit-stainless-steel-ls1-lsx-ls2-ls3-ls6-ls7-4-8-5-3-5-7-6-0-6-2/" }
+pump_search = { kind = "retailer", title = "Listings for water pump impellers and thermostat housing bolts, seen only in search results" }
 model = { kind = "model", title = "Chosen for this model, no source found" }
 
 # --------------------------------------------------------------- dimensions
@@ -142,13 +148,12 @@ main_housing = { label = "Main bearing housing", value = 2.751, kind = "diameter
 cam_housing_1 = { label = "Cam housings 1 and 5", value = 2.326, kind = "diameter", confidence = "published", source = ["summit"], note = "The 2002 to 2003 block. Summit lists other sizes for 2003 to 2004." }
 cam_housing_2 = { label = "Cam housings 2 and 4", value = 2.317, kind = "diameter", confidence = "published", source = ["summit"] }
 cam_housing_3 = { label = "Cam housing 3", value = 2.307, kind = "diameter", confidence = "published", source = ["summit"] }
-length = { label = "Block length", value = 20.43, from = "front of the driver side deck", to = "rear face", confidence = "estimated", source = ["racingcars"], note = "The source names no end points." }
+length = { label = "Block length", value = 20.43, from = "front face", to = "rear face", confidence = "estimated", source = ["racingcars"], note = "The source names no end points." }
 width = { label = "Block width", value = 18.11, from = "one side", to = "the other, at the transmission flange", confidence = "estimated", source = ["racingcars"], note = "The source names no end points." }
-rear_reach = { label = "Block past the rear main", value = 1.0775, from = "rear main journal", to = "rear face of the block", confidence = "estimated", source = ["model"], note = "Set with the front face so a 21.66 pan reaches from the rear face to just behind the balancer." }
+rear_reach = { label = "Block past the rear main", value = 1.0775, from = "rear main journal", to = "rear face of the block", confidence = "estimated", source = ["model"], note = "Set so a 21.66 pan reaches from the rear face to just behind the balancer." }
 end_gap = { label = "Block behind the rear main journal, inside the crankcase", value = 0.02, kind = "clearance", confidence = "estimated", source = ["model"] }
 deck_outboard = { label = "Deck past the bore center, outboard", value = 2.95, from = "bore center", to = "outboard edge of the deck", confidence = "estimated", source = ["model"] }
 bank_wall = { label = "Bank outer wall", value = 3.6, from = "deck surface", to = "bottom of the bank's outer wall, along the bore", confidence = "estimated", source = ["model"] }
-bank_end_depth = { label = "Driver side deck overhang", value = 2.4, from = "deck surface", to = "underside, ahead of the timing face", confidence = "estimated", source = ["model"] }
 valley = { label = "Valley floor", value = 9.65, from = "crank axis", to = "top of the block between the banks", confidence = "estimated", source = ["model"] }
 skirt_half_width = { label = "Skirt from center", value = 4.85, from = "crank axis", to = "outside of the skirt", confidence = "estimated", source = ["model"] }
 skirt_top = { label = "Top of the straight skirt", value = 0.2, from = "crank axis", to = "where the skirt meets the bank, downward", confidence = "estimated", source = ["model"] }
@@ -171,14 +176,13 @@ lifter_clearance = { label = "Lifter clearance in its bore, on diameter", value 
 lifter_top = { label = "Top of the lifter bores", value = 6.6, from = "crank axis", to = "top of the lifter bore, along it", confidence = "estimated", source = ["model"] }
 lifter_pocket = { label = "Lifter pocket width", value = 1.1, kind = "thickness", confidence = "estimated", source = ["model"] }
 pocket_end = { label = "Lifter pocket past the bore center", value = 1.55, from = "bore center", to = "end of the pocket, along the crank", confidence = "estimated", source = ["model"] }
-bolt_boss = { label = "Front head bolt bosses", value = 0.65, kind = "diameter", confidence = "estimated", source = ["model"], note = "Flush with the front face, where the timing cover seals." }
-bolt_boss_depth = { label = "Front head bolt boss depth", value = 3.4, from = "deck surface", to = "bottom of the boss", confidence = "estimated", source = ["model"] }
 hole_end = { label = "Bolt holes past the bolt", value = 0.15, kind = "clearance", confidence = "estimated", source = ["model"] }
 side_bolt_face = { label = "Side bolt seats", value = 0.85, kind = "diameter", confidence = "estimated", source = ["model"] }
 core_plug = { label = "Core plugs", value = 1.6, kind = "diameter", confidence = "estimated", source = ["model"] }
 core_plug_depth = { label = "Core plug recess", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
 core_plug_down = { label = "Core plugs below deck", value = 2.4, from = "deck surface", to = "middle of the plug", confidence = "estimated", source = ["model"] }
-front_gap = { label = "Block past the front main", value = 0.3475, from = "front main journal", to = "front face of the block", confidence = "estimated", source = ["model"], note = "Set so the front head bolts stay inside the block, and the pan fits behind the balancer." }
+front_gap = { label = "Block past the front main", value = 0.8475, from = "front main journal", to = "front face of the block", confidence = "estimated", source = ["racingcars"], expr = "block.length - block.rear_reach - block.bore_spacing * block.cylinders / 2 - crank.main_journal_width", note = "What is left of the block's length." }
+timing_pocket = { label = "Timing pocket depth", value = 0.5, from = "front face of the block", to = "floor of the pocket behind the front cover", confidence = "estimated", source = ["model"], note = "Inferred, not seen in any drawing. The chain can only fit under a cover half an inch deep if it sits mostly inside the block." }
 
 [dims.main_cap]
 size = { label = "Main cap bolts", value = 10, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"], note = "M10 x 2. Four per cap." }
@@ -348,7 +352,7 @@ pilot_boss_length = { label = "Crank boss past the flange", value = 0.3125, from
 pilot_bore = { label = "Pilot bearing bore", value = 43.3, unit = "mm", kind = "diameter", confidence = "estimated", source = ["ls1tech_flange"], note = "The outside of pilot bearing 12557583." }
 pilot_depth = { label = "Pilot bearing bore depth", value = 0.75, kind = "thickness", confidence = "estimated", source = ["model"], note = "Holds the 13 mm bearing, which isn't drawn." }
 snout = { label = "Crank snout", value = 1.480, kind = "diameter", confidence = "published", source = ["pro_products"], note = "Listed as 1.480 to 1.481." }
-snout_length = { label = "Crank snout length", value = 2.8825, from = "front main journal", to = "front end of the crank", confidence = "estimated", source = ["ict"], expr = "block.front_gap + balancer.bolt_face - balancer.nose_gap" }
+snout_length = { label = "Crank snout length", value = 3.3825, from = "front main journal", to = "front end of the crank", confidence = "estimated", source = ["ict"], expr = "block.front_gap + balancer.bolt_face - balancer.nose_gap" }
 key_width = { label = "Snout key width", value = 0.1875, kind = "thickness", confidence = "estimated", source = ["pro_products"], note = "The key a keyed aftermarket damper uses. It holds only the timing sprocket here, because the stock balancer has no keyway." }
 key_rise = { label = "Snout key above the snout", value = 0.09, kind = "thickness", confidence = "estimated", source = ["model"] }
 key_length = { label = "Snout key length", value = 1.1, kind = "thickness", confidence = "estimated", source = ["model"] }
@@ -426,7 +430,7 @@ intake_lobe_lift = { label = "Intake lobe lift", value = 0.3265, from = "base ci
 exhaust_lobe_lift = { label = "Exhaust lobe lift", value = 0.3241, from = "base circle", to = "lobe nose", confidence = "calculated", source = ["summit"], expr = "cam.exhaust_valve_lift / rocker.ratio" }
 core = { label = "Cam core", value = 1.15, kind = "diameter", confidence = "estimated", source = ["model"] }
 drilling = { label = "Cam center drilling", value = 0.62, kind = "diameter", confidence = "estimated", source = ["model"] }
-nose_gap = { label = "Cam end behind the block face", value = 0.02, kind = "clearance", confidence = "estimated", source = ["model"], note = "The retainer plate on that face keeps the cam from sliding forward." }
+nose_gap = { label = "Cam end behind the timing pocket floor", value = 0.02, kind = "clearance", confidence = "estimated", source = ["model"], note = "The retainer plate on that floor keeps the cam from sliding forward." }
 
 [dims.lifter]
 body = { label = "Lifter body", value = 0.842, kind = "diameter", confidence = "published", source = ["summit"] }
@@ -571,7 +575,7 @@ plate_gap = { label = "Between chain plates", value = 0.004, kind = "clearance",
 pin = { label = "Timing chain pin", value = 0.14, kind = "diameter", confidence = "estimated", source = ["model"] }
 pin_gap = { label = "Chain pin clearance, on diameter", value = 0.003, kind = "clearance", confidence = "estimated", source = ["model"] }
 pin_end = { label = "Chain pin past its plate", value = 0.03, kind = "thickness", confidence = "estimated", source = ["model"] }
-forward = { label = "Timing chain ahead of the block", value = 0.43, from = "front face of the block", to = "middle of the chain", confidence = "estimated", source = ["model"], note = "Leaves room for the cam retainer plate behind it and the oil pump in front." }
+forward = { label = "Timing chain ahead of the pocket floor", value = 0.43, from = "floor of the timing pocket", to = "middle of the chain", confidence = "estimated", source = ["model"], note = "Leaves room for the cam retainer plate behind it and the oil pump in front." }
 
 [dims.sprocket]
 tooth_width = { label = "Sprocket tooth width", value = 0.22, kind = "thickness", confidence = "estimated", source = ["model"] }
@@ -625,7 +629,7 @@ puller_holes = { label = "Balancer puller holes", value = 3, unit = "count", con
 puller_size = { label = "Balancer puller hole size", value = 8, unit = "mm", kind = "diameter", confidence = "published", source = ["pro_products"] }
 puller_circle = { label = "Balancer puller hole circle", value = 3.3, kind = "diameter", confidence = "estimated", source = ["model"] }
 bolt_size = { label = "Crank bolt", value = 16, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"], note = "M16 x 2." }
-bolt_length = { label = "Crank bolt length", value = 105, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"], note = "From where the balancer sits, it reaches through the front main." }
+bolt_length = { label = "Crank bolt length", value = 105, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"], note = "From where the balancer sits, it reaches into the front main." }
 bolt_flange = { label = "Crank bolt flange", value = 1.9, kind = "diameter", confidence = "estimated", source = ["model"], note = "Wider than the snout, so it presses on the balancer." }
 bolt_flange_thickness = { label = "Crank bolt flange thickness", value = 0.2, kind = "thickness", confidence = "estimated", source = ["model"] }
 bolt_hex = { label = "Crank bolt hex, across corners", value = 1.09, kind = "diameter", confidence = "estimated", source = ["model"], note = "24 mm across flats." }
@@ -708,7 +712,7 @@ ring_gap = { label = "Outer ring in the body", value = 0.003, kind = "clearance"
 bore_gap = { label = "Pump inner gear on the crank sprocket", value = 0.0015, kind = "clearance", confidence = "estimated", source = ["model"], note = "The real ones have splines, not drawn." }
 ring = { label = "Pump outer ring", value = 3.72, kind = "diameter", confidence = "estimated", source = ["model"] }
 body = { label = "Pump body", value = 4.17, kind = "diameter", confidence = "estimated", source = ["model"] }
-forward = { label = "Oil pump ahead of the block", value = 0.74, from = "front face of the block", to = "back of the pump", confidence = "estimated", source = ["model"], note = "Just clear of the timing chain." }
+forward = { label = "Oil pump ahead of the timing pocket floor", value = 0.74, from = "floor of the timing pocket", to = "back of the pump", confidence = "estimated", source = ["model"], note = "Just clear of the timing chain." }
 plate = { label = "Pump back plate", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
 front_wall = { label = "Pump front wall", value = 0.16, kind = "thickness", confidence = "estimated", source = ["model"] }
 shaft_gap = { label = "Pump body around the crank, each side", value = 0.05, kind = "clearance", confidence = "estimated", source = ["model"] }
@@ -718,7 +722,7 @@ leg_low_x = { label = "Lower pump bolts from center", value = 3.05, from = "cran
 leg_low_y = { label = "Lower pump bolts height", value = 0.45, from = "crank axis", to = "lower bolts, upward", confidence = "estimated", source = ["model"] }
 leg_high_x = { label = "Upper pump bolts from center", value = 2.4, from = "crank axis", to = "upper bolts, sideways", confidence = "estimated", source = ["model"] }
 leg_high_y = { label = "Upper pump bolts height", value = 1.7, from = "crank axis", to = "upper bolts, upward", confidence = "estimated", source = ["model"] }
-bolt_seat = { label = "Pump bolt seats", value = 0.95, from = "front face of the block", to = "under the bolt heads", confidence = "estimated", source = ["model"] }
+bolt_seat = { label = "Pump bolt seats", value = 0.95, from = "floor of the timing pocket", to = "under the bolt heads", confidence = "estimated", source = ["model"] }
 bolt_size = { label = "Oil pump bolts", value = 8, unit = "mm", kind = "diameter", confidence = "estimated", source = ["ls_fasteners"], note = "The table gives only their torque, which matches the other M8 bolts." }
 bolt_length = { label = "Oil pump bolt length", value = 40, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "estimated", source = ["model"] }
 inlet_x = { label = "Pump inlet from center", value = 2.1, from = "crank axis", to = "middle of the pickup tube, toward the passenger side", confidence = "estimated", source = ["model"] }
@@ -825,9 +829,9 @@ high = { label = "Chain damper top", value = 2.05, from = "crank axis", to = "up
 half_width = { label = "Chain damper half width", value = 1.55, from = "crank axis", to = "outer face of a pad", confidence = "estimated", source = ["model"] }
 thickness = { label = "Chain damper bar", value = 0.35, kind = "thickness", confidence = "estimated", source = ["model"] }
 pad = { label = "Chain damper pads", value = 0.25, kind = "thickness", confidence = "estimated", source = ["model"] }
-pad_height = { label = "Chain damper pads ahead of the block", value = 0.65, from = "front face of the block", to = "front of a pad", confidence = "estimated", source = ["model"] }
+pad_height = { label = "Chain damper pads ahead of the pocket floor", value = 0.65, from = "floor of the timing pocket", to = "front of a pad", confidence = "estimated", source = ["model"] }
 bolt_x = { label = "Chain damper bolts from center", value = 0.9, from = "crank axis", to = "bolts, sideways", confidence = "estimated", source = ["model"] }
-bolt_seat = { label = "Chain damper bolt seats", value = 0.2, from = "front face of the block", to = "under the bolt heads", confidence = "estimated", source = ["model"] }
+bolt_seat = { label = "Chain damper bolt seats", value = 0.2, from = "floor of the timing pocket", to = "under the bolt heads", confidence = "estimated", source = ["model"] }
 bolt_well = { label = "Chain damper bolt recesses", value = 0.66, kind = "diameter", confidence = "estimated", source = ["model"] }
 bolt_size = { label = "Chain damper bolts", value = 8, unit = "mm", kind = "diameter", confidence = "published", source = ["ls_fasteners"] }
 bolt_length = { label = "Chain damper bolt length", value = 35, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["ls_fasteners"] }
@@ -835,12 +839,12 @@ bolt_length = { label = "Chain damper bolt length", value = 35, unit = "mm", fro
 [dims.front_cover]
 round = { label = "Front cover inside, around the cam sprocket", value = 2.87, kind = "radius", confidence = "estimated", source = ["model"] }
 foot = { label = "Front cover inside half width at the pan", value = 3.95, from = "crank axis", to = "inside of the wall", confidence = "estimated", source = ["model"] }
-wall = { label = "Front cover wall", value = 0.15, kind = "thickness", confidence = "estimated", source = ["model"] }
-flange = { label = "Front cover flange", value = 0.45, kind = "thickness", confidence = "estimated", source = ["model"] }
+wall = { label = "Front cover wall", value = 0.11, kind = "thickness", confidence = "estimated", source = ["model"] }
+flange = { label = "Front cover flange", value = 0.18, kind = "thickness", confidence = "estimated", source = ["model"], note = "Thin enough that the bolt heads stay behind the water pump." }
 flange_width = { label = "Front cover flange past the space inside", value = 0.38, kind = "thickness", confidence = "estimated", source = ["model"] }
 lug = { label = "Front cover bolt lugs", value = 0.66, kind = "diameter", confidence = "estimated", source = ["model"] }
-depth = { label = "Front cover depth", value = 1.68, from = "front face of the block", to = "front of the cover, over the oil pump", confidence = "estimated", source = ["model"] }
-cam_depth = { label = "Front cover depth over the cam", value = 1.2, from = "front face of the block", to = "front of the cover, over the cam sprocket", confidence = "estimated", source = ["model"] }
+depth = { label = "Front cover depth", value = 1.18, from = "front face of the block", to = "front of the cover, over the oil pump", confidence = "estimated", source = ["model"] }
+cam_depth = { label = "Front cover depth over the cam", value = 0.49, from = "front face of the block", to = "front of the cover, over the cam sprocket", confidence = "estimated", source = ["cover_listing"], note = "A seller puts the stock cover at approximately half an inch. The water pump sits right in front of it." }
 step = { label = "Front cover step height", value = 2.9, from = "crank axis", to = "top of the deeper part", confidence = "estimated", source = ["model"] }
 bar = { label = "Front cover bottom bar", value = 0.25, kind = "thickness", confidence = "estimated", source = ["model"] }
 bar_width = { label = "Front cover bottom bar width", value = 0.6, kind = "thickness", confidence = "estimated", source = ["model"] }
@@ -1009,6 +1013,121 @@ sensor = { label = "Throttle position sensor", value = 0.55, kind = "thickness",
 motor = { label = "Throttle motor housing past the body", value = 1.0, kind = "thickness", confidence = "estimated", source = ["model"] }
 motor_drop = { label = "Throttle motor below the shaft", value = 0.9, kind = "thickness", confidence = "estimated", source = ["model"] }
 
+# --- water pump start: the same GM pump served the LS1 and LS6 Corvette. Its frame is the shaft, and the front face of the block.
+
+[dims.water_pump]
+height = { label = "Water pump above the crank", value = 7.3, from = "crank axis", to = "pump shaft", confidence = "estimated", source = ["ict_brackets"], note = "Scaled from the drawing, where it reads between 7.2 and 7.4. No printed figure was found." }
+pulley = { label = "Water pump pulley", value = 5.84, kind = "diameter", confidence = "published", source = ["ict_pump"], note = "Smooth, because the back of the belt drives it. Two other sellers list it within 0.02." }
+pulley_back = { label = "Water pump pulley ahead of the block", value = 2.96, from = "front face of the block", to = "back edge of the pulley", confidence = "published", source = ["ict_pump"] }
+pulley_width = { label = "Water pump pulley width", value = 1.96, kind = "thickness", confidence = "published", source = ["ict_pump"], note = "The part the belt runs on." }
+nose = { label = "Water pump overall", value = 7.1, from = "front face of the block", to = "end of the pump shaft", confidence = "published", source = ["ict_pump"] }
+back = { label = "Water pump back, ahead of the block", value = 0.54, from = "front face of the block", to = "back of the housing behind the impeller", confidence = "published", source = ["ict_pump"] }
+ratio = { label = "Water pump turns for each crank turn", value = 1.25, unit = "ratio", confidence = "estimated", source = ["ict", "ict_pump"], note = "Opposite to the crank. The two pulleys and a belt about 0.03 thick at its cords give 1.247." }
+vanes = { label = "Water pump impeller vanes", value = 6, unit = "count", confidence = "published", source = ["pump_listing"], note = "An aftermarket pump listed for this engine." }
+impeller = { label = "Water pump impeller", value = 3.75, kind = "diameter", confidence = "estimated", source = ["pump_search"], note = "Listed for a later Corvette pump." }
+outlet_hose = { label = "Upper radiator hose, inside", value = 1.375, kind = "diameter", confidence = "published", source = ["ict_pump"] }
+bolt_size = { label = "Water pump bolts", value = 8, unit = "mm", kind = "diameter", confidence = "published", source = ["pump_bolts"], note = "An aftermarket kit listed for the LS1 and LS6: six bolts, all alike." }
+bolt_length = { label = "Water pump bolt length", value = 80, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "published", source = ["pump_bolts"] }
+bolt_seat = { label = "Water pump bolt seats", value = 2.45, from = "front face of the block", to = "under the bolt heads", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+top_x = { label = "Water pump upper bolts, sideways", value = 3.24, from = "pump shaft", to = "the bolts, on each side", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+top_y = { label = "Water pump upper bolts, upward", value = 1.73, from = "pump shaft", to = "the bolts", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+outer_x = { label = "Water pump outer bolts, sideways", value = 4.84, from = "pump shaft", to = "the bolts, on each side", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing, then moved 0.05 to clear the head bolts." }
+outer_y = { label = "Water pump outer bolts, upward", value = 0.13, from = "pump shaft", to = "the bolts", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing, then moved 0.05 to clear the head bolts." }
+low_x = { label = "Water pump lower bolts, sideways", value = 3.56, from = "pump shaft", to = "the bolts, on each side", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing, then moved 0.05 to clear the head bolts." }
+low_y = { label = "Water pump lower bolts, upward", value = -1.16, from = "pump shaft", to = "the bolts", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing, then moved 0.05 to clear the head bolts." }
+boss = { label = "Water pump bolt bosses", value = 0.66, kind = "diameter", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+pad = { label = "Water pump pads around their bolts", value = 0.42, kind = "radius", confidence = "estimated", source = ["model"] }
+gasket = { label = "Water pump gaskets", value = 0.05, kind = "thickness", confidence = "estimated", source = ["model"] }
+wall = { label = "Water pump wall", value = 0.14, kind = "thickness", confidence = "estimated", source = ["model"] }
+web = { label = "Water pump webs", value = 0.55, kind = "thickness", confidence = "estimated", source = ["model"] }
+web_back = { label = "Water pump webs ahead of the block", value = 0.8, from = "front face of the block", to = "back of the webs", confidence = "estimated", source = ["model"] }
+web_round = { label = "Water pump web corner at the outlet", value = 0.5, kind = "radius", confidence = "estimated", source = ["model"] }
+chamber = { label = "Water pump impeller chamber", value = 4.1, kind = "diameter", confidence = "estimated", source = ["model"] }
+chamber_front = { label = "Water pump chamber front", value = 1.45, from = "front face of the block", to = "front of the chamber", confidence = "estimated", source = ["model"] }
+cover = { label = "Water pump back plate", value = 0.14, kind = "thickness", confidence = "estimated", source = ["model"] }
+eye = { label = "Water pump opening to the impeller", value = 1.9, kind = "diameter", confidence = "estimated", source = ["model"] }
+eye_z = { label = "Water pump inlet passage at the impeller", value = 2.05, from = "front face of the block", to = "middle of the passage", confidence = "estimated", source = ["model"] }
+port_high = { label = "Water pump upper ports", value = 0.9, kind = "diameter", confidence = "estimated", source = ["model"] }
+port_high_x = { label = "Water pump upper ports, sideways", value = 3.75, from = "pump shaft", to = "the ports, on each side", confidence = "estimated", source = ["model"] }
+port_high_y = { label = "Water pump upper ports, upward", value = 0.95, from = "pump shaft", to = "the ports", confidence = "estimated", source = ["model"] }
+port_low = { label = "Water pump lower ports", value = 0.8, kind = "thickness", confidence = "estimated", source = ["model"], note = "Square. Owners describe the lower openings in the block that way." }
+port_low_x = { label = "Water pump lower ports, sideways", value = 3.95, from = "pump shaft", to = "the ports, on each side", confidence = "estimated", source = ["model"] }
+port_low_y = { label = "Water pump lower ports, upward", value = -0.15, from = "pump shaft", to = "the ports", confidence = "estimated", source = ["model"] }
+port_reach = { label = "Water pump ports in the pads", value = 0.7, from = "front face of the block", to = "where a port meets its passage", confidence = "estimated", source = ["model"] }
+port_depth = { label = "Water ports in the block", value = 0.3, kind = "thickness", confidence = "estimated", source = ["model"], note = "Shallow recesses. The passages behind them are not modeled." }
+pipe = { label = "Water pump side passages", value = 0.72, kind = "diameter", confidence = "estimated", source = ["model"] }
+pipe_z = { label = "Water pump side passages ahead of the block", value = 1.07, from = "front face of the block", to = "middle of the passages", confidence = "estimated", source = ["model"] }
+pipe_bend = { label = "Water pump side passage bends", value = 0.55, kind = "radius", confidence = "estimated", source = ["model"] }
+near_x = { label = "Water pump driver return passage, sideways", value = 2.55, from = "pump shaft", to = "its bend beside the impeller", confidence = "estimated", source = ["model"] }
+near_y = { label = "Water pump driver return passage, upward", value = 1.2, from = "pump shaft", to = "its bend beside the impeller", confidence = "estimated", source = ["model"] }
+over_x = { label = "Water pump return passage over the top, sideways", value = 1.3, from = "pump shaft", to = "its upper bend", confidence = "estimated", source = ["model"] }
+over_y = { label = "Water pump return passage over the top, upward", value = 2.85, from = "pump shaft", to = "its upper bend", confidence = "estimated", source = ["model"] }
+around_x = { label = "Water pump passenger return passage, sideways", value = 4.25, from = "pump shaft", to = "its bend", confidence = "estimated", source = ["model"] }
+around_y = { label = "Water pump passenger return passage, upward", value = 1.9, from = "pump shaft", to = "its bend", confidence = "estimated", source = ["model"] }
+tower = { label = "Water pump outlet tower", value = 1.7, kind = "diameter", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+tower_x = { label = "Water pump outlet tower, sideways", value = 3.5, from = "pump shaft", to = "the tower, toward the passenger side", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+tower_z = { label = "Water pump outlet tower ahead of the block", value = 1.69, from = "front face of the block", to = "middle of the tower", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+tower_top = { label = "Water pump outlet tower top", value = 3.92, from = "pump shaft", to = "top of the tower", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+tower_low = { label = "Water pump outlet tower bottom", value = 2.4, from = "pump shaft", to = "bottom of the space inside", confidence = "estimated", source = ["model"] }
+outlet_x = { label = "Water pump outlet, sideways", value = 2.9, from = "pump shaft", to = "the outlet, toward the passenger side", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+outlet_y = { label = "Water pump outlet, upward", value = 3.19, from = "pump shaft", to = "the outlet", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+outlet_front = { label = "Water pump outlet ahead of the block", value = 5.4, from = "front face of the block", to = "end of the outlet", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+tube_wall = { label = "Water pump hose tube wall", value = 0.08, kind = "thickness", confidence = "estimated", source = ["model"] }
+inlet_x = { label = "Water pump inlet, sideways", value = 7.54, from = "pump shaft", to = "the inlet, toward the passenger side", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+inlet_y = { label = "Water pump inlet, upward", value = -2.05, from = "pump shaft", to = "the inlet", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+inlet_face = { label = "Water pump inlet face", value = 1.75, from = "front face of the block", to = "the face the thermostat housing bolts to", confidence = "estimated", source = ["model"] }
+inlet_pipe = { label = "Water pump inlet passage", value = 1.0, kind = "diameter", confidence = "estimated", source = ["model"] }
+inlet_bend = { label = "Water pump inlet passage bends", value = 0.7, kind = "radius", confidence = "estimated", source = ["model"] }
+inlet_z = { label = "Water pump inlet passage ahead of the block", value = 1.0, from = "front face of the block", to = "middle of the passage at its outer end", confidence = "estimated", source = ["model"] }
+inlet_level = { label = "Water pump inlet passage, level part", value = 5.2, from = "pump shaft", to = "where it starts toward the front", confidence = "estimated", source = ["model"] }
+inlet_rise = { label = "Water pump inlet passage, last bend", value = 1.6, from = "pump shaft", to = "where it turns up to the impeller", confidence = "estimated", source = ["model"] }
+snout = { label = "Water pump snout", value = 1.7, kind = "diameter", confidence = "estimated", source = ["model"] }
+snout_front = { label = "Water pump snout ahead of the block", value = 4.4, from = "front face of the block", to = "front of the snout", confidence = "estimated", source = ["model"], note = "It carries the shaft inside the pulley. The bearing and seal are not modeled." }
+shaft = { label = "Water pump shaft", value = 0.75, kind = "diameter", confidence = "estimated", source = ["model"] }
+shaft_gap = { label = "Water pump shaft in the housing, each side", value = 0.002, kind = "clearance", confidence = "estimated", source = ["model"] }
+impeller_back = { label = "Water pump impeller ahead of the block", value = 0.74, from = "front face of the block", to = "back of the impeller", confidence = "estimated", source = ["model"] }
+impeller_depth = { label = "Water pump impeller depth", value = 0.62, kind = "thickness", confidence = "estimated", source = ["model"] }
+disc = { label = "Water pump impeller disc", value = 0.1, kind = "thickness", confidence = "estimated", source = ["model"] }
+hub = { label = "Water pump impeller hub", value = 1.1, kind = "diameter", confidence = "estimated", source = ["model"] }
+vane = { label = "Water pump impeller vane", value = 0.1, kind = "thickness", confidence = "estimated", source = ["model"] }
+vane_root = { label = "Water pump impeller vanes start", value = 0.5, kind = "radius", confidence = "estimated", source = ["model"] }
+vane_sweep = { label = "Water pump impeller vane sweep", value = 40, unit = "deg", confidence = "estimated", source = ["model"], note = "How far each vane trails from its root to its tip." }
+pulley_wall = { label = "Water pump pulley wall", value = 0.12, kind = "thickness", confidence = "estimated", source = ["model"] }
+pulley_face = { label = "Water pump pulley face", value = 6.22, from = "front face of the block", to = "flat front of the pulley", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+dome_out = { label = "Water pump pulley, where its round shoulder ends", value = 2.0, kind = "radius", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+dome_forward = { label = "Water pump pulley shoulder, front", value = 5.92, from = "front face of the block", to = "where the round shoulder ends", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+pulley_flat = { label = "Water pump pulley, flat around the hub", value = 0.77, kind = "radius", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+hex = { label = "Water pump hub hex, across corners", value = 1.06, kind = "diameter", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+hex_front = { label = "Water pump hub hex, front", value = 7.0, from = "front face of the block", to = "front of the hex", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+ear = { label = "Water pump ears", value = 0.3, kind = "radius", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+ear_hole = { label = "Water pump ear holes", value = 0.33, kind = "diameter", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+ear_front = { label = "Water pump ears ahead of the block", value = 1.51, from = "front face of the block", to = "face of the ears", confidence = "published", source = ["ict_pump"] }
+idler_x = { label = "Water pump upper ear, sideways", value = 5.05, from = "pump shaft", to = "the ear, toward the passenger side", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+idler_y = { label = "Water pump upper ear, upward", value = 2.82, from = "pump shaft", to = "the ear", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+tensioner_x = { label = "Water pump lower ear, sideways", value = 7.02, from = "pump shaft", to = "the ear, toward the passenger side", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+tensioner_y = { label = "Water pump lower ear, upward", value = 0.87, from = "pump shaft", to = "the ear", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+heater_high = { label = "Heater hose tube, upper", value = 0.62, kind = "diameter", confidence = "estimated", source = ["model"] }
+heater_low = { label = "Heater hose tube, lower", value = 0.75, kind = "diameter", confidence = "estimated", source = ["model"] }
+heater_high_y = { label = "Heater hose tube, upper, upward", value = -1.55, from = "pump shaft", to = "the tube", confidence = "estimated", source = ["model"] }
+heater_low_y = { label = "Heater hose tube, lower, upward", value = -2.5, from = "pump shaft", to = "the tube", confidence = "estimated", source = ["model"] }
+heater_z = { label = "Heater hose tubes ahead of the block", value = 0.85, from = "front face of the block", to = "middle of the tubes", confidence = "estimated", source = ["model"] }
+heater_end = { label = "Heater hose tubes, outer end", value = 9.9, from = "pump shaft", to = "end of the tubes, toward the passenger side", confidence = "estimated", source = ["model"] }
+heater_deep = { label = "Heater hose tubes, depth of the hole", value = 0.6, kind = "thickness", confidence = "estimated", source = ["model"], note = "Blind. Where they join the passages is not modeled." }
+
+[dims.thermostat]
+bolt_spacing = { label = "Thermostat housing bolts", value = 2.99, from = "one bolt", to = "the other", confidence = "published", source = ["ict_pump"] }
+bolt_angle = { label = "Thermostat housing bolts, slant", value = 50, unit = "deg", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+hose = { label = "Lower radiator hose, inside", value = 1.5, kind = "diameter", confidence = "published", source = ["ict_pump"] }
+bolt_size = { label = "Thermostat housing bolts, size", value = 6, unit = "mm", kind = "diameter", confidence = "estimated", source = ["pump_search"] }
+bolt_length = { label = "Thermostat housing bolt length", value = 20, unit = "mm", from = "under the bolt head", to = "end of the bolt", confidence = "estimated", source = ["pump_search"] }
+flange = { label = "Thermostat housing flange", value = 0.3, kind = "thickness", confidence = "estimated", source = ["model"] }
+lug = { label = "Thermostat housing bolt lugs", value = 0.36, kind = "radius", confidence = "estimated", source = ["model"] }
+tube_z = { label = "Thermostat housing tube ahead of the block", value = 2.8, from = "front face of the block", to = "middle of the tube", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+tube_end = { label = "Thermostat housing tube, outer end", value = 10.44, from = "pump shaft", to = "end of the tube, toward the passenger side", confidence = "estimated", source = ["ict_pump"], note = "Scaled from the drawing." }
+bend = { label = "Thermostat housing elbow", value = 0.95, kind = "radius", confidence = "estimated", source = ["model"] }
+bead = { label = "Thermostat housing bead", value = 0.05, kind = "thickness", confidence = "estimated", source = ["model"], note = "Keeps the hose on." }
+
+# --- water pump end
 # -------------------------------------------------------------------- parts
 # explode: inches moved at full explode, along the bore / inboard / toward the front.
 # shade: darkens a part in "Color by confidence", so its edges show against a neighbor of the same color.
@@ -1252,7 +1371,7 @@ group = "Timing drive"
 shared = true
 turns = "crank"
 color = "#b9a06a"
-explode = [-6.5, 0.0, 3.0]
+explode = [-6.5, 0.0, 3.5]
 dims = ["chain.crank_teeth", "chain.pitch", "crank.snout", "sprocket.crank_length", "sprocket.tooth_width", "crank.key_width"]
 
 [parts.cam_sprocket]
@@ -1348,7 +1467,7 @@ shared = true
 outer = "solid"
 finish = "cast"
 color = "#949ca6"
-explode = [-6.5, 0.0, 7.2]
+explode = [-6.5, 0.0, 7.7]
 dims = ["oil_pump.volume", "oil_pump.gear", "oil_pump.forward", "oil_pump.body"]
 
 [parts.pump_inner]
@@ -1357,7 +1476,7 @@ group = "Lubrication"
 shared = true
 turns = "crank"
 color = "#b9a06a"
-explode = [-6.5, 0.0, 5.0]
+explode = [-6.5, 0.0, 5.5]
 dims = ["oil_pump.volume", "oil_pump.gear", "oil_pump.inner_teeth", "oil_pump.offset"]
 
 [parts.pump_ring]
@@ -1366,7 +1485,7 @@ group = "Lubrication"
 shared = true
 turns = "pump_ring"
 color = "#8d6f4a"
-explode = [-6.5, 0.0, 5.7]
+explode = [-6.5, 0.0, 6.2]
 dims = ["oil_pump.volume", "oil_pump.gear", "oil_pump.outer_teeth", "oil_pump.offset", "oil_pump.offset_angle"]
 
 [parts.pump_bolts]
@@ -1375,7 +1494,7 @@ group = "Lubrication"
 shared = true
 outer = "solid"
 color = "#4e5661"
-explode = [-6.5, 0.0, 10.2]
+explode = [-6.5, 0.0, 10.7]
 dims = ["oil_pump.bolt_size", "oil_pump.bolt_length"]
 
 [parts.pickup]
@@ -1894,6 +2013,77 @@ outer = "solid"
 color = "#4e5661"
 explode = [7.0, 0.0, 9.0]
 dims = ["throttle.bolt_size", "throttle.bolt_length", "throttle.bolts"]
+
+
+
+
+
+
+
+
+# --- cooling parts start
+
+[parts.water_pump]
+label = "Water pump housing"
+group = "Cooling"
+shared = true
+outer = "clear"
+finish = "cast"
+trim = "#7d8894"
+color = "#a3abb5"
+explode = [5.5, 0.0, 11.0]
+dims = ["water_pump.back", "water_pump.height", "water_pump.outlet_hose", "water_pump.chamber"]
+
+[parts.water_impeller]
+label = "Water pump impeller and shaft"
+group = "Cooling"
+shared = true
+outer = "solid"
+turns = "water_impeller"
+color = "#aab3bd"
+explode = [5.5, 0.0, 3.0]
+dims = ["water_pump.vanes", "water_pump.impeller", "water_pump.nose", "water_pump.ratio"]
+
+[parts.water_pulley]
+label = "Water pump pulley"
+group = "Cooling"
+shared = true
+outer = "clear"
+finish = "gloss"
+turns = "water_impeller"
+color = "#22262b"
+explode = [5.5, 0.0, 15.0]
+dims = ["water_pump.pulley", "water_pump.pulley_back", "water_pump.pulley_width", "water_pump.ratio"]
+
+[parts.water_gaskets]
+label = "Water pump gaskets"
+group = "Cooling"
+shared = true
+outer = "solid"
+color = "#5d646e"
+explode = [5.5, 0.0, 1.5]
+dims = ["water_pump.gasket", "water_pump.port_high", "water_pump.port_low"]
+
+[parts.water_bolts]
+label = "Water pump bolts"
+group = "Cooling"
+shared = true
+outer = "clear"
+color = "#4e5661"
+explode = [5.5, 0.0, 15.0]
+dims = ["water_pump.bolt_size", "water_pump.bolt_length", "thermostat.bolt_size", "thermostat.bolt_length"]
+
+[parts.thermostat_housing]
+label = "Thermostat housing"
+group = "Cooling"
+shared = true
+outer = "clear"
+finish = "cast"
+color = "#b4bbc4"
+explode = [5.5, 0.0, 13.0]
+dims = ["thermostat.bolt_spacing", "thermostat.hose"]
+
+# --- cooling parts end
 
 # ----------------------------------------------------------------- readouts
 # `id` matches a channel computed by src/ls6/kinematics.py.
