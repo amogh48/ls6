@@ -52,6 +52,17 @@ async function doAll(page, step) {
 /** Wait until neither the camera nor the crank is moving by itself. */
 const settled = (page) => page.waitForFunction(() => !window.explorer.stage.flight && !window.explorer.stage.tipping && !window.explorer.playback.playing);
 
+/** Every part that a label lies over. */
+const underLabels = (page) => page.evaluate(async () => {
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const hits = [];
+  for (const box of document.querySelectorAll('#labels span')) {
+    const { left, right, top, bottom } = box.getBoundingClientRect();
+    for (let x = left; x <= right; x += (right - left) / 12) for (const y of [top, (top + bottom) / 2, bottom]) hits.push(window.explorer.partAt(x, y)?.id);
+  }
+  return [...new Set(hits.filter(Boolean))];
+});
+
 /** Everything a lesson could disturb: the picture, the camera, playback and what the controls say. */
 const everything = (page) => page.evaluate(() => {
   const { model, stage, playback } = window.explorer;
@@ -499,16 +510,7 @@ test.describe('on a computer', () => {
           // Close up, whatever is around the subject runs off the sides: the rest of the chain, or the engine the pump is in.
           const inFrame = step.slice ? [step.slice.part, step.slice.around] : lesson === oil ? look.view.frame : null;
           expect((await offscreen(page)).filter((name) => !loose.includes(name.split('.')[0]) && (inFrame?.includes(name.split('.')[0]) ?? true)), `${step.id} at ${at}`).toEqual([]);
-          const under = await page.evaluate(async () => {
-            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-            const hits = [];
-            for (const box of document.querySelectorAll('#labels span')) {
-              const { left, right, top, bottom } = box.getBoundingClientRect();
-              for (let x = left; x <= right; x += (right - left) / 12) for (const y of [top, (top + bottom) / 2, bottom]) hits.push(window.explorer.partAt(x, y)?.id);
-            }
-            return [...new Set(hits.filter(Boolean))];
-          });
-          expect(under.filter((id) => !(apart && id === 'rod') && (lesson !== oil || inFrame.includes(id))), `under a label, ${step.id} at ${at}`).toEqual([]);
+          expect((await underLabels(page)).filter((id) => !(apart && id === 'rod') && (lesson !== oil || inFrame.includes(id))), `under a label, ${step.id} at ${at}`).toEqual([]);
         }
         if (i < lesson.steps.length - 1) await button(page, 'Next').click();
       }
@@ -1381,6 +1383,58 @@ test.describe('on a computer', () => {
     }
   });
 
+  test('each oil label ends on oil of its own color whenever the gears stand still', async ({ page }) => {
+    await skipDrawing(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    /** The color under the end of each label's line, or the part that is in the way there. */
+    const ends = async () => {
+      await settled(page);
+      return page.evaluate(async () => {
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const { model, camera } = window.explorer;
+        const view = document.getElementById('view').getBoundingClientRect();
+        const first = model.columnMesh;
+        return [...document.querySelectorAll('#labels circle')].map((dot) => {
+          const { x, y, width, height } = dot.getBoundingClientRect();
+          // All of the dot, not only its middle.
+          const spots = [[0.5, 0.5], [0, 0.5], [1, 0.5], [0.5, 0], [0.5, 1]].map(([a, b]) => [x + a * width, y + b * height]);
+          const part = spots.map(([a, b]) => window.explorer.partAt(a, b)?.id).find(Boolean);
+          if (part) return part;
+          const at = [((spots[0][0] - view.left) / view.width) * 2 - 1, 1 - ((spots[0][1] - view.top) / view.height) * 2];
+          const near = camera.position.clone().set(...at, -1).unproject(camera);
+          const far = camera.position.clone().set(...at, 1).unproject(camera);
+          // Where that line of sight goes through the flat band.
+          const [a, b] = [near, far].map((p) => first.worldToLocal(p));
+          const on = a.lerp(b, a.z / (a.z - b.z));
+          const inside = ({ geometry }) => {
+            const { position } = geometry.attributes;
+            const corner = (i) => [position.getX(geometry.index.getX(i)), position.getY(geometry.index.getX(i))];
+            for (let i = 0; i < geometry.index.count; i += 3) {
+              const [p, q, r] = [corner(i), corner(i + 1), corner(i + 2)];
+              const turn = ([ax, ay], [bx, by]) => Math.sign((bx - ax) * (on.y - ay) - (by - ay) * (on.x - ax));
+              if (Math.abs(turn(p, q) + turn(q, r) + turn(r, p)) === 3) return true;
+            }
+            return false;
+          };
+          const half = [first, ...first.children].find(inside);
+          return half ? `#${half.material.color.getHexString()}` : 'nothing';
+        });
+      });
+    };
+    await goTo(page, 'inlet', oil);
+    const { ask } = oil.steps.find((s) => s.id === 'inlet');
+    await button(page, ask.choices.find((c) => c.right).say).click();
+    expect(await ends()).toEqual(oil.column.colors);
+    for (const turning of ['inlet', 'sealed']) {
+      const { turn } = oil.steps.find((s) => s.id === turning);
+      await button(page, turn.say).click();
+      await page.evaluate(() => window.explorer.playback.finish());
+      expect(await ends(), `${turning}, turned`).toEqual(oil.column.colors);
+      if (turning === 'inlet') await button(page, 'Next').click();
+      expect(await ends(), `after ${turning}`).toEqual(oil.column.colors);
+    }
+  });
+
   test('the address follows a lesson, and typing one in opens it', async ({ page }) => {
     await skipDrawing(page);
     const hash = () => page.evaluate(() => location.hash);
@@ -1590,6 +1644,10 @@ for (const { id, title, steps } of packed.lessons) {
         await reach();
         await doAll(page, step);
         await reach();
+        await settled(page);
+        const { frame = [] } = { ...step, ...step.ask?.after }.view;
+        // An answer can bring in names and a new view together, and the view has to leave room for them.
+        if (id === 'oil-pump' && !step.layers) expect((await underLabels(page)).filter((part) => frame.includes(part)), 'what the step is about, under a label').toEqual([]);
         const said = card(page).locator('.reply, .then').filter({ hasText: /./ });
         if (await said.count()) await expect(said.last()).toBeInViewport({ ratio: 0.9 });
         // A lesson with nothing to read keeps no room for it.

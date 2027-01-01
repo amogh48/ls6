@@ -68,5 +68,7 @@ The lesson script also let an answer light up a part that the step doesn't show.
 - [x] On a simulated phone, the browser tests first couldn't find a spot on the crank to tap. There were 25, about as many as without the pump, but the search stepped over them. It now looks closer before giving up.
 - [x] 7.3 and 7.4 built. The model is the one checked in 7.2.
 - [x] Tests: 401 in Python and 180 in the browsers pass (156 more are skipped, each meant for another screen size).
+- [x] Published, as pull request 8. All 180 browser tests pass against the live site too.
+- [x] Testing the live site turned up two flaws in how the oil is labeled. The dots stood on a tooth whenever the gears stopped, and on a phone "Oil out" covered some of the oil. The dots now point into a space at every stop, and the view leaves room for names that come with an answer.
 - [ ] The water pump and the lesson tried by Amogh on an iPhone. Is it still smooth?
 - [ ] The lesson tried by someone new to engines. Can they say how two gears move oil, and do they take the two colors for a simulation?

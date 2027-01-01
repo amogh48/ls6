@@ -546,9 +546,10 @@ export class Model {
    * part and another it turns `around`. It lies square to `along`, halfway through the part, and is split down
    * the line through both their centers. The first color is on the side facing `toward`. `reach` gives the
    * radius of its hole and of its rim, as shares of how far the part in the middle and the one outside reach from their own centers.
+   * `off` says where to name each color, in shares of the outside part's reach from its center.
    */
   #spread() {
-    const { part, around, set, along, toward, reach, colors } = this.column;
+    const { part, around, set, along, toward, reach, colors, off: spots } = this.column;
     const [outside, within] = [part, around].map((id) => this.part(id).copies.find((c) => c.set === set || !c.set));
     const way = new Vector3(...along).normalize();
     const { offsetNode } = outside;
@@ -578,7 +579,7 @@ export class Model {
     mesh.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(line, side, line.clone().cross(side)));
     mesh.position.copy(big.center).addScaledVector(way, big.middle - big.center.dot(way));
     offsetNode.add(mesh);
-    const named = [1, -1].map((sign) => new Vector3(0, (sign * (hole + rim)) / 2, 0));
+    const named = spots.map((spot) => new Vector3(...spot).multiplyScalar(big.far).add(mesh.position));
     this.#column = { asked: this.column, mesh, named };
   }
 
@@ -649,7 +650,7 @@ export class Model {
     const { copy: cut, middle } = this.#slice;
     if (cut && copy === cut) return middle.clone().applyMatrix4(copy.offsetNode.matrixWorld);
     const { mesh: drawn, named } = this.#column;
-    if (!copy && named) return named[half].clone().applyMatrix4(drawn.matrixWorld);
+    if (!copy && named) return named[half].clone().applyMatrix4(drawn.parent.matrixWorld);
     const mesh = copy ? copy.meshes[0] : this.columnMesh;
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox;

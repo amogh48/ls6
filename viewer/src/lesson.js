@@ -256,10 +256,10 @@ export class Lesson {
       if (this.step.ask.after?.parts) model.hidden = hidden;
       model.setPosition(model.position);
       model.refresh();
-      if (this.step.ask.after?.view && !stage.astray) stage.view(this.look.view);
-      stage.draw();
     }
-    this.changed();
+    this.changed(); // before the view, which keeps clear of any names the answer brings
+    if (first && this.step.ask.after?.view && !stage.astray) stage.view(this.look.view);
+    stage.draw();
   }
 
   /**
